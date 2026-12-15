@@ -8,4 +8,4 @@
 2. [Agent 自己改代码，谁来证明没坏事？我们拆出红队、蓝队和六条护栏](articles/02-agent-self-modification-boundaries.md)
 3. [长期陪伴型 Agent 缺的不是记忆，是一个不依赖你也在继续的生活](articles/03-companion-agent-pressure-and-continuity.md)
 
-> 更多文章整理中。
+> [全部文章](articles/) · 更多文章整理中。
