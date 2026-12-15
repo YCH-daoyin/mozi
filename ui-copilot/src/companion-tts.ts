@@ -71,7 +71,7 @@ export async function companionVoiceOf(root: string, entityId: string): Promise<
  * **常驻的合成工人。**
  *
  * 踩过（2026-11-24 首次实测）：一句就起一个 `python -m edge_tts` 进程，
- * 6 个字的"姚，来了。"也要 **2988ms** —— 时间全花在 import 和冷启动上。
+ * 6 个字的"赵，来了。"也要 **2988ms** —— 时间全花在 import 和冷启动上。
  * 人等你开口，等的不是"她说完"。
  *
  * 改成常驻：进程起一次，任务走 stdin、结果走 stdout（协议见 `scripts/tts-worker.py`）。

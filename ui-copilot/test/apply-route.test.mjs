@@ -3,7 +3,12 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
+
+const mountedForks = []
+after(async () => {
+  while (mountedForks.length > 0) await mountedForks.pop()?.dispose()
+})
 
 import { Context } from '@deepseek-ai/cordis'
 import { parse } from 'yaml'
@@ -97,7 +102,7 @@ async function mount({ role = 'admin', frozen = false, config = {} } = {}) {
   ctx.provide('llm', {})
   if (role !== null) ctx.provide('rbacGuard', guardFace(path, { role, frozen }))
 
-  await ctx.plugin({ name, inject, apply }, {
+  const fork = await ctx.plugin({ name, inject, apply }, {
     enabled: true,
     provider: 'deepseek-official',
     model: 'deepseek-chat',
@@ -111,6 +116,7 @@ async function mount({ role = 'admin', frozen = false, config = {} } = {}) {
     reloadPollMs: 10,
     ...config,
   })
+  mountedForks.push(fork)
   return { ctx, routes, path, dir, auditEvents }
 }
 

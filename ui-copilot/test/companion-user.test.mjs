@@ -9,7 +9,7 @@
  * 这一组钉三件事：
  * 一、id 是固定的（`USER_ID`），不随谁怎么叫他而变；
  * 二、名字按角色各记各的（各人的 `coord.json`）——同一个 id，两个角色听到两个名字；
- * 三、平台**不再**往提示词里塞一个统一的名字（"他叫张三"那种兜底）。
+ * 三、平台**不再**往提示词里塞一个统一的名字（"他叫赵甲"那种兜底）。
  */
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -59,7 +59,7 @@ test('同一个 user id，在两个角色那里可以是两个名字', async () 
     }, data)
     const all = parts.map(row => row.text).join('\n')
     assert.match(all, /张三/)
-    assert.doesNotMatch(all, /李四|张三/)
+    assert.doesNotMatch(all, /李四|赵甲/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -73,14 +73,14 @@ test('她还没听过他叫什么：就写"没听过"，不塞一个平台名字
     assert.equal(coordPrompt(coord), '')
     /** 空坐标时平台该给的那句（与 index 里的兜底同形）。 */
     const fallback = '【他是谁】\n- 你还没听他说过自己叫什么。\n- 名字是他自己告诉你的；他没说，你就先叫「他」。'
-    assert.doesNotMatch(fallback, /张三|老板/)
+    assert.doesNotMatch(fallback, /赵甲|老板/)
     const data = await loadSelfData(root, '李师师', NOW)
     const parts = buildSelf({
       name: '李师师', now: NOW, mode: 'room',
       place: { id: 'well', name: '井台' }, present: [],
       heard: '在吗', coordText: fallback, officerBlock: '', nowBlock: '', atHome: false,
     }, data)
-    assert.doesNotMatch(parts.map(row => row.text).join('\n'), /张三|老板/)
+    assert.doesNotMatch(parts.map(row => row.text).join('\n'), /赵甲|老板/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

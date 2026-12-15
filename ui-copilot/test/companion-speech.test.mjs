@@ -23,15 +23,15 @@ import {
 } from '../lib/companion-voice.js'
 
 /** 线上真话，一字未改。 */
-const LISHISHI = '姚，来了。坐这边来吧，靠窗，风小些。\n\n……累就累着说，不必先把话说圆。我给你添一盏热的，你慢慢讲。'
+const LISHISHI = '赵，来了。坐这边来吧，靠窗，风小些。\n\n……累就累着说，不必先把话说圆。我给你添一盏热的，你慢慢讲。'
 
 test('V-01 旁白不念：动作、平台标记、markdown 一个都不许进语音', () => {
-  const raw = '（把茶往你那边推了推）姚，来了。\n<!--feel:p+0.1,why=高兴-->\n**坐这边**吧。'
+  const raw = '（把茶往你那边推了推）赵，来了。\n<!--feel:p+0.1,why=高兴-->\n**坐这边**吧。'
   const clean = speechOnly(raw)
   assert.ok(!clean.includes('推了推'), '动作被念了，这就是字幕音')
   assert.ok(!clean.includes('feel'), '平台标记被念出来了')
   assert.ok(!clean.includes('**'), 'markdown 装饰没去掉')
-  assert.ok(clean.includes('姚，来了。'), '该念的不能被误删')
+  assert.ok(clean.includes('赵，来了。'), '该念的不能被误删')
   assert.ok(clean.includes('坐这边吧'))
 })
 
@@ -81,8 +81,8 @@ test('V-05 没话可说就是空的，不许塞一句"嗯"', () => {
 })
 
 test('V-06 记账：字数是按字收钱的字，标点不算；秒数拿来估延迟', () => {
-  const meter = meterOf('姚，来了。坐这边吧。')
-  assert.equal(meter.chars, 7, '标点与空白不该算进计费字数（姚/来/了/坐/这/边/吧）')
+  const meter = meterOf('赵，来了。坐这边吧。')
+  assert.equal(meter.chars, 7, '标点与空白不该算进计费字数（赵/来/了/坐/这/边/吧）')
   assert.equal(meter.sentences, 2)
   assert.ok(meter.seconds > 0 && meter.seconds < 5)
   /** 折算自检：一分钟的语速就是 CHARS_PER_MINUTE 那么多字。 */
@@ -101,7 +101,7 @@ test('V-07 中英混排不按字节切：英文单词与数字要保持完整', 
 })
 
 test('V-08 攒块：拼起来不许变，块数要少（少付几次固定开销）', () => {
-  const text = '姚，来了。坐这边来吧，靠窗，风小些。……累就累着说，不必先把话说圆。我给你添一盏热的，你慢慢讲。'
+  const text = '赵，来了。坐这边来吧，靠窗，风小些。……累就累着说，不必先把话说圆。我给你添一盏热的，你慢慢讲。'
   const sentences = splitSentences(text)
   const groups = groupSentences(sentences, 100)
   assert.ok(groups.length < sentences.length, '攒块之后块数必须比句数少，否则这个函数没有意义')

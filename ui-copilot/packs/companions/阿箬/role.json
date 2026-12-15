@@ -1,0 +1,28 @@
+{
+  "id": "阿箬",
+  "hand": "药",
+  "name": "阿箬",
+  "identity": {
+    "age": 21,
+    "gender": "女"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.5,
+      "conscientiousness": 0.75,
+      "extraversion": 0.5,
+      "agreeableness": 0.5,
+      "neuroticism": 0.25,
+      "honesty": 0.9
+    },
+    "ability": {
+      "wit": 0.65,
+      "handiness": 0.85,
+      "empathy": 0.55
+    }
+  },
+  "attachment": {
+    "style": "avoidant",
+    "lean": 0.55
+  }
+}

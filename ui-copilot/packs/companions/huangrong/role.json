@@ -1,0 +1,27 @@
+{
+  "id": "huangrong",
+  "name": "黄蓉",
+  "identity": {
+    "age": 19,
+    "gender": "女"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.78,
+      "conscientiousness": 0.65,
+      "extraversion": 0.8,
+      "agreeableness": 0.55,
+      "neuroticism": 0.3,
+      "honesty": 0.8
+    },
+    "ability": {
+      "wit": 0.92,
+      "handiness": 0.7,
+      "empathy": 0.6
+    }
+  },
+  "attachment": {
+    "style": "secure",
+    "lean": 0.55
+  }
+}

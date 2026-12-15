@@ -71,10 +71,10 @@ test('记忆：想起什么就说什么，想起空就说没想起（不许编�
   assert.match(none, /没想起什么/)
   const some = SHOPKEEPER_PACK.context({
     section: 'store', shelf: [], workshop: { roles: 3, engines: 2 },
-    memories: ['老板叫老姚，做化工产线数据', '老板脾气急，别绕弯'],
+    memories: ['老板叫老赵，做化工产线数据', '老板脾气急，别绕弯'],
   })
   assert.match(some, /你记得下面这些/)
-  assert.match(some, /老姚/)
+  assert.match(some, /老赵/)
 })
 
 test('人设禁"我记不住"：有记忆却自称记不住，是最伤的一种', () => {

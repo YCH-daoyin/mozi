@@ -1,0 +1,14 @@
+# Bundle layer for dsh-plugin-rbac-guard.
+#
+# This row deliberately sets no `rulesFile`: an empty value means "no policy",
+# so installing this bundle alone changes nothing and logs one warning. Point
+# `rulesFile` at your repository's document in your own profile layer (or in a
+# `--patch` overlay) — see README "配置".
+#
+# Remember: this bundle contributes a policy plug-in only. The profile it is
+# installed into must already carry an app surface (e.g. @deepseek-ai/dsh-web-app);
+# a base-only profile boots into a silent hang with no output.
+
+- insert:
+    - id: rbac-guard
+      name: '@mozi/dsh-rbac-guard'

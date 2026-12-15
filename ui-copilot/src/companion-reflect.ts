@@ -350,7 +350,7 @@ export function aboutPerson(rows: readonly Reflection[], who: string | readonly 
    * 2026-12-14 19:3x 查出：提示词让她写 `[person:他]`，解析出来 `target` 就是"他"；
    * 而读的时候问的是 `aboutPerson(rows, '老板')`——**对不上**。
    * 她认认真真写下的结论，一条也回不到她眼前。
-   * 还有人写全名"张三"、写姓"姚"。所以读的时候按一个名单认。
+   * 还有人写全名"赵甲"、写姓"赵"。所以读的时候按一个名单认。
    */
   const names = typeof who === 'string' ? [who] : who
   const live = rows.filter(row => row.kind === 'person' && row.target !== undefined
@@ -364,8 +364,8 @@ export function aboutPerson(rows: readonly Reflection[], who: string | readonly 
  *
  * 2026-12-14 19:3x。两个毛病都是同一个根：
  *
- * 一、**同一个人被写成好几个人。** 老板在提示词里叫"他"，全名"张三"，姓"姚"——
- *    她随手写哪个，平台就新开一条关系。王语嫣那儿有 `张三`，黄蓉那儿有 `姚`，
+ * 一、**同一个人被写成好几个人。** 老板在提示词里叫"他"，全名"赵甲"，姓"赵"——
+ *    她随手写哪个，平台就新开一条关系。王语嫣那儿有 `赵甲`，黄蓉那儿有 `赵`，
  *    于是"她怎么看老板"被拆成几条，互不知情。
  * 二、**不是人也能写成"关于某个人"。** 李师师那儿有一条 `[person:我自己那点没办成的]`——
  *    她把半句话塞进了人名栏，平台就照着开了个人。
@@ -390,7 +390,7 @@ export function resolvePerson(raw: string, aliases: PeopleAliases): { readonly w
    * 2026-12-14 19:29 用户："哪里有什么老板？？？？我就是个普通用户……
    * 你得给我有一个固定的 user id，其他的都是昵称，假名。"
    *
-   * 所以在账本里他是 `USER_ID`；"他/老板/张三/姚/张三"都只是称呼，
+   * 所以在账本里他是 `USER_ID`；"他/老板/赵甲/赵/张三"都只是称呼，
    * 是她自己听到或写下的那一个——**称呼不进主键**。
    */
   if (aliases.owner.includes(clean)) return { who: USER_ID, ok: true }
@@ -400,7 +400,7 @@ export function resolvePerson(raw: string, aliases: PeopleAliases): { readonly w
 
 /** 人名归一等号：老板的几种写法，和名册上的人。 */
 export interface PeopleAliases {
-  /** 老板可能被写成的样子（`他` / `老板` / `张三` / `姚`）。 */
+  /** 老板可能被写成的样子（`他` / `老板` / `赵甲` / `赵`）。 */
   readonly owner: readonly string[]
   /** 名册上的人（成员、地点上那些掌柜先生）。 */
   readonly known: readonly string[]

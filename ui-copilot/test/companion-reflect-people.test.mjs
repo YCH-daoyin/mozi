@@ -5,7 +5,7 @@
  * 她写下的东西，回不到该回的地方：
  *
  * 一、提示词让她写 `[person:他]`，落盘就是 target="他"，而读的时候问 `'老板'` → 对不上；
- * 二、同一个人被写成"姚"/"张三"/"他"，各开一条关系，把"她怎么看老板"拆成三份；
+ * 二、同一个人被写成"赵"/"赵甲"/"他"，各开一条关系，把"她怎么看老板"拆成三份；
  * 三、"我自己那点没办成的"这种半句话也被当成一个人，开了一条关系；
  * 四、反思表 `ORDER BY at ASC LIMIT 300`——攒到 386 条时，**最近 86 条从她眼前消失**。
  */
@@ -20,12 +20,12 @@ import { insertReflection, selectReflections, stateDb } from '../lib/companion-s
 
 const NOW = new Date('2026-12-14T19:40:00+08:00').getTime()
 const ALIASES = {
-  owner: ['老板', '他', 'owner', '张三', '姚'],
+  owner: ['老板', '他', 'owner', '赵甲', '赵'],
   known: ['黄蓉', '李师师', '吴掌柜'],
 }
 
 test('老板的几种写法归一成同一个人', () => {
-  for (const raw of ['他', '老板', '张三', '姚']) {
+  for (const raw of ['他', '老板', '赵甲', '赵']) {
     assert.deepEqual(resolvePerson(raw, ALIASES), { who: 'owner', ok: true }, raw)
   }
   assert.deepEqual(resolvePerson('黄蓉', ALIASES), { who: '黄蓉', ok: true })
@@ -48,7 +48,7 @@ test('不是人的名字：认不出来就不署名，但话还留着', () => {
 
   const parsed = parseReflections([
     '[person:我自己那点没办成的] 我自己转了一下午，没一件算事。 [1] <!--regard:0-->',
-    '[person:张三] 他听得出我留了半句。 [1] <!--regard:+0.3-->',
+    '[person:赵甲] 他听得出我留了半句。 [1] <!--regard:+0.3-->',
   ].join('\n'), 1, NOW, ALIASES)
   const unknown = parsed.find(row => row.text.includes('转了一下午'))
   assert.ok(unknown !== undefined)
@@ -60,21 +60,21 @@ test('不是人的名字：认不出来就不署名，但话还留着', () => {
   /**
    * 归一到**用户的固定 id**（`USER_ID`，现在的字面值是 "owner"），不是"老板"两个字。
    */
-  assert.equal(known.target, 'owner', '张三 → 用户 id')
+  assert.equal(known.target, 'owner', '赵甲 → 用户 id')
 })
 
 test('不给名册时照旧（老调用不被改坏）', () => {
-  const parsed = parseReflections('[person:张三] 他听得出。 [1]', 1, NOW)
-  assert.equal(parsed[0].target, '张三')
+  const parsed = parseReflections('[person:赵甲] 他听得出。 [1]', 1, NOW)
+  assert.equal(parsed[0].target, '赵甲')
 })
 
-test('读的时候按名单认：他 / 老板 / 张三 都算数', () => {
+test('读的时候按名单认：他 / 老板 / 赵甲 都算数', () => {
   const rows = [
     { at: 1, kind: 'person', text: '一句关于他的。', cited: [1], target: '他' },
-    { at: 2, kind: 'person', text: '一句用姓的。', cited: [1], target: '姚' },
+    { at: 2, kind: 'person', text: '一句用姓的。', cited: [1], target: '赵' },
     { at: 3, kind: 'person', text: '一句关于黄蓉的。', cited: [1], target: '黄蓉' },
   ]
-  const got = aboutPerson(rows, ['老板', '他', '张三', '姚'])
+  const got = aboutPerson(rows, ['老板', '他', '赵甲', '赵'])
   assert.match(got, /一句关于他的/)
   assert.match(got, /一句用姓的/)
   assert.doesNotMatch(got, /黄蓉/)

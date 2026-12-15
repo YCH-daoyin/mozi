@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
+
+const mountedForks = []
+after(async () => {
+  while (mountedForks.length > 0) await mountedForks.pop()?.dispose()
+})
 
 import { Context } from '@deepseek-ai/cordis'
 
@@ -87,7 +92,7 @@ async function mount({ rbacGuard = { roleOfSession: () => undefined }, budget, e
 
   // `ctx.plugin` passes the object through without applying schema defaults, so
   // the test spells out every field the plugin reads.
-  await ctx.plugin({ name, inject, apply }, {
+  const fork = await ctx.plugin({ name, inject, apply }, {
     enabled: true,
     provider: 'deepseek-official',
     model: 'deepseek-chat',
@@ -100,6 +105,7 @@ async function mount({ rbacGuard = { roleOfSession: () => undefined }, budget, e
     reloadPollMs: 100,
     ...config,
   })
+  mountedForks.push(fork)
   return { ctx, routes, writes }
 }
 

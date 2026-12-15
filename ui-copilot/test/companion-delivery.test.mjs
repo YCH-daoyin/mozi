@@ -79,7 +79,7 @@ test('D-02 提示词给的是数，不是形容词', () => {
 })
 
 test('D-03 切块：最多 3 块，拼回去不许丢字', () => {
-  const long = '姚，你今儿怎么才来。我给你留了半盏茶。凉了两回，我又热了两回。'
+  const long = '赵，你今儿怎么才来。我给你留了半盏茶。凉了两回，我又热了两回。'
     + '你也不说一声。我还当你今晚不来了。灯芯剪了三回，火苗一跳一跳的。'
   const blocks = planSpeech(long, styleOf(calm))
   assert.ok(blocks.length >= 2, '这么长的话必须能插一处停顿')
@@ -90,7 +90,7 @@ test('D-03 切块：最多 3 块，拼回去不许丢字', () => {
 })
 
 test('D-03 短话不切：一句就是一块，别为了插停顿把话掰断', () => {
-  const blocks = planSpeech('姚，来了。', styleOf(calm))
+  const blocks = planSpeech('赵，来了。', styleOf(calm))
   assert.equal(blocks.length, 1)
   assert.equal(blocks[0].pauseAfterMs, 0)
 })
@@ -101,7 +101,7 @@ test('D-03 只有旁白就没有声音——不许为了"有反应"合成一段�
 })
 
 test('D-03 堵的时候块更短、停顿更长：同一段话，两种状态切出来不一样', () => {
-  const long = '姚，你今儿怎么才来。我给你留了半盏茶。凉了两回，我又热了两回。你也不说一声。'
+  const long = '赵，你今儿怎么才来。我给你留了半盏茶。凉了两回，我又热了两回。你也不说一声。'
   const sad = planSpeech(long, styleOf(hurt))
   const normal = planSpeech(long, styleOf(calm))
   assert.ok(sad.map(row => row.text).join('').length === normal.map(row => row.text).join('').length)

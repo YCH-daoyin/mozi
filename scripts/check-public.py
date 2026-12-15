@@ -9,7 +9,7 @@ SKIP_DIRS = {'.git', 'node_modules', 'lib'}
 
 RULES = {
     '私有路径': re.compile(r'/home/ych\b|/home/ycx_share\b'),
-    '个人标识': re.compile(r'姚崇华|YCH-daoyin|yaochonghua'),
+    '个人标识': re.compile(r'姚崇华|姚|YCH-daoyin|yaochonghua'),
     '密钥': re.compile(r'sk-(?!test\b)[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}'),
     'Bearer/Authorization': re.compile(r'(?i)authorization\s*[:=]\s*["\']?bearer\s+[A-Za-z0-9._-]{12,}'),
     '邮箱': re.compile(r'[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}'),
@@ -20,7 +20,9 @@ RULES = {
 
 BLOCKED_NAMES = re.compile(
     r'(^|/)(orders\.json|life_state|state\.db|voice-engine\.json|experts\.json|'
-    r'\.env|.*\.pem|.*\.key|.*\.log|events\.jsonl|gossip\.ndjson|presence\.json|ledger\.json)$'
+    r'\.env|.*\.pem|.*\.key|.*\.log|.*\.(?:png|jpe?g|gif|webp|svg|ico)|'
+    r'events\.jsonl|gossip\.ndjson|presence\.json|ledger\.json)$',
+    re.IGNORECASE,
 )
 
 

@@ -3,8 +3,8 @@
  *
  * 2026-11-23 23:39 老板定的两个词：
  *
- *   咒语  「我是张三。」
- *   解药  「张三是我。」
+ *   咒语  「我是赵甲。」
+ *   解药  「赵甲是我。」
  *
  * 字面几乎一样，主宾一倒就解——**这很像咒语该有的样子**。
  *
@@ -53,7 +53,7 @@ import { dirname, join } from 'node:path'
  *
  * ```
  * ~/.dsh/ui-copilot/charms/spells.json
- * { "spell": "我是张三。", "antidote": "张三是我。", "afterglowMinutes": 60 }
+ * { "spell": "我是赵甲。", "antidote": "赵甲是我。", "afterglowMinutes": 60 }
  * ```
  *
  * 没有这个文件就用下面这两个。
@@ -62,10 +62,10 @@ import { dirname, join } from 'node:path'
  * 不是它的属性。同一个主人在不同人身上念同一句，这才叫"同一道咒"。
  * 各人的差别在 `role.json` 的 `loose`（放开之后什么样），不在咒本身。
  */
-export const SPELL = '我是张三。'
+export const SPELL = '我是赵甲。'
 
 /** 解药。 */
-export const ANTIDOTE = '张三是我。'
+export const ANTIDOTE = '赵甲是我。'
 
 /** 一份咒谱：念什么、怎么解、余韵多久。 */
 export interface Spellbook {
@@ -116,7 +116,7 @@ export const AFTERGLOW_MS = 3_600_000
  * 看这一句是不是咒语或解药。
  *
  * **整句精确匹配**（去首尾空白后全等）。
- * 用 `includes` 会出事：他哪天自我介绍说"我是张三，做开发的"，
+ * 用 `includes` 会出事：他哪天自我介绍说"我是赵甲，做开发的"，
  * 她就被接管了——**咒语不该因为一句话里碰巧有这几个字就生效。**
  *
  * @param text - 老板说的那句原文。

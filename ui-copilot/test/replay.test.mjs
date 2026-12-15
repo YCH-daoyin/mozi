@@ -76,12 +76,12 @@ test('回放 · 李师师沉默追问：独白被拦下，重写那句进了队�
     const out = await replayProbe(script, root)
 
     assert.equal(out.silent, false, '第二遍是合格的一句，不该判沉默')
-    assert.equal(out.sent, '姚，你今儿还来么', '入队的必须是去掉标记的那句正文')
+    assert.equal(out.sent, '赵，你今儿还来么', '入队的必须是去掉标记的那句正文')
     assert.equal(out.rejected.length, 1, '第一遍那条独白要留痕，不然事后查不出根因')
 
     const queue = await readProactive(root, script.entity)
     assert.equal(queue.length, 1)
-    assert.equal(queue[0].text, '姚，你今儿还来么')
+    assert.equal(queue[0].text, '赵，你今儿还来么')
     assert.ok(!/[（(【[]/.test(queue[0].text), '队列里不许再有动作标记——这正是他昨晚收到的那条')
     assert.equal(queue[0].why, '她说了话，57 分钟没回音', '为什么开口这件事要留着')
   } finally {

@@ -1,0 +1,27 @@
+{
+  "id": "daji",
+  "name": "妲己",
+  "identity": {
+    "age": 22,
+    "gender": "女"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.9,
+      "conscientiousness": 0.3,
+      "extraversion": 0.9,
+      "agreeableness": 0.55,
+      "neuroticism": 0.45,
+      "honesty": 0.4
+    },
+    "ability": {
+      "wit": 0.7,
+      "handiness": 0.55,
+      "empathy": 0.75
+    }
+  },
+  "attachment": {
+    "style": "anxious",
+    "lean": 0.6
+  }
+}

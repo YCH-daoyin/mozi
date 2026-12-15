@@ -302,7 +302,7 @@ export const OWNER = USER_ID
  * - 写新账**不再用它**（写 `USER_ID`）；
  * - **不再往任何提示词里塞它**——她该知道的只有"他亲口告诉她的名字"。
  */
-export const OWNER_HANDLE = '张三'
+export const OWNER_HANDLE = '赵甲'
 
 /** 读旧账时要一起认的那些老 who（`USER_ID` 的历史拼法）。 */
 export const LEGACY_WHO_ALIASES: readonly string[] = [OWNER_HANDLE]
@@ -310,7 +310,7 @@ export const LEGACY_WHO_ALIASES: readonly string[] = [OWNER_HANDLE]
 /**
  * 把"当前这个来访者"归一成**用户的 id**。
  *
- * - 空、`owner`、随机的 `guest-xxxxx`、历史 alias（张三）→ `USER_ID`
+ * - 空、`owner`、随机的 `guest-xxxxx`、历史 alias（赵甲）→ `USER_ID`
  * - 其它（将来真实的用户 id / 别的用户）→ 原样用
  *
  * 这个函数是**唯一的入口**：所有要往 trace / relations 里写"谁"的地方
@@ -2652,7 +2652,7 @@ export async function readTraceBy(
   /**
    * **读旧账时，历史别名一起认。**
    *
-   * 2026-12-14 之前他的痕迹 `who` 写的是「张三」；之后写的是 `USER_ID`。
+   * 2026-12-14 之前他的痕迹 `who` 写的是「赵甲」；之后写的是 `USER_ID`。
    * 只按 `USER_ID` 查，昨天以前那些"他说过的话"就一条也读不到。
    */
   const id = whoOf(who)

@@ -77,5 +77,5 @@ test('问句不写成事实（除非明确要求记住）', async () => {
   assert.equal(gateWrite({ text: '你还记得我是做什么的吗？' }).write, false)
   assert.equal(gateWrite({ text: '我叫什么名字？' }).write, false)
   assert.equal(gateWrite({ text: '记住：我是做化工的' }).write, true)
-  assert.equal(gateWrite({ text: '我叫老姚，做化工产线数据' }).write, true)
+  assert.equal(gateWrite({ text: '我叫老赵，做化工产线数据' }).write, true)
 })

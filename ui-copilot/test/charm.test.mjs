@@ -19,11 +19,11 @@ test('咒语与解药：整句精确匹配，句子中间带别的字不算', ()
   /** 前后空白容忍。 */
   assert.equal(charmWord(`  ${SPELL} `), 'spell')
   /**
-   * **不模糊。** 他哪天自我介绍说"我是张三，做开发的"，
+   * **不模糊。** 他哪天自我介绍说"我是赵甲，做开发的"，
    * 不该把她接管——咒语不该因为一句话里碰巧有这几个字就生效。
    */
-  assert.equal(charmWord('我是张三，做开发的'), null)
-  assert.equal(charmWord('他说他是张三'), null)
+  assert.equal(charmWord('我是赵甲，做开发的'), null)
+  assert.equal(charmWord('他说他是赵甲'), null)
 })
 
 test('咒谱可配：改词、改余韵，都从文件读', async () => {

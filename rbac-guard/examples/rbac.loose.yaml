@@ -1,0 +1,25 @@
+# ⚠️ 演示/联调专用：宽松基线（defaultDecision: allow）
+#
+# 唯一目的：在真实链路里触发一次 ask，验证 P0 的 fail-closed 行为
+# （RBAC_APPROVAL_UNAVAILABLE）。**不要用于生产**——生产请用
+# policies/rbac.policy.yaml 的白名单模板。
+#
+# 用法（profile 层覆盖，无需改 bundle）：
+#   - id: rbac-guard
+#     config:
+#       rulesFile: /abs/path/dsh-plugins/rbac-guard/examples/rbac.loose.yaml
+
+defaultDecision: allow
+
+roles:
+  demo:
+    # 演示点：把 bash 里出现 touch 的调用抬成"需要审批"
+    - tool: bash
+      command: '\btouch\b'
+      decision: ask
+      reason: 演示：touch 被配置为需要人工审批
+    - tool: '*'
+      decision: allow
+
+sessions:
+  '*': demo

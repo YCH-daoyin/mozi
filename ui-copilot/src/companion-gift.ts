@@ -11,7 +11,7 @@
  * 这一条不能装作看不见：**他不是能拎着东西上楼的人。**
  * 所以礼物走一条现成的路——**铺子里的跑腿的**：
  *
- *   "米铺老陈上楼来，把一袋米搁在门口，说是一位姓姚的托他带的。"
+ *   "米铺老陈上楼来，把一袋米搁在门口，说是一位姓赵的托他带的。"
  *
  * 这句话里有两层，都不能省：
  * 1. **东西是真的**（袋子重、炭筐沉、饼还烫手）——它进她的家、进她的灶；
@@ -45,7 +45,7 @@ const HOT_MS = 2 * 3_600_000
  *
  * 2026-11-27 21:1x 老板："我给王语嫣送了两次东西，感觉她都没感觉啊。"
  *
- * 查了：物确实进了家（`灶上还温着一笼炊饼（姚托人送来的）` 就在提示词里），
+ * 查了：物确实进了家（`灶上还温着一笼炊饼（赵托人送来的）` 就在提示词里），
  * 可她的回答是——"我抬眼看了，桌上没多出一碗汤。你上回说包子，这回说汤。汤在哪儿？"
  *
  * 她读到了，但那是**环境清单里的一行**，不是**发生在今天的一件事**。
@@ -123,7 +123,7 @@ export interface GiftResult {
  * @param entityId - 送给谁。
  * @param goodsId - 哪一样（`GOODS` 里的 id 或名字）。
  * @param now - 此刻。
- * @param from - 谁送的（默认"姚"）。
+ * @param from - 谁送的（默认"赵"）。
  * @returns 送成没送成，以及那一趟的样子。
  */
 export async function giftTo(
@@ -131,7 +131,7 @@ export async function giftTo(
   entityId: string,
   goodsId: string,
   now: number,
-  from = '姚',
+  from = '赵',
 ): Promise<GiftResult> {
   const goods = goodsOf(goodsId)
   if (goods === undefined) {
@@ -222,7 +222,7 @@ export async function giftTo(
   console.log(`[ui-copilot] companion.gift entity=${entityId} goods=${goods.id} from=${from} bearer=${goods.bearer}`)
   return {
     ok: true,
-    line: `${goods.bearer}上楼来，把${goods.name}搁下，说是一位姓${from === '姚' ? '姚' : from}的托他带的。${goods.line}`,
+    line: `${goods.bearer}上楼来，把${goods.name}搁下，说是一位姓${from === '赵' ? '赵' : from}的托他带的。${goods.line}`,
     goodsId: goods.id,
   }
 }

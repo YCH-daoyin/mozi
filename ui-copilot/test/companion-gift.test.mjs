@@ -106,6 +106,6 @@ test('G-6 送过就留一条账：谁、几点、送了什么、谁跑的腿', a
 
 test('G-7 隔了一天就不必再提——陈年旧事天天摆着会变成记账', async () => {
   const { giftPrompt } = await import('../lib/companion-gift.js')
-  const rows = [{ at: NOW - 30 * 3600_000, goods: '一笼炊饼', from: '姚', bearer: '老汉', line: '' }]
+  const rows = [{ at: NOW - 30 * 3600_000, goods: '一笼炊饼', from: '赵', bearer: '老汉', line: '' }]
   assert.equal(giftPrompt(rows, NOW), '')
 })

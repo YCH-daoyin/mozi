@@ -1,0 +1,256 @@
+# 墨子 · 开发档策略（restart-host.sh 会在 /tmp 丢失时用它重建）
+# 这不是"放开一切"：没列出来的工具依旧 deny；越权仍然当场被拦。
+defaultDecision: deny
+
+roles:
+  # ══════════════════════════════════════════════════════════
+  # **写作助理（司墨）的角色**（2026-11-30）
+  #
+  # 为什么单开一个，不塞进 admin：deny-by-default 之下，
+  # 给司墨 admin 就等于给了它 bash / write / edit ——
+  # 而《接入DSH》§八 明写"不让工具直接改文件（只出候选，作者确认才落盘）"。
+  # 权限给大了，那条规矩就只剩提示词在守，而提示词不是墙。
+  #
+  # 它需要的只有三样：读稿、跑检查、查记忆。
+  # 写出候选靠 writing_draft（还没做），落盘永远是作者那一侧的动作。
+  # ══════════════════════════════════════════════════════════
+  writing:
+    description: 写作助理：只读稿、查库、跑检查，不碰命令与写文件
+    rules:
+      - tool: read
+        decision: allow
+      - tool: glob
+        decision: allow
+      - tool: grep
+        decision: allow
+      - tool: chapter_read
+        decision: allow
+      # 入库不是"改正文"：它只把**已经存在的文件**切段写进索引表，
+      # 不产生、不修改任何一字。没有它，chapter_read 读不到东西。
+      - tool: chapter_sync
+        decision: allow
+      - tool: writing_check
+        decision: allow
+      - tool: setting_write
+        decision: allow
+      - tool: knowledge_recall
+        decision: allow
+      - tool: memory_recall
+        decision: allow
+      # 工作记忆：作者还没写进正文的想法。与 setting 是两套，不能合并——
+      # setting 问"第几章到第几章为真"，闲谈没有章节。
+      - tool: workshop_write
+        decision: allow
+      - tool: workshop_settle
+        decision: allow
+      - tool: workshop_recall
+        decision: allow
+      # 提议与批注（2026-11-30）：**会改动正文的东西必须先成为可被拒绝的对象。**
+      # 四个行业（Word 修订/批注分家、GitHub suggestion 需 write 权限、
+      # Sudowrite 先出 plan 再改、CMOS 的 query 是独立对象）都这么做。
+      # 注意：司墨能"提"，但 accept 要作者拍板——所以这里给的是提议权，不是改稿权。
+      - tool: proposal_write
+        decision: allow
+      # **不给 `proposal_decide`——这是本协议唯一真正的墙。**
+      #
+      # 理由（2026-11-30）：Word 能 Lock Tracking 让评审者"既不能接受也不能拒绝"，
+      # GitHub 应用 suggestion 需要 write 权限。权限是系统级的东西，不是提示词。
+      # 司墨能提建议，但**接受权在作者那一侧**（作者经主 agent 调用），
+      # 不是靠它自己在对话里说一句"作者同意了"。
+      #
+      # 这条一旦破例，`decided_reason` 就退化成"模型自己编的原话"，
+      # 整个协作协议的落地点就没了。
+      - tool: proposal_list
+        decision: allow
+      - tool: note_write
+        decision: allow
+      - tool: note_resolve
+        decision: allow
+      # 素材库（基座 §4.1）：采风、原话、画面、不知道用在哪的细节。
+      # **跨作品**，比设定活得久——设定记的是这本书，素材记的是这个人。
+      - tool: material_write
+        decision: allow
+      - tool: material_recall
+        decision: allow
+      - tool: material_used
+        decision: allow
+      # 上网（2026-11-30）：只给 search，**不给 fetch**。
+      #
+      # 为什么要给：遇到训练库里没有的新东西（比如一部没看过的戏），
+      # 他现在的回答只能停在"我没看过，不装懂"——诚实，但讨论也就到此为止了。
+      #
+      # 为什么只给 search：search 只回摘要和链接，fetch 能打开整页。
+      # **一次只加一件，才看得出是哪件起作用。**
+      #
+      # 风险不在这只手上，在他的老毛病上：引用比判断容易，而引用看起来很像有学问。
+      # 所以搜到的东西算「阅读」——只能当参照，不能当亲见事实。
+      - tool: web_lookup
+        decision: allow
+
+  viewer:
+    description: 只读访客
+    rules:
+      - tool: read
+        decision: allow
+
+  operator:
+    description: 运维人员
+    rules:
+      - tool: read
+        decision: allow
+      - tool: edit
+        decision: allow
+      # 建新文件（写已有文件用 edit）
+      - tool: write
+        decision: allow
+      - tool: bash
+        decision: ask
+        reason: 命令需要人确认
+
+  admin:
+    description: 管理员
+    rules:
+      # ══════════════════════════════════════════════════════════
+      # 一、**生活动作**——不是"能力"，是她动手做的事。
+      #
+      # 2026-11-25 18:33 老板：「这种动作要跟 read/write 这类工具动作区分开来。」
+      #
+      # 区别在哪：
+      # · read/write/bash 是**平台给的手**：无代价、可重试、谁也不在场看着。
+      # · 舀水喝/做饭/打水是**她过的日子**：要用米用水、要在某个地方、
+      #   要有钱、做完就做过了（饭不能重吃）、掌柜的还看着。
+      #
+      # 所以这些的准入**不是"能不能用"，是"有没有米、在不在铺子里、钱够不够"**——
+      # 那是世界算的，不是 rbac 算的。列在这里只因为策略是 deny-by-default：
+      # 不列就一律拦，拦住就等于"她伸手，世界不回应"（踩过：tool=examine → RBAC_DENIED）。
+      #
+      # **不要把这一组往上挪到"能力"那一组里。**它们的失败不是报错，是"没够着"。
+      # ══════════════════════════════════════════════════════════
+      - tool: act
+        decision: allow
+      - tool: examine
+        decision: allow
+      # 走动：世界得能走，不然"不在场"只是台词
+      - tool: go_out
+        decision: allow
+      - tool: come_back
+        decision: allow
+      - tool: look_around
+        decision: allow
+      # 她自己的笔：记日记、翻旧日记、记住答应过的话
+      - tool: write_journal
+        decision: allow
+      - tool: read_journal
+        decision: allow
+      - tool: keep_word
+        decision: allow
+      - tool: keep_rule
+        decision: allow
+      - tool: give_thing
+        decision: allow
+      - tool: send_to
+        decision: allow
+      # ══════════════════════════════════════════════════════════
+      # 二、**平台能力**——她在世界里用来干活的手，无代价、可重试。
+      # ══════════════════════════════════════════════════════════
+      - tool: read
+        decision: allow
+      - tool: edit
+        decision: allow
+      # 建新文件（写已有文件用 edit）
+      - tool: write
+        decision: allow
+      # 眼睛：读一张图（模型本身要声明图像输入，V4.1-Flash 有）
+      - tool: read_image
+        decision: allow
+      # 翻目录、搜内容、跑命令：会看一眼、会自己动手的人，这三只是地板
+      - tool: glob
+        decision: allow
+      - tool: grep
+        decision: allow
+      - tool: bash
+        decision: allow
+      # 名册里那些"有手的人"要的：工作目录、任务板
+      - tool: working_directory
+        decision: allow
+      - tool: team_task_create
+        decision: allow
+      - tool: team_task_list
+        decision: allow
+      - tool: team_task_get
+        decision: allow
+      - tool: team_task_update
+        decision: allow
+      # 鲁班的手：指人、开单、查单、改单、报价、引荐、请人
+      - tool: shop_point
+        decision: allow
+      - tool: shop_order
+        decision: allow
+      - tool: shop_order_list
+        decision: allow
+      - tool: shop_order_update
+        decision: allow
+      - tool: shop_quote
+        decision: allow
+      - tool: entity_handoff
+        decision: allow
+      - tool: staff_hire
+        decision: allow
+      # 无形的手：上网看东西（装了才有；没装时出货会当场拒）
+      - tool: web_lookup
+        decision: allow
+      - tool: web_fetch
+        decision: allow
+      # 记忆检索：人人都有的手（想不起来时自己查，平台不替它翻）
+      - tool: memory_recall
+        decision: allow
+      # 鲁班里间的手（2026-12-15 16:18）
+      - tool: shop_memo
+        decision: allow
+      - tool: workshop_list
+        decision: allow
+      - tool: workshop_read
+        decision: allow
+      - tool: workshop_search
+        decision: allow
+      - tool: workshop_capabilities
+        decision: allow
+      - tool: workshop_draft
+        decision: allow
+      - tool: workshop_stage
+        decision: allow
+      - tool: workshop_commit
+        decision: allow
+      - tool: workshop_rollback
+        decision: allow
+      - tool: workshop_recipe
+        decision: allow
+      - tool: workshop_tune
+        decision: allow
+      - tool: workshop_patch
+        decision: allow
+      - tool: workshop_run
+        decision: allow
+      - tool: tool_search
+        decision: allow
+      - tool: workshop_log
+        decision: allow
+      - tool: workshop_probe
+        decision: allow
+      - tool: workshop_restart
+        decision: allow
+
+sessions:
+  "*": admin
+
+# ══════════════════════════════════════════════════════════
+# 会话 → 角色（2026-11-30）
+#
+# RBAC 的角色是**按会话 id 绑的**（`roleOfSession`），不是按 agent 传的 roleId。
+# 没登记就落到 `"*": admin`，而 admin 是"生活动作"白名单，写作工具一个都没有——
+# 这正是司墨第一次派活时被全拒的原因。
+#
+# 会话 id 已改成按人名哈希的稳定值（见 `assemble.ts` 的 stableId），
+# 所以这里配一次就够，不用每次重建都改。
+# ══════════════════════════════════════════════════════════
+  session-mozhi-ewvr: writing

@@ -292,7 +292,7 @@ test('对面不是老板：不摆"你跟他"那一档，也不写老板的坐标
     assert.ok(withOwner.some(row => row.id === 'past.relation'), '跟他说话时该有关系档')
     /**
      * 跟别的成员说话：不摆关系档。
-     * 实测（2026-12-14 17:4x）把老板的坐标当成了对面，金镶玉答"我叫张三"。
+     * 实测（2026-12-14 17:4x）把老板的坐标当成了对面，金镶玉答"我叫赵甲"。
      */
     const withMate = buildSelf({ ...base, counterpart: await memberOf('李师师') }, data)
     assert.equal(withMate.find(row => row.id === 'past.relation'), undefined)

@@ -22,8 +22,8 @@ test('多久以前用人的说法，不假精确', () => {
 })
 
 test('卡片带类型、时间、提过几次', () => {
-  const card = memoryCard({ text: '老姚做化工产线数据', kind: 'fact', at: now - 21 * DAY, recallCount: 2 }, now)
-  assert.match(card, /老姚做化工产线数据/)
+  const card = memoryCard({ text: '老赵做化工产线数据', kind: 'fact', at: now - 21 * DAY, recallCount: 2 }, now)
+  assert.match(card, /老赵做化工产线数据/)
   assert.match(card, /事实/)
   assert.match(card, /3 周前/)
   assert.match(card, /提过 2 次/)
@@ -41,7 +41,7 @@ test('什么都没有时只写内容，不编括号', () => {
 })
 
 test('段落开头有规矩：别复述、别翻旧账、别编故事', () => {
-  const section = memorySection([{ text: '老姚做化工产线数据', kind: 'fact', at: now - 21 * DAY }], now)
+  const section = memorySection([{ text: '老赵做化工产线数据', kind: 'fact', at: now - 21 * DAY }], now)
   assert.match(section, /不是台词/)
   assert.match(section, /别逐条复述/)
   assert.match(section, /不要把卡片编成故事/)

@@ -1,0 +1,24 @@
+{
+  "id": "wangyuyan",
+  "hand": "字",
+  "name": "王语嫣",
+  "identity": {
+    "age": 19,
+    "gender": "女"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.8,
+      "conscientiousness": 0.7,
+      "extraversion": 0.3,
+      "agreeableness": 0.5,
+      "neuroticism": 0.6,
+      "honesty": 0.92
+    },
+    "ability": {
+      "wit": 0.85,
+      "handiness": 0.15,
+      "empathy": 0.85
+    }
+  }
+}

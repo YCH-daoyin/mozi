@@ -33,7 +33,7 @@ const GOOD = [
   '你今儿怎么没声了',
   '这会儿你在做什么',
   '我跑了三趟市集都白跑，你陪我说句话',
-  '姚，灯芯我剪过了，你那边还亮着么',
+  '赵，灯芯我剪过了，你那边还亮着么',
 ]
 
 test('I-01 真实坏样本一条都不许过：动作、旁白、独白全是拒的理由', () => {
@@ -55,7 +55,7 @@ test('I-01 没指向他的句子过不了——"你"是这条线，不是风格�
   assert.equal(checkAddressedToHim('灯芯长了，火苗一跳一跳的。').ok, false)
   assert.equal(checkAddressedToHim('市集去得晚，摊子都收了。').ok, false)
   /** 带了称谓也算指向他（她自己怎么叫他，是她的事）。 */
-  assert.equal(checkAddressedToHim('姚，还没睡么', { address: ['姚'] }).ok, true)
+  assert.equal(checkAddressedToHim('赵，还没睡么', { address: ['赵'] }).ok, true)
 })
 
 test('I-01 超长要拒，而且说得出超了多少——不许静默截断', () => {
@@ -99,12 +99,12 @@ test('I-01 拒掉的那条要留原因，事后能分清"她不想说"和"她说
   assert.notEqual(picked.rejected[0].why, '')
 })
 
-test('称呼从她自己上一句里认，不替她猜——她只喊一声"姚"也算指向他', () => {
-  assert.deepEqual(addressInSpeech('姚，今儿这盏茶我沏得不好。'), ['姚'])
+test('称呼从她自己上一句里认，不替她猜——她只喊一声"赵"也算指向他', () => {
+  assert.deepEqual(addressInSpeech('赵，今儿这盏茶我沏得不好。'), ['赵'])
   assert.deepEqual(addressInSpeech('把杯子往你那边推了推'), [])
   assert.deepEqual(addressInSpeech(''), [])
-  /** 她上一句是"姚"，这一句只喊"姚"也过。 */
-  const verdict = checkAddressedToHim('姚，还没睡么', { address: addressInSpeech('姚，今儿这盏茶我沏得不好。') })
+  /** 她上一句是"赵"，这一句只喊"赵"也过。 */
+  const verdict = checkAddressedToHim('赵，还没睡么', { address: addressInSpeech('赵，今儿这盏茶我沏得不好。') })
   assert.equal(verdict.ok, true)
 })
 
@@ -112,14 +112,14 @@ test('提示词得把三件事说死：对他说、不许动作、接上一句',
   const system = probeSystemPrompt({
     base: '你是李师师。',
     state: '心里有点闷。',
-    lastSaid: '姚，今儿这盏茶我沏得不好。',
+    lastSaid: '赵，今儿这盏茶我沏得不好。',
     minutes: 57,
     today: ['出门去市集（想看看新鲜的，约 60 分钟）'],
   })
   assert.match(system, /你是李师师/, '人设要在最前面，不能被规矩挤掉')
   assert.match(system, /对他说的|对他说/, '必须点明这句是说给他听的')
   assert.match(system, /不许写动作|不要写动作/, '必须禁动作旁白')
-  assert.ok(system.includes('姚，今儿这盏茶我沏得不好'), '上一句原文要摆进来，否则接不上')
+  assert.ok(system.includes('赵，今儿这盏茶我沏得不好'), '上一句原文要摆进来，否则接不上')
   assert.ok(system.includes('市集'), '今天做过的要摆进来——由头在她自己手上')
   assert.match(system, /57/, '等了多久要说，这是"要不要开口"的依据')
   assert.match(system, /\[不说\]/, '她有权不说，而且这个权利要写出来')

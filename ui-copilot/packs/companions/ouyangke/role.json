@@ -1,0 +1,27 @@
+{
+  "id": "ouyangke",
+  "name": "欧阳克",
+  "identity": {
+    "age": 28,
+    "gender": "男"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.78,
+      "conscientiousness": 0.6,
+      "extraversion": 0.88,
+      "agreeableness": 0.32,
+      "neuroticism": 0.45,
+      "honesty": 0.45
+    },
+    "ability": {
+      "wit": 0.8,
+      "handiness": 0.75,
+      "empathy": 0.5
+    }
+  },
+  "attachment": {
+    "style": "avoidant",
+    "lean": 0.45
+  }
+}

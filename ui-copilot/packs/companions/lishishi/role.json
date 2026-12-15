@@ -1,0 +1,29 @@
+{
+  "id": "lishishi",
+  "hand": "嗓子",
+  "name": "李师师",
+  "identity": {
+    "age": 24,
+    "gender": "女",
+    "called": "李姑娘"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.82,
+      "conscientiousness": 0.5,
+      "extraversion": 0.7,
+      "agreeableness": 0.78,
+      "neuroticism": 0.45,
+      "honesty": 0.75
+    },
+    "ability": {
+      "wit": 0.8,
+      "handiness": 0.6,
+      "empathy": 0.85
+    }
+  },
+  "attachment": {
+    "style": "anxious",
+    "lean": 0.45
+  }
+}

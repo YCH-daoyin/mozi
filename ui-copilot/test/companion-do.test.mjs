@@ -321,14 +321,14 @@ test('灶上有现成的就能吃；吃掉才算数，不能一张饼吃一天',
   assert.match(empty.line, /灶上没有现成的/)
 
   const withCake = doAction({
-    spec: eat, now: NOW, stock: { ...stockOf(), cookedWhat: '一笼炊饼（姚托人送来的）' },
+    spec: eat, now: NOW, stock: { ...stockOf(), cookedWhat: '一笼炊饼（赵托人送来的）' },
     purse: purseOf(), body: bodyOf(),
   })
   assert.equal(withCake.ok, true)
   assert.ok(withCake.eases.includes('hunger'), '吃下去得真压住饿')
 
   /** 吃完灶上就空了——不是"还挂着，明天还能吃"。 */
-  const after = applyActToHome(eat, { ...stockOf(), cookedWhat: '一笼炊饼（姚托人送来的）', cookedUntil: NOW + 3600_000 }, withCake, NOW)
+  const after = applyActToHome(eat, { ...stockOf(), cookedWhat: '一笼炊饼（赵托人送来的）', cookedUntil: NOW + 3600_000 }, withCake, NOW)
   assert.equal(String(after.cookedWhat ?? ''), '')
   assert.equal(after.cookedUntil ?? 0, 0)
 })

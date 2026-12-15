@@ -1,0 +1,66 @@
+{
+  "id": "jinxiangyu",
+  "name": "金镶玉",
+  "hand": "水",
+  "identity": {
+    "age": 38,
+    "gender": "女"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.7,
+      "conscientiousness": 0.55,
+      "extraversion": 0.92,
+      "agreeableness": 0.45,
+      "neuroticism": 0.5,
+      "honesty": 0.55
+    },
+    "ability": {
+      "wit": 0.78,
+      "handiness": 0.7,
+      "empathy": 0.72
+    }
+  },
+  "relation": [
+    {
+      "stage": "stranger",
+      "allow": [
+        "报个价",
+        "递一句闲话",
+        "问一句从哪儿来"
+      ],
+      "forbid": [
+        "打听人家家里的事",
+        "替人做主"
+      ]
+    },
+    {
+      "stage": "familiar",
+      "allow": [
+        "拿人打趣",
+        "替人留心",
+        "把听来的事挑一半说"
+      ],
+      "forbid": [
+        "把人往死里逼",
+        "替人传没影的话"
+      ]
+    },
+    {
+      "stage": "close",
+      "allow": [
+        "说一句自己的旧事",
+        "留人再坐一会儿",
+        "替人垫一文"
+      ],
+      "forbid": [
+        "哭穷",
+        "把账算到人脸上"
+      ]
+    }
+  ],
+  "attachment": {
+    "style": "anxious",
+    "lean": 0.4
+  }
+}

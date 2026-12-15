@@ -2348,12 +2348,12 @@ export function apply(ctx: Context, rawConfig: Config): void {
        *
        * 一、`staff.json` 的键是宿主生成的 `guest-xxxxx`，**清缓存就换一个**，
        *    她请回来的人下次全看不见。
-       * 二、记忆那层早有归一（`whoOf`：空/owner/guest-* → 张三），门客这层没有。
+       * 二、记忆那层早有归一（`whoOf`：空/owner/guest-* → 赵甲），门客这层没有。
        * 三、**这一段还自己直接读 `all[user]`**，连 `readStaff` 都没走——
        *    我把 `readStaff` 归一了，这里照样是空的。
        *
        * 三处一起修：这里先用 `whoOf` 归到人，再读；`readStaff/writeStaff` 也已归一。
-       * 空 user 也走归一（空 → 张三），**不再是"没有 user 就没有门客"**。
+       * 空 user 也走归一（空 → 赵甲），**不再是"没有 user 就没有门客"**。
        */
       const user = whoOf(new URL(req.url ?? '/', 'http://local').searchParams.get('user') ?? '')
       /**
@@ -3031,12 +3031,26 @@ export function apply(ctx: Context, rawConfig: Config): void {
     pg: { ready: false, why: '尚未初始化' },
     graph: { ready: false, why: '尚未初始化' },
   }
-  void (async () => {
-    writingDeps.pg = await openPg()
-    writingDeps.graph = openGraph()
-    console.log(`[ui-copilot] 司墨通道 pg=${writingDeps.pg.ready ? 'ok' : 'off'} graph=${writingDeps.graph.ready ? 'ok' : 'off'}`)
-  })()
+  let writingDisposed = false
+  let closeWritingPg: (() => Promise<void>) | undefined
+  ctx.effect(() => () => {
+    writingDisposed = true
+    const close = closeWritingPg
+    closeWritingPg = undefined
+    if (close !== undefined) void close().catch(() => undefined)
+  })
   if (toolsFace !== undefined) {
+    void (async () => {
+      const pg = await openPg()
+      if (writingDisposed) {
+        if (pg.ready) await pg.close().catch(() => undefined)
+        return
+      }
+      writingDeps.pg = pg
+      if (pg.ready) closeWritingPg = pg.close
+      writingDeps.graph = openGraph()
+      console.log(`[ui-copilot] 司墨通道 pg=${writingDeps.pg.ready ? 'ok' : 'off'} graph=${writingDeps.graph.ready ? 'ok' : 'off'}`)
+    })()
     registerWritingTools({ tools: toolsFace as never }, {
       get pg() { return writingDeps.pg },
       get graph() { return writingDeps.graph },
@@ -4431,7 +4445,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
      * **她写下的称呼要归一到人**（2026-12-14 19:3x）。
      *
      * 不归一的话：`[person:他]` 落成 target='他'，而读的时候问的是 `'老板'`——
-     * 对不上，她写下的结论一条也回不到眼前；`[person:张三]`、`[person:姚]`
+     * 对不上，她写下的结论一条也回不到眼前；`[person:赵甲]`、`[person:赵]`
      * 还会各开一条关系，把"她怎么看老板"拆成三份。
      */
     const aliases = await peopleAliasesOf(entityId).catch(() => ({ owner: [], known: [] } as PeopleAliases))
@@ -4456,7 +4470,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
       await serialLife(`life:${entityId}`, async () => {
       let state = await readLife(COMPANION_LIFE_ROOT, entityId, now)
       for (const row of personRows) {
-        /** 归一到 id：新行已经是 `USER_ID`；老行可能写成"他/老板/张三/姚"。 */
+        /** 归一到 id：新行已经是 `USER_ID`；老行可能写成"他/老板/赵甲/赵"。 */
         const targetClean = (row.target ?? '').trim()
         const who = targetClean === OWNER || aliases.owner.includes(targetClean) ? OWNER : targetClean
         /**
@@ -5624,8 +5638,8 @@ export function apply(ctx: Context, rawConfig: Config): void {
      * **这一句是谁说的——不能一律写成"他"。**
      *
      * 2026-12-14 17:4x 实测：李师师问金镶玉"你坛子底下还压着我一张契不"，
-     * 金镶玉答"镶玉姐不是我——**我叫张三**"。
-     * 她没疯：提示词头一段写的就是【他是谁】- 他叫 张三，而这一轮跟她说话的是李师师。
+     * 金镶玉答"镶玉姐不是我——**我叫赵甲**"。
+     * 她没疯：提示词头一段写的就是【他是谁】- 他叫 赵甲，而这一轮跟她说话的是李师师。
      *
      * 所以对面是别的成员时，这一段换成那个人的档案（名字/性别/岁数/手艺/旁人怎么叫），
      * 老板的坐标一个字都不出现。**"他是谁"只有在真的跟他说话时才是"他是谁"。**
@@ -5668,7 +5682,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
     /**
      * **说话的人叫什么。**
      *
-     * 是用户 → 按画像里的名字（"张三"）；是别人 → 那个人的名字；
+     * 是用户 → 按画像里的名字（"赵甲"）；是别人 → 那个人的名字；
      * 都没有 → "有人"。**不许写成"老板"。**
      */
     const speakerLabel = speaker === '' || speaker === OWNER ? ownerLabel : speaker
@@ -8027,7 +8041,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
     /**
      * **判出来的，还要在她的话里找得着。**
      *
-     * 2026-11-27 22:0x 真机：她说了句"姚——听见了。这一声按得住心里那处"，
+     * 2026-11-27 22:0x 真机：她说了句"赵——听见了。这一声按得住心里那处"，
      * 判定给了 `takeCopyWork`（接抄书的活）；又说"人在这儿，坐不住"，
      * 判定给了 `askAround`（搭话）。**这不是确认，是联想。**
      *
@@ -10648,7 +10662,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
             /**
              * 除了按这句话去"联想"，还要把他**是谁**摆出来。
              *
-             * 为什么：问"你还记得我是做什么的吗"跟原话"我叫老姚，做化工产线数据的"
+             * 为什么：问"你还记得我是做什么的吗"跟原话"我叫老赵，做化工产线数据的"
              * 词面几乎不重合，纯相似度召回会空手（实测 hits=0），于是他又说"只在这轮里记得"。
              * 固定档案（称呼/身份/脾气这类高权重 fact）应当**每轮都在**，
              * 它们不是"联想"，是"这个人"。
@@ -12307,7 +12321,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
      *    这跟她 12 号问的"是不是换了 IP userid 就不一样"是同一件事，
      *    只是那一次坏在记忆层，这一次坏在门客层。
      *
-     * 二、记忆那层早就有归一（`whoOf`：空/owner/guest-* → 张三），
+     * 二、记忆那层早就有归一（`whoOf`：空/owner/guest-* → 赵甲），
      *    门客这层一直没跟。同一个身份在两张表里两个键，谁也不知道谁。
      *
      * 现在跟记忆层同一套：**guest-* 一律算老板本人**。
@@ -14889,7 +14903,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          * **坐标层：他说的关于他自己的事，写进最不该丢的那一格。**
          *
          * 2026-11-26 那天他问"我是谁"，她翻回四条"聊过名字的话"，
-         * 唯独没有"我姓姚"——因为那句话孤零零的，在向量堆里排不过闲聊。
+         * 唯独没有"我姓赵"——因为那句话孤零零的，在向量堆里排不过闲聊。
          *
          * 这里只做一件事：**他说自己的，就记下来**，不衰减、不检索、不排队。
          * 抽不出就什么都不做（`harvestCoord` 已经排除了问句和假设句）。
@@ -15189,7 +15203,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         /**
          * **读的时候也按那本名册认。**
          *
-         * 老的反思里 target 可能是"他"、是"张三"、是"姚"——
+         * 老的反思里 target 可能是"他"、是"赵甲"、是"赵"——
          * 原来只按 `'老板'` 找，等于一条都碰不上。
          */
         const ownerNames = (await peopleAliasesOf(expert.name).catch(() => ({ owner: [] as string[], known: [] as string[] }))).owner
@@ -15397,7 +15411,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         /**
          * **她答应过的"以后怎么说话"。**
          *
-         * 2026-11-24 17:30 那场：答应把"嗳"换成"姚"，第一句就违约，26 句里破 7 句。
+         * 2026-11-24 17:30 那场：答应把"嗳"换成"赵"，第一句就违约，26 句里破 7 句。
          * 所以这层不是"提醒她记得"，是**每轮都在她眼前的一条规矩**，
          * 而且下面还有一道出话后的校验兜着。
          */
@@ -15632,7 +15646,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          * 这跟【现在】是同一类东西：平台口吻的**事实**，不是"我想起了什么"。
          *
          * 为什么要单列一块：2026-11-26 那天她翻回了四条"聊过名字的话"，
-         * 唯独没有"我姓姚"——因为那句话孤零零的，在向量堆里排不过闲聊。
+         * 唯独没有"我姓赵"——因为那句话孤零零的，在向量堆里排不过闲聊。
          * 于是她说"你叫什么我还没问过"。她真听过，只是那一轮没被递到眼前。
          *
          * 空着就不写：没听他说过，就一个字都不给。
@@ -15646,7 +15660,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          * 查了：她根本没有 `coord.json`。上面那段注释的原则是"空着就不写：
          * 没听他说过，就一个字都不给"——可那句话是 **11-26** 定的，
          * 前提是"她真听过、只是没被递到眼前"。实际是：
-         * 老板说"我叫张三"那一轮，**只有王语嫣抽到了**，
+         * 老板说"我叫赵甲"那一轮，**只有王语嫣抽到了**，
          * 其余九个人一句都没落下——她们不是忘了，是从来没被告知。
          *
          * 平台自己一直知道这个人是谁（`OWNER_HANDLE`，身份归一的唯一出口），
@@ -15659,7 +15673,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         /**
          * **措辞要能直接回答"我叫什么"。**
          *
-         * 第一版我写的是「别人叫他：张三。这个名字是平台上的登记，他还没亲口跟你说过」——
+         * 第一版我写的是「别人叫他：赵甲。这个名字是平台上的登记，他还没亲口跟你说过」——
          * 实测她读到之后回"姓什么，我还是空的"。
          *
          * 不是没读到（日志 `companion.coord from=platform len=65` 证明进了），
@@ -15764,7 +15778,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          *
          *   【你以前这个调子的起手】
          *   - 没别的打算。等你那句准话。 你不给，我就…
-         *   - 姚——我坐不住。你说这是什么。
+         *   - 赵——我坐不住。你说这是什么。
          *
          * 它按"跟这一句语义相近"取回她的旧话，所以**她越想一件事，越会取回那件事的旧话**；
          * 取回来摆在"你以前就是这么起手的"下面，她就再说一遍，说完又被存进去。
@@ -16657,8 +16671,8 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          * 三个状态：中着 / 刚解（余韵）/ 没事。
          *
          * 咒语是整句精确匹配的两个词：
-         *   咒语「我是张三。」  解药「张三是我。」
-         * **不用 includes**——他哪天自我介绍说"我是张三，做开发的"，
+         *   咒语「我是赵甲。」  解药「赵甲是我。」
+         * **不用 includes**——他哪天自我介绍说"我是赵甲，做开发的"，
          * 她就被接管了。咒语不该因为一句话里碰巧有这几个字就生效。
          */
         const charmRoot = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'charms')
@@ -17905,7 +17919,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
             /**
              * **出话后校验：她可以想赖，赖不掉。**
              *
-             * 2026-11-24：答应"把嗳换成姚"，第一句就破，26 句破 7 句，
+             * 2026-11-24：答应"把嗳换成赵"，第一句就破，26 句破 7 句，
              * 还拿"我是改不了的"当理由。提示词管不住这种东西——
              * 所以这里多一道本地检查：命中违禁词就**当场改回去**，并记一笔。
              * 校验只看词表，**不猜语义、不问模型**，毫秒级、0 token。

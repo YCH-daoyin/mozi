@@ -576,7 +576,7 @@ export async function noteUtterance(
  * 记一条信念：**他信什么，她信什么。**
  *
  * 跟"事实卡"的区别：信念带 `confidence`，会随证据变；
- * 事实是"他叫老姚"，信念是"老姚这人靠得住"。
+ * 事实是"他叫老赵"，信念是"老赵这人靠得住"。
  * @param agent - 谁的念头。
  * @param about - 关于谁（没有对象就是空串）。
  * @param content - 信念内容（她的原话）。

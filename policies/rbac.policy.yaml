@@ -1,0 +1,105 @@
+# RBAC 策略模板（白名单基线）—— 引擎与业务策略分离
+#
+# 用途：作为 rbac-guard 的**规范模板**；实际部署时由业务仓库自己的
+#       .dsh/rbac.yaml 覆盖，本文件只进 Git 做评审与对照。
+#
+# 设计基线：法无授权不可为。defaultDecision 缺省即 deny，
+#           任何角色都必须显式列出允许的工具。
+#
+# 语义要点：
+#   - 角色内规则按书写顺序求值，第一条命中即生效；不合并 allow/ask/deny。
+#   - tool 为 glob（`*` / `?`），工具名区分大小写。DSH 核心工具名：
+#     bash / read / write / edit / apply_patch / read_image / run_code ...
+#   - command 为正则，仅对 args.command 生效，大小写不敏感；
+#     没有 command 参数时该规则不适用，继续往下匹配。
+#   - paths 为 glob 列表，`**` 跨目录分隔符；只匹配参数里的
+#     path / file_path / paths[] / cwd 等原样字符串。
+#   - sessions 的 `*` 是未显式绑定会话的兜底角色。
+
+defaultDecision: deny
+
+roles:
+  # ── 只读：能看，不能改 ──────────────────────────────────────────────
+  viewer:
+    - tool: read
+      decision: allow
+    - tool: read_image
+      decision: allow
+
+  # ── 操作员：能改，但危险动作要人确认 ────────────────────────────────
+  operator:
+    - tool: read
+      decision: allow
+    - tool: read_image
+      decision: allow
+    - tool: edit
+      decision: allow
+    # 受保护路径先于"写需确认"，保证硬拒绝不被 ask 覆盖
+    - tool: write
+      paths: ['/etc/**', '/boot/**', '**/.ssh/**', '**/.env', '**/.env.*', '**/.dsh/**']
+      decision: deny
+      reason: 受保护路径不允许写入
+    - tool: apply_patch
+      paths: ['/etc/**', '/boot/**', '**/.ssh/**', '**/.dsh/**']
+      decision: deny
+      reason: 受保护路径不允许打补丁
+    - tool: write
+      decision: ask
+      reason: 写文件需要人类确认
+    - tool: apply_patch
+      decision: ask
+      reason: 批量补丁需要人类确认
+    - tool: bash
+      command: '\brm\s+-[a-zA-Z]*[rf]'
+      decision: deny
+      reason: 破坏性删除不允许执行
+    - tool: bash
+      command: '\b(curl|wget)\b.*\|\s*(sh|bash)'
+      decision: deny
+      reason: 远程脚本直接执行不允许
+    - tool: bash
+      command: '^\s*(sudo|su)\b'
+      decision: deny
+      reason: 禁止提权
+    - tool: bash
+      decision: ask
+      reason: shell 命令需要人类确认
+
+  # ── 管理员：全放行，但凭据文件与根目录删除仍受限 ────────────────────
+  admin:
+    - tool: write
+      paths: ['/etc/shadow', '/etc/sudoers', '**/.ssh/id_*']
+      decision: deny
+      reason: 凭据文件任何角色都不可写
+    - tool: bash
+      command: '\brm\s+-[a-zA-Z]*[rf]\s+/(\s|$)'
+      decision: ask
+      reason: 删除根目录需要二次确认
+    - tool: '*'
+      decision: allow
+
+sessions:
+  # 会话 id 见 tool-audit 日志的 session=ses_xxx，或用会话列表
+  # ses_7f3a91: operator
+  '*': viewer
+
+# 角色 → 执行档位（可选）。
+# 施加时机：该角色第一次出现在某会话的工具调用上，在派发**之前**写入会话事件，
+# 因此触发它的那次调用就已运行在新档位下。没有 profile 的角色不动这些开关。
+#
+# 语义（与 DSH 的权限预置一致）：
+#   sandbox  = read-only | workspace-write | danger-full-access
+#   approval = ask（弹窗问人） | never（不问，直接拒绝需要审批的动作）
+#
+# 只有 dangerFullAccessRoles（插件配置，默认 ['admin']）里的角色才能声明
+# danger-full-access；否则加载即报错，避免悄悄提权。
+roleProfiles:
+  viewer:
+    sandbox: read-only
+    approval: never
+  operator:
+    sandbox: workspace-write
+    approval: ask
+  admin:
+    sandbox: danger-full-access
+    approval: ask

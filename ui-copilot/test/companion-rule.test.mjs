@@ -8,20 +8,20 @@ import { checkRules, liftRule, makeRule, readRules, rulePrompt, settleRules } fr
 
 /**
  * 这几个用例都来自 2026-11-24 那场真事：
- * 李师师答应"把嗳换成姚"，第一句就违约，26 句里破 7 句，
+ * 李师师答应"把嗳换成赵"，第一句就违约，26 句里破 7 句，
  * 还拿"我是改不了的"当理由。**拿她的原话当样本，改坏了立刻知道。**
  */
 
 const rule = {
-  id: 'r1', text: '以后开口先叫他「姚」，那个「嗳」不用了', kind: 'address',
-  forbid: ['嗳'], prefer: ['姚'], madeAt: Date.now(), broken: 0, streak: 0, best: 0, state: 'active',
+  id: 'r1', text: '以后开口先叫他「赵」，那个「嗳」不用了', kind: 'address',
+  forbid: ['嗳'], prefer: ['赵'], madeAt: Date.now(), broken: 0, streak: 0, best: 0, state: 'active',
 }
 
 test('她说漏了：命中就改回去', () => {
   const hits = checkRules('嗳，这话问得，倒像拿一根线来试我松不松。', [rule])
   assert.equal(hits.length, 1)
   assert.equal(hits[0].token, '嗳')
-  assert.ok(hits[0].fixed.startsWith('姚，这话问得'))
+  assert.ok(hits[0].fixed.startsWith('赵，这话问得'))
 })
 
 test('引号里的那个字不算"用了它"', () => {
@@ -52,9 +52,9 @@ test('注入最多三条，破了的那条排前面', () => {
 
 test('同一句不重复立；解了就退出注入', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'rule-'))
-  const once = await makeRule(dir, '李师师', { text: '别用那个字', kind: 'phrase', forbid: ['嗳'], prefer: ['姚'] })
+  const once = await makeRule(dir, '李师师', { text: '别用那个字', kind: 'phrase', forbid: ['嗳'], prefer: ['赵'] })
   assert.equal(once.length, 1)
-  const twice = await makeRule(dir, '李师师', { text: '别用那个字', kind: 'phrase', forbid: ['嗳'], prefer: ['姚'] })
+  const twice = await makeRule(dir, '李师师', { text: '别用那个字', kind: 'phrase', forbid: ['嗳'], prefer: ['赵'] })
   assert.equal(twice.length, 1, '同一句不该记成两条')
   const lifted = liftRule(twice, twice[0].id)
   assert.ok(!rulePrompt(lifted).includes('别用那个字'), '解除了就不再压着她')
@@ -63,10 +63,10 @@ test('同一句不重复立；解了就退出注入', async () => {
 })
 
 test('替换之后不会连着叫两遍', () => {
-  /** 她的原句是「嗳……姚，累不累」，换完不许成「姚…… 姚，累不累」。 */
-  const folded = checkRules('嗳……  姚，累不累。', [rule])[0].fixed
-  assert.equal(folded, '姚，累不累。')
-  assert.equal(checkRules('嗳嗳，你别急。', [rule])[0].fixed, '姚，你别急。')
+  /** 她的原句是「嗳……赵，累不累」，换完不许成「赵…… 赵，累不累」。 */
+  const folded = checkRules('嗳……  赵，累不累。', [rule])[0].fixed
+  assert.equal(folded, '赵，累不累。')
+  assert.equal(checkRules('嗳嗳，你别急。', [rule])[0].fixed, '赵，你别急。')
   /** 中间隔了话的重复是"叫两遍"，不许动它。 */
-  assert.equal(checkRules('姚，你听我说，姚。这话我只说一回。', [rule]).length, 0)
+  assert.equal(checkRules('赵，你听我说，赵。这话我只说一回。', [rule]).length, 0)
 })

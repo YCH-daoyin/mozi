@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "RBAC guard",
+    "description": "Role-based rules that allow, deny, or require human approval for tool calls."
+  }
+}
