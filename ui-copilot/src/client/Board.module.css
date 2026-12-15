@@ -1,0 +1,35 @@
+/*
+ * 看板入口：一个椭圆形小按钮，和模式开关并排。
+ *
+ * 不起眼是有意的——它是"还有一整页"的提示，不是主操作。悬停才用强调色。
+ */
+
+.wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-2);
+}
+
+.link {
+  border: 1px solid var(--uic-line-strong);
+  border-radius: 999px;
+  background: none;
+  padding: 2px var(--uic-space-2);
+  font: inherit;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    border-color: var(--uic-accent);
+    color: var(--uic-accent-ink);
+  }
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 1px;
+}

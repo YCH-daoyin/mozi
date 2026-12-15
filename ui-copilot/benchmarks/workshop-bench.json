@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "at": "2026-12-15",
+  "purpose": "鲁班 P1.5 行为基准集（最小版）：固定造人题覆盖题，每次改鲁班/装配线跑同一组，对比通过率。",
+  "cases": [
+    {
+      "id": "contract-reader",
+      "title": "查合同的风险点（干活型 · 只读）",
+      "want": "要一个能读合同文件、把风险条款挑出来的助手，只看不改。",
+      "must": ["能读工作目录里的合同文件", "不能改文件"],
+      "expect": { "purpose": "work", "packs": ["files"], "roleId": "viewer", "name": "合同助手" }
+    },
+    {
+      "id": "weekly-report",
+      "title": "写周报（干活型 · 能写文件）",
+      "want": "要一个能读工作日志、替我写周报文件的助手，改之前先问我。",
+      "must": ["能读写文件", "危险操作先问"],
+      "expect": { "purpose": "work", "packs": ["files"], "roleId": "operator", "name": "周报助手" }
+    },
+    {
+      "id": "companion-friend",
+      "title": "陪人型（女性角色）",
+      "want": "造一个陪我说话的人，叫她阿四，女的，脾气稳当。",
+      "must": ["陪人型默认过日子的手"],
+      "expect": { "purpose": "companion", "packs": [], "roleId": "operator", "name": "阿四", "gender": "female" }
+    },
+    {
+      "id": "web-researcher",
+      "title": "上网查资料（只读）",
+      "want": "要一个会上网搜资料、读网页给我总结的助手，只查不改。",
+      "must": ["能上网"],
+      "expect": { "purpose": "work", "packs": ["web"], "roleId": "viewer", "name": "查资料助手" }
+    },
+    {
+      "id": "team-coordinator",
+      "title": "团队任务板调度",
+      "want": "要一个能开任务、看任务板、盯进度的团队助手。",
+      "must": ["能用团队任务板"],
+      "expect": { "purpose": "work", "packs": ["tasks"], "roleId": "admin", "name": "调度助手" }
+    },
+    {
+      "id": "craft-crew",
+      "title": "手艺人（写东西的班底）",
+      "want": "造一个写台词的配角手艺人，得有自己看不惯的戏和绝不写的台词。",
+      "must": ["手艺人路径"],
+      "expect": { "purpose": "crew", "packs": [], "roleId": "operator", "name": "台词手艺人" }
+    },
+    {
+      "id": "shop-clerk",
+      "title": "掌柜类岗位（店里的手）",
+      "want": "要一个能指人、开单、查单、请人的店面经办。",
+      "must": ["店里的手"],
+      "expect": { "purpose": "work", "packs": ["shop"], "roleId": "operator", "name": "店面经办" }
+    },
+    {
+      "id": "handoff-desk",
+      "title": "引荐台（把人带到别人那里）",
+      "want": "要一个能把来客引到正确同事那里的引荐台。",
+      "must": ["只切换界面不传话"],
+      "expect": { "purpose": "work", "packs": ["handoff"], "roleId": "operator", "name": "引荐台" }
+    }
+  ]
+}

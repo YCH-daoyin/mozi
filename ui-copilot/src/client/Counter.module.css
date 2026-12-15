@@ -1,0 +1,94 @@
+/*
+ * The counter, in the blank-session home.
+ *
+ * Quiet on purpose: it sits above the host's own hero, so it may borrow one accent
+ * (the rail) and must not compete with the composer below. No card border, no
+ * shadow — the host already has a visual language and this is a guest in it.
+ */
+.counter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 auto var(--uic-space-4, 24px);
+  max-width: 620px;
+  padding-left: var(--uic-space-3, 12px);
+  position: relative;
+}
+
+/* The one coloured pixel: the counter is "here", the hero is the shop behind it. */
+.rule {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--uic-accent);
+  opacity: 0.9;
+}
+
+.hello {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--uic-ink);
+}
+
+.thread {
+  margin: 0;
+  font-size: var(--uic-text-sm, 13px);
+  color: var(--uic-ink-faint);
+}
+
+.ask {
+  margin: 2px 0 0;
+  font-size: var(--uic-text-sm, 13px);
+  color: var(--uic-ink-faint);
+}
+
+.entries {
+  display: flex;
+  gap: var(--uic-space-2, 8px);
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.entry {
+  padding: 7px 14px;
+  border: 1px solid var(--uic-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--uic-ink);
+  font-size: var(--uic-text-sm, 13px);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.entry:hover {
+  border-color: var(--uic-accent);
+}
+
+.foot {
+  margin: 8px 0 0;
+  font-size: var(--uic-text-xs, 11px);
+  color: var(--uic-ink-faint);
+}
+
+.dot {
+  padding: 0 6px;
+  opacity: 0.6;
+}
+
+/*
+ * The frame the counter borrows from the host's hero.
+ *
+ * It exists because the counter is a guest: the host centres its own home, and the
+ * two of us have to read as one column (headline → shopkeeper → composer) instead of
+ * one block floating at the top of the page.
+ */
+.frame {
+  /* Deliberately plain: the host already centres its home, and stretching this box
+     pushed the counter to the bottom of the page. A bare block keeps the counter and
+     the host's headline in one centred column. */
+  display: block;
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "UI Copilot",
+    "description": "用大白话改配置：模型只产出意图，宿主确定性编译并预览。"
+  }
+}

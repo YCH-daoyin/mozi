@@ -1,0 +1,102 @@
+/*
+ * 「他的出厂设置」卡片。
+ *
+ * 默认收起：右侧第一屏应该先看见"人在这儿"，而不是一屏表格。
+ * 展开后八层按装配线同一顺序排，名字一致——用户不用学两套词。
+ */
+
+.card {
+  border: 1px solid rgba(120, 120, 120, 0.18);
+  border-radius: 10px;
+  margin: 0 0 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 120, 120, 0.3);
+  opacity: 0.85;
+}
+
+/* 系统角色：出厂即定，标出来免得有人以为"忘了做编辑" */
+.tag[data-system='true'] {
+  border-color: rgba(200, 160, 60, 0.5);
+  color: rgba(200, 160, 60, 0.95);
+}
+
+.chevron {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.body {
+  padding: 0 12px 10px;
+}
+
+.layers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.layer {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 6px 0;
+  border-top: 1px dashed rgba(120, 120, 120, 0.18);
+}
+
+.name {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  font-size: 12px;
+  opacity: 0.7;
+  padding-top: 1px;
+}
+
+.value {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.note {
+  grid-column: 2;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.5;
+}
+
+/* 这一条必须看得见：系统角色为什么不能改，不是漏了功能 */
+.edit {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: 0.6;
+}

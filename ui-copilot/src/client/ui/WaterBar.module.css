@@ -1,0 +1,56 @@
+/* A water level, not a chart: one bar, one threshold, no axes. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+}
+
+.track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--uic-surface-sunken);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--uic-accent);
+  transition: width 220ms ease;
+}
+
+.fill[data-tone='warn'] {
+  background: var(--uic-warn);
+}
+
+.fill[data-tone='danger'] {
+  background: var(--uic-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--uic-space-3);
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-soft);
+}
+
+.numbers {
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink);
+}
+
+.hint {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}

@@ -1,0 +1,163 @@
+/*
+ * 专家对话：跟 EntityChat 同一套做法（气泡 + 输入口钉底）。
+ * 高度不靠 CSS 猜：根节点用 JS 量父容器后写入（父容器不是 flex 列）。
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 8px;
+  scroll-behavior: smooth;
+}
+
+.empty { margin: 8px 0; font-size: 13px; color: var(--uic-ink-faint, #8b8f96); }
+
+.bubbleRow { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
+.bubbleRow[data-role='user'] { justify-content: flex-end; }
+
+.avatar {
+  flex: 0 0 26px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 12px;
+  background: var(--uic-surface-muted, #f6f4ef);
+  color: var(--uic-ink-soft, #5b564c);
+  border: 1px solid var(--uic-line, #e6e3dc);
+  margin-top: 2px;
+}
+
+.bubble {
+  max-width: min(78%, 620px);
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--uic-ink, #2b2b2b);
+  background: var(--uic-surface-muted, #f6f4ef);
+  border: 1px solid var(--uic-line, #e6e3dc);
+}
+.bubble[data-role='person'] { border-top-left-radius: 6px; }
+.bubble[data-role='user'] {
+  background: #2f9e5f; color: #fff;
+  border-color: transparent;
+  border-top-right-radius: 6px;
+}
+.bubble[data-typing='true'] { opacity: 0.7; font-style: italic; }
+
+.note { margin: 0 auto; font-size: 12px; color: #b4462f; text-align: center; }
+
+.composerWrap {
+  flex: 0 0 auto;
+  padding: 8px 16px 14px;
+  background: var(--uic-surface, #fff);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 10px 12px 8px;
+  border-radius: 18px;
+  background: var(--uic-surface, #fff);
+  box-shadow: 0 0 0 1px var(--uic-line, #e6e3dc), 0 10px 24px -16px rgba(0, 0, 0, 0.28);
+}
+
+.input {
+  width: 100%;
+  resize: none;
+  max-height: 132px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--uic-ink, #2b2b2b);
+  font: inherit;
+  font-size: 14px;
+  line-height: 24px;
+}
+.input:focus { outline: none; }
+
+.composerRow { display: flex; align-items: center; justify-content: flex-end; }
+
+.send {
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 0;
+  background: #2f9e5f;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.send:disabled { opacity: 0.45; cursor: default; }
+
+/* 抓回来的图：占满气泡宽度，点开可看原图（地址就是她自己贴的那一条）。 */
+.shotWrap { display: block; margin: 6px 0; text-decoration: none; }
+.shot { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12); background: rgba(0, 0, 0, 0.03); }
+.shotCaption { display: block; margin-top: 4px; font-size: 12px; opacity: 0.7; }
+
+/* 她在哪儿：一行小字，只在她不在屋里时出现。 */
+.where {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dsh-text-secondary, #8b8b8b);
+  border-bottom: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.06));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 她自己先说的那几句：标一行时间，免得被读成"答非所问"。 */
+.own {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--dsh-text-secondary, #9a9a9a);
+  font-style: normal;
+}
+/**
+ * **脉**：专家对话区的角标。
+ *
+ * 绝对定位在右上，不占行——对话是主角，它只在旁边亮一个点。
+ */
+.pulse {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+  background: var(--dsh-surface, #fff);
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.08));
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pulse:hover { color: var(--dsh-text, #2b2b2b); border-color: rgba(0, 0, 0, 0.2); }
+.pulse[data-alert="true"] { color: #a8321f; border-color: #c8816f; }
+.pulse .dot { width: 6px; height: 6px; border-radius: 50%; background: #5d7a4a; }
+.pulse[data-alert="true"] .dot { background: #a8321f; }

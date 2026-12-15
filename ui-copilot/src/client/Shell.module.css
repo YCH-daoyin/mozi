@@ -1,0 +1,400 @@
+/*
+ * Shell styling: two regions, one shop and one factory.
+ *
+ * Restraint rules from the design doc still apply — no filling the screen with
+ * colour, accent used as a state anchor only. The one deliberate accent here is the
+ * active section, because "which half of the product am I in" is the question this
+ * band exists to answer.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-3);
+  min-height: 100%;
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+  padding-bottom: var(--uic-space-2);
+  background: var(--uic-bg);
+  border-bottom: 1px solid var(--uic-line);
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--uic-space-2);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--uic-space-2) var(--uic-space-3);
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.section:hover {
+  border-color: var(--uic-line-strong);
+}
+
+/* The active region gets the accent as a left rail, not as a fill. */
+.section[data-active='true'] {
+  border-color: var(--uic-line-strong);
+  box-shadow: inset 3px 0 0 var(--uic-accent);
+  background: var(--uic-surface);
+}
+
+.sectionName {
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink);
+}
+
+.section[data-active='true'] .sectionName {
+  font-weight: 600;
+}
+
+.sectionHint {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.rooms {
+  display: flex;
+  gap: var(--uic-space-1);
+  flex-wrap: wrap;
+}
+
+.room {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--uic-ink-soft, var(--uic-ink-faint));
+  font-size: var(--uic-text-xs);
+  cursor: pointer;
+}
+
+.room:hover {
+  color: var(--uic-ink);
+  border-color: var(--uic-line);
+}
+
+.room[data-active='true'] {
+  color: var(--uic-ink);
+  border-color: var(--uic-line-strong);
+  background: var(--uic-surface);
+}
+
+/* ---- 前店 ---- */
+
+.store {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-4);
+  padding: var(--uic-space-2) 0 var(--uic-space-4);
+}
+
+.storeHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--uic-space-3);
+  flex-wrap: wrap;
+}
+
+.storeTitle {
+  margin: 0;
+  font-size: var(--uic-text-lg, 18px);
+  color: var(--uic-ink);
+}
+
+.storeIntro {
+  margin: 4px 0 0;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-faint);
+  line-height: 1.6;
+  max-width: 46em;
+}
+
+.cta {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-accent);
+  color: #fff;
+  font-size: var(--uic-text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ctaGhost {
+  padding: 6px 12px;
+  border: 1px solid var(--uic-line-strong);
+  border-radius: var(--uic-radius-sm);
+  background: transparent;
+  color: var(--uic-ink);
+  font-size: var(--uic-text-xs);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-4);
+}
+
+.shelf {
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-md, 10px);
+  padding: var(--uic-space-3);
+  background: var(--uic-surface);
+}
+
+.shelfHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--uic-space-2);
+  flex-wrap: wrap;
+}
+
+.shelfTitle {
+  margin: 0;
+  font-size: var(--uic-text-sm);
+  letter-spacing: 0.02em;
+  color: var(--uic-ink);
+}
+
+.shelfNote {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--uic-space-2);
+  margin-top: var(--uic-space-3);
+}
+
+/* A placeholder that says it is one: dashed, no content, no pretend price. */
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 84px;
+  border: 1px dashed var(--uic-line-strong);
+  border-radius: var(--uic-radius-sm);
+  background: transparent;
+}
+
+.slotTag {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  letter-spacing: 0.08em;
+}
+
+.shelfFoot {
+  margin: var(--uic-space-2) 0 0;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.notFound {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--uic-space-3);
+  flex-wrap: wrap;
+  padding: var(--uic-space-3);
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-surface);
+}
+
+.notFoundTitle {
+  display: block;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink);
+}
+
+.notFoundBody {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.backbone {
+  margin: 0;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+/* ---- 厂内房间 ---- */
+
+.roomBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+  padding: var(--uic-space-2) 0 var(--uic-space-4);
+}
+
+.roomTitle {
+  margin: 0;
+  font-size: var(--uic-text-lg, 18px);
+  color: var(--uic-ink);
+}
+
+.roomIntro {
+  margin: 0;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-faint);
+  line-height: 1.6;
+}
+
+.next {
+  margin: 0;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.roomBody .ctaGhost {
+  align-self: flex-start;
+}
+
+/* Two lanes, drawn before they are built: the shape is the message. */
+.lanes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--uic-space-3);
+  margin: var(--uic-space-2) 0;
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--uic-space-3);
+  border: 1px dashed var(--uic-line-strong);
+  border-radius: var(--uic-radius-sm);
+  min-height: 96px;
+}
+
+.laneTitle {
+  margin: 0;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink);
+}
+
+.laneBody {
+  margin: 0;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  line-height: 1.6;
+}
+
+.laneTag {
+  margin-top: auto;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  letter-spacing: 0.08em;
+}
+
+/* 货架上的真卡片：名字、身份、一排有依据的勾。 */
+.card {
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-sm, 6px);
+  padding: 10px 12px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cardName { margin: 0; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink); }
+.cardMeta { margin: 0; font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); font-family: var(--uic-font-mono, monospace); }
+
+.cardArmor { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--uic-text-xs, 11px); }
+.cardArmor li { display: flex; gap: 4px; align-items: baseline; color: var(--uic-ink-faint); }
+.cardArmor li[data-ok='true'] span:first-child { color: var(--uic-ok, #1f7a4d); }
+.cardArmor li[data-ok='false'] span:first-child { color: var(--uic-danger, #b3261e); }
+.cardArmorDetail { font-family: var(--uic-font-mono, monospace); opacity: 0.75; }
+
+/* 卡片右上角的"找它"；睡着的卡不隐藏，只是点下去要问一句。 */
+.cardOpen {
+  align-self: flex-end;
+  margin-bottom: -22px;
+  padding: 3px 10px;
+  border: 1px solid var(--uic-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--uic-ink);
+  font-size: var(--uic-text-xs, 11px);
+  cursor: pointer;
+}
+
+.cardOpen[data-alive='false'] { color: var(--uic-ink-faint); border-style: dashed; }
+
+.asleep {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px dashed var(--uic-line-strong);
+  border-radius: var(--uic-radius-sm, 6px);
+}
+
+.asleepTitle { display: block; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink); }
+.asleepBody { display: block; margin-top: 2px; font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); }
+.asleepActions { display: flex; gap: 8px; }
+
+/* 专家对话条：当前是谁 + 回掌柜 */
+.expertBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--uic-line); margin-bottom: 8px; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink); }
+.expertBar button { border: 1px solid var(--uic-line-strong); border-radius: 999px; background: transparent; color: var(--uic-ink); font-size: var(--uic-text-xs, 11px); padding: 3px 10px; cursor: pointer; }
+
+/* 工厂：机器上的东西（插件/扩展）。只在店里（掌柜）出现。 */
+.machine { margin: 18px 0 10px; padding: 14px 16px; border: 1px solid var(--uic-line, #e6e3dc); border-radius: 10px; }
+.machineRows { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.machineRow { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--uic-line-strong, #d8d4cb); border-radius: 8px; background: transparent; cursor: pointer; text-align: left; }
+.machineName { font-size: 13px; color: var(--uic-ink, #2b2b2b); }
+.machineHint { font-size: 11px; color: var(--uic-ink-faint, #8b8f96); }
+
+/* 请到门下：货架卡片上的第二动作，比"找它"轻一档 */
+.cardHire {
+  margin-top: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+  color: var(--uic-accent-ink, #2b3c93); background: var(--uic-accent-soft, #eef0fc);
+  border: 1px solid transparent; border-radius: 8px;
+}
+.cardHire:hover { border-color: var(--uic-accent, #3f56c8); }
+
+/* ── 有自己台子的人：中间这一块上半是他停在哪，下半还是跟他说的话 ── */
+.stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.stageFrame {
+  flex: 1 1 58%;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--dsh-border, #d8cfc0);
+  background: #f4efe6;
+}
+.stageTalk {
+  flex: 1 1 42%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

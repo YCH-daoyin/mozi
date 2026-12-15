@@ -1,0 +1,203 @@
+/* 一间屋的群聊：主区域。 */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.08));
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.present {
+  font-size: 12px;
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.present[data-empty='true'] {
+  opacity: 0.65;
+}
+
+.keeper,
+.rules {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+.here {
+  margin: 2px 0 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.hereLine {
+  list-style: '· ';
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.bubbleRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 82%;
+}
+
+.bubbleRow[data-mine='true'] {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.who {
+  font-size: 11px;
+  color: var(--dsh-text-secondary, #9a9a9a);
+}
+
+.bubble {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--dsh-fill, rgba(0, 0, 0, 0.04));
+}
+
+.bubble[data-mine='true'] {
+  background: var(--dsh-accent-soft, rgba(76, 141, 255, 0.14));
+}
+
+.motion {
+  align-self: center;
+  display: flex;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 11px;
+  color: var(--dsh-text-secondary, #9a9a9a);
+}
+
+.at {
+  opacity: 0.7;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.08));
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+.send {
+  flex: 0 0 auto;
+  padding: 9px 16px;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ghost {
+  margin-left: auto;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.muted {
+  margin: 0;
+  padding: 16px;
+  font-size: 12px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+/* "← 回去"：跟"出去"同一个动作，放在最左边，随手能点。 */
+.back {
+  margin-left: auto;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.back + .ghost {
+  margin-left: 6px;
+}
+
+/**
+ * **切脉**：屋里这一个人这一轮的来路。
+ *
+ * 跟门客那边同一个形状（圆角小按钮 + 一点），但文字用"切脉"——
+ * 老板自己叫它这个，界面上就该是这个词。
+ */
+.pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--uic-ink-soft, #5b564c);
+  background: var(--uic-surface, #fff);
+  border: 1px solid var(--uic-line-strong, #d8d4cb);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pulse:hover { background: var(--uic-surface-muted, #f6f4ef); }
+.pulse[data-alert="true"] { color: #a8321f; border-color: #c8816f; }
+.pulse .dot { width: 6px; height: 6px; border-radius: 50%; background: #5d7a4a; }
+.pulse[data-alert="true"] .dot { background: #a8321f; }

@@ -1,0 +1,32 @@
+/*
+ * M2 skeleton stylesheet.
+ *
+ * Deliberately plain: white surface, black text, one border. Its only job is to
+ * prove three things at once — the hash appears in the DOM, the sheet lands in
+ * `<head>`, and nothing here can reach the host's own components.
+ *
+ * No global selectors, no element selectors, no CSS variables of our own: those
+ * are the three ways a plugin stylesheet leaks into a host it does not own.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note {
+  font-size: 12px;
+  color: #444444;
+}

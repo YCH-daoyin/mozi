@@ -1,0 +1,373 @@
+/* The plan view: input, then one card, then the evidence. */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-4);
+}
+
+.form {
+  display: flex;
+  gap: var(--uic-space-2);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--uic-space-3);
+  border: 1px solid var(--uic-line-strong);
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-surface);
+  font: inherit;
+  font-size: var(--uic-text-base);
+  color: var(--uic-ink);
+}
+
+.input:focus {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 1px;
+}
+
+.input::placeholder {
+  color: var(--uic-ink-faint);
+}
+
+.examples {
+  display: flex;
+  gap: var(--uic-space-2);
+  flex-wrap: wrap;
+}
+
+.example {
+  border: 1px dashed var(--uic-line-strong);
+  border-radius: 999px;
+  background: none;
+  padding: 2px var(--uic-space-3);
+  font: inherit;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .example:hover {
+    border-color: var(--uic-accent);
+    color: var(--uic-accent-ink);
+  }
+}
+
+.loading {
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-faint);
+}
+
+.utterance {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.headline {
+  margin: 0;
+  font-size: var(--uic-text-lg);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--uic-ink);
+}
+
+.meta {
+  display: flex;
+  gap: var(--uic-space-3);
+  flex-wrap: wrap;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.risks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-1);
+}
+
+.risk {
+  font-size: var(--uic-text-sm);
+  line-height: 1.6;
+  color: var(--uic-ink-soft);
+}
+
+.risk[data-level='high'] {
+  color: var(--uic-danger);
+}
+
+.risk[data-level='warn'] {
+  color: var(--uic-warn);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+}
+
+.sectionTitle {
+  font-size: var(--uic-text-sm);
+  font-weight: 600;
+  color: var(--uic-ink);
+}
+
+.table {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 2px var(--uic-space-2);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+}
+
+.tableHead {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--uic-ink-faint);
+}
+
+.cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.change {
+  font-family: var(--uic-font-mono);
+}
+
+.from {
+  color: var(--uic-ink-faint);
+}
+
+.to[data-to='deny'] {
+  color: var(--uic-danger);
+}
+
+.to[data-to='ask'] {
+  color: var(--uic-warn);
+}
+
+.note {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  line-height: 1.6;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+}
+
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--uic-space-3);
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-surface-muted);
+}
+
+.candidatePath {
+  font-family: var(--uic-font-mono);
+  font-size: 10px;
+  color: var(--uic-ink-faint);
+}
+
+.candidateRule {
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+}
+
+.refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+}
+
+.refusalTitle {
+  margin: 0;
+  font-size: var(--uic-text-base);
+  font-weight: 600;
+  color: var(--uic-ink);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+  padding: var(--uic-space-3);
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-warn-soft);
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-soft);
+}
+
+.raw {
+  margin: 0;
+  max-height: 120px;
+  overflow: auto;
+  font-family: var(--uic-font-mono);
+  font-size: 10px;
+  color: var(--uic-ink-faint);
+  white-space: pre-wrap;
+}
+
+/* The outcome area. Only its contents swap on a pick; the input above stays put. */
+.result {
+  animation: settle 180ms ease;
+}
+
+@keyframes settle {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result { animation: none; }
+}
+
+/* Impact rows are buttons: one grid row each, so a click can name a rule. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.impactRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--uic-space-2);
+  width: 100%;
+  padding: 2px var(--uic-space-1);
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .impactRow:hover {
+    background: var(--uic-surface-muted);
+  }
+}
+
+.impactRow[data-active='true'] {
+  background: var(--uic-accent-soft);
+}
+
+.impactRow:focus-visible {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 1px;
+}
+
+/* Candidates are buttons now. */
+.candidateDecision {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+@media (hover: hover) {
+  .candidate:hover {
+    border-color: var(--uic-accent);
+    background: var(--uic-accent-soft);
+  }
+}
+
+.candidate:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.candidate:focus-visible {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 1px;
+}
+
+/*
+ * The write foot: one line of state, then the one button that is worth pressing.
+ *
+ * A stamp rather than a coloured block: colour is a state anchor here, so the word
+ * carries the meaning and the tint only underlines it.
+ */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--uic-space-2);
+  margin: 0;
+  padding-top: var(--uic-space-3);
+  border-top: 1px dashed var(--uic-line);
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uic-space-1);
+  padding: 2px var(--uic-space-2);
+  border-radius: 999px;
+  border: 1px solid var(--uic-line-strong);
+  font-size: var(--uic-text-sm);
+  font-weight: 600;
+  color: var(--uic-ink-soft);
+}
+
+.stamp[data-tone='ok'] {
+  border-color: var(--uic-ok);
+  background: var(--uic-ok-soft);
+  color: var(--uic-ok);
+}
+
+.stamp[data-tone='warn'] {
+  border-color: var(--uic-warn);
+  background: var(--uic-warn-soft);
+  color: var(--uic-warn);
+}
+
+.stamp[data-tone='danger'] {
+  border-color: var(--uic-danger);
+  background: var(--uic-danger-soft);
+  color: var(--uic-danger);
+}
+
+.stamp[data-tone='muted'] {
+  border-color: var(--uic-line);
+  background: var(--uic-surface-muted);
+  color: var(--uic-ink-faint);
+}
+
+/* Paths and detail strings: the one place monospace earns its keep. */
+.mono {
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  margin: 0;
+  padding-top: var(--uic-space-3);
+  border-top: 1px dashed var(--uic-line);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}

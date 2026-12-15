@@ -1,0 +1,81 @@
+/* 改额度：确认块、等待、结果。和方案卡同一套印章语言。 */
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+  padding: var(--uic-space-3);
+  border-left: 3px solid var(--uic-warn);
+  background: var(--uic-warn-soft);
+  border-radius: var(--uic-radius-sm);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: var(--uic-text-sm);
+  font-weight: 600;
+  color: var(--uic-ink);
+  line-height: 1.6;
+}
+
+.line {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+  line-height: 1.6;
+}
+
+.mono {
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  overflow-wrap: anywhere;
+}
+
+.pending {
+  margin: 0;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  line-height: 1.6;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--uic-space-2);
+}
+
+.blast {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-danger);
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  gap: var(--uic-space-2);
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uic-space-1);
+  padding: 2px var(--uic-space-2);
+  border-radius: 999px;
+  border: 1px solid var(--uic-line-strong);
+  font-size: var(--uic-text-sm);
+  font-weight: 600;
+  color: var(--uic-ink-soft);
+}
+
+.stamp[data-tone='ok'] {
+  border-color: var(--uic-ok);
+  background: var(--uic-ok-soft);
+  color: var(--uic-ok);
+}
+
+.stamp[data-tone='warn'] {
+  border-color: var(--uic-warn);
+  background: var(--uic-warn-soft);
+  color: var(--uic-warn);
+}

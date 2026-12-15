@@ -1,0 +1,244 @@
+/*
+ * 对话区：对齐宿主那个聊天框的做法。
+ *
+ * 三条要点（上一版都没有，所以显得"像日志"）：
+ * 1. **气泡靠边**：你说的在右，他说的在左——不用看标签也知道谁在说；
+ * 2. **输入口钉底**：消息再多也压不下去，永远在手的下方；
+ * 3. **新消息自动见底**：不是"滚到某处"，是始终停在最新一句。
+ *
+ * 高度用 flex + min-height:0 撑住：外层给多少，这里就占多少，中间那段自己滚。
+ */
+/*
+ * 两层：frame 负责"被父容器拉伸"，root 负责"填满 frame"。
+ *
+ * 上一版只写了一层 `height: 100%`，可宿主插槽的容器高度是 auto，
+ * 百分比高度算不出来 → 整块按内容流排，输入框跟着对话往下走。
+ * 宿主自己的 ChatView 用的是 `flex: 1 1 auto; min-height: 0`，照它来，
+ * 再补一个绝对定位的 root 兜底（父容器只要有 relative 就填满）。
+ */
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--uic-line, #e6e3dc);
+  flex: 0 0 auto;
+}
+.who { font-size: 14px; font-weight: 600; color: var(--uic-ink, #2b2b2b); }
+.role { font-size: 12px; color: var(--uic-ink-faint, #8b8f96); }
+
+/* 消息区：唯一可滚动的部分 */
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 8px;
+  scroll-behavior: smooth;
+}
+
+.empty {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--uic-ink-faint, #8b8f96);
+}
+
+/* 一行：头像 + 气泡；用户那侧反过来，不显示头像 */
+.bubbleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+}
+.bubbleRow[data-role='user'] {
+  justify-content: flex-end;
+}
+
+.avatar {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: var(--uic-surface-muted, #f6f4ef);
+  color: var(--uic-ink-soft, #5b564c);
+  border: 1px solid var(--uic-line, #e6e3dc);
+  margin-top: 2px;
+}
+
+.bubble {
+  max-width: min(78%, 620px);
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--uic-ink, #2b2b2b);
+  background: var(--uic-surface-muted, #f6f4ef);
+  border: 1px solid var(--uic-line, #e6e3dc);
+}
+/* 他说的：左圆角收一点，像"从那边递过来" */
+.bubble[data-role='person'] {
+  border-top-left-radius: 6px;
+}
+/* 你说的：绿底白字，右圆角收一点 */
+.bubble[data-role='user'] {
+  background: #2f9e5f;
+  color: #fff;
+  border-color: transparent;
+  border-top-right-radius: 6px;
+}
+.bubble[data-typing='true'] {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+/* 系统提示（被拦、提醒）：居中的小字，不占气泡 */
+.note {
+  margin: 0 auto;
+  font-size: 12px;
+  color: #b4462f;
+  text-align: center;
+}
+
+/*
+ * 输入口：照宿主的 InputBar 来——**一整块圆角卡片**，居中限宽，柔和阴影，
+ * 卡片里上文本、下按钮行。上一版是"输入框 + 旁边一个绿按钮"，那是表单，不是聊天框。
+ */
+.composerWrap {
+  flex: 0 0 auto;
+  padding: 8px 16px 14px;
+  background: var(--uic-surface, #fff);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 10px 12px 8px;
+  border-radius: 18px;
+  background: var(--uic-surface, #fff);
+  box-shadow:
+    0 0 0 1px var(--uic-line, #e6e3dc),
+    0 10px 24px -16px rgba(0, 0, 0, 0.28);
+}
+
+.input {
+  width: 100%;
+  resize: none;
+  max-height: 132px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--uic-ink, #2b2b2b);
+  font: inherit;
+  font-size: 14px;
+  line-height: 24px;
+}
+.input:focus { outline: none; }
+
+.composerRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.send {
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 0;
+  background: #2f9e5f;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.send:disabled { opacity: 0.45; cursor: default; }
+
+/* 回退：走错门时有一步能回去 */
+.back {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--uic-ink-soft, #5b564c);
+  background: var(--uic-surface, #fff);
+  border: 1px solid var(--uic-line-strong, #d8d4cb);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.back:hover { background: var(--uic-surface-muted, #f6f4ef); }
+
+/* 抓回来的图：占满气泡宽度，点开可看原图。 */
+.shotWrap { display: block; margin: 6px 0; text-decoration: none; }
+.shot { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12); background: rgba(0, 0, 0, 0.03); }
+.shotCaption { display: block; margin-top: 4px; font-size: 12px; opacity: 0.7; }
+
+/**
+ * **脉**：跟这个人说话时，能看内部的那扇门。
+ *
+ * 不占对话行，贴着角。红点＝这一轮有对不上的地方，绿点＝干净。
+ * 不用大按钮：它是随时瞟一眼的东西，不是主操作。
+ */
+.pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--uic-ink-soft, #5b564c);
+  background: var(--uic-surface, #fff);
+  border: 1px solid var(--uic-line-strong, #d8d4cb);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pulse:hover { background: var(--uic-surface-muted, #f6f4ef); }
+.pulse[data-alert="true"] { color: #a8321f; border-color: #c8816f; }
+.pulse .dot { width: 6px; height: 6px; border-radius: 50%; background: #5d7a4a; }
+.pulse[data-alert="true"] .dot { background: #a8321f; }
+
+.steps { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: #666; }
+.stepKind { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #888; }
+.stepsPast { margin: 4px 14px 8px; font-size: 12px; color: #666; }
+.settingsPanel { margin: 8px 14px; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 12.5px; line-height: 1.7; background: #fafafa; }
+.settingsRow { margin-top: 6px; }
+.settingsMini { margin-left: 8px; padding: 1px 8px; font-size: 12px; }
+.toolToggles { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+
+.time { font-size: 11px; color: #999; font-variant-numeric: tabular-nums; }
+.meta { display: flex; align-items: center; gap: 6px; margin-left: 8px; flex-shrink: 0; align-self: flex-end; padding-bottom: 4px; }
+.metaBtn { border: none; background: transparent; color: #999; font-size: 11px; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+.metaBtn:hover { background: #eee; color: #555; }
+.composerLeft { display: flex; align-items: center; gap: 8px; }
+.modelPick { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #666; }
+.modelPick select { font-size: 12px; padding: 2px 4px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333; }
+.modelLabel { color: #999; }
+.iconBtn { border: none; background: transparent; cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 6px; }
+.iconBtn:hover { background: #f0f0f0; }

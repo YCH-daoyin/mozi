@@ -1,0 +1,84 @@
+/* 左栏：人 / 团队。绿点表示"正在跟谁说话"。 */
+.root { display: flex; flex-direction: column; gap: 6px; padding: 8px 6px; height: 100%; overflow-y: auto; }
+.hint { margin: 0 6px 4px; font-size: 11px; color: var(--uic-ink-faint, #8b8f96); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; text-align: left; }
+.row:hover { background: var(--uic-surface-hover, rgba(0, 0, 0, 0.04)); }
+.row[data-active='true'] { background: var(--uic-surface-active, rgba(0, 0, 0, 0.06)); }
+.face { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; background: var(--uic-line, #e6e3dc); color: var(--uic-ink, #2b2b2b); }
+/* 选中：头像变绿，这是"我在跟谁说话"的唯一信号 */
+.face[data-active='true'] { background: #2f9e5f; color: #fff; }
+.body { display: flex; flex-direction: column; min-width: 0; }
+.name { font-size: 13px; color: var(--uic-ink, #2b2b2b); line-height: 1.3; }
+.role { font-size: 11px; color: var(--uic-ink-faint, #8b8f96); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: #2f9e5f; }
+.foot { margin: 8px 6px 0; font-size: 11px; color: var(--uic-ink-faint, #8b8f96); }
+
+/* 雇员 / 朋友：左侧是"我的人"，这个标签决定他能不能被派活 */
+.kind { margin-left: auto; font-size: 10.5px; color: var(--uic-ink-faint, #8a8375); }
+/* 去店里请人：从货架上把人请到办公室的唯一入口 */
+.hire {
+  margin: 8px 6px 0; padding: 6px 10px; font-size: 12px; cursor: pointer;
+  color: var(--uic-accent-ink, #2b3c93); background: var(--uic-accent-soft, #eef0fc);
+  border: 1px solid transparent; border-radius: 8px;
+}
+.hire:hover { border-color: var(--uic-accent, #3f56c8); }
+
+/* 分组标题：作坊 / 我的门客 */
+.group { margin: 10px 6px 4px; font-size: 11px; color: var(--uic-ink-faint, #8a8375); letter-spacing: 0.04em; }
+/* 作坊那一行比门客更"重"：它是入口，不是同级的一个人 */
+.shop {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px;
+  border: 1px solid var(--uic-line, #e8e4da); border-radius: 10px;
+  background: var(--uic-surface, #fff); cursor: pointer; text-align: left;
+}
+.shop[data-active='true'] { border-color: #2f9e5f; background: var(--uic-ok-soft, #eaf5ef); }
+.empty { margin: 2px 8px 0; font-size: 12px; color: var(--uic-ink-faint, #8a8375); }
+
+/* ── 旧项目世界 / 门客：两个世界分开摆（2026-11-29） ── */
+.worldNote { margin: -2px 6px 4px; font-size: 10.5px; color: var(--uic-ink-faint, #a49c8c); line-height: 1.4; }
+
+/* 右键菜单：辞退藏在这里，不占地方也不误点 */
+.menu {
+  position: fixed; z-index: 60; min-width: 120px; padding: 4px;
+  background: var(--uic-surface, #fff); border: 1px solid var(--uic-line, #e8e4da);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.menuItem {
+  display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px;
+  background: transparent; text-align: left; font-size: 12.5px; cursor: pointer;
+  color: var(--uic-ink, #2b2b2b);
+}
+.menuItem:hover { background: var(--uic-surface-hover, rgba(0, 0, 0, 0.05)); }
+.menuItem[data-danger='true'] { color: #b4342b; }
+.menuItem[data-danger='true']:hover { background: #fdecea; }
+.menuHint { padding: 6px 10px 4px; font-size: 10.5px; color: var(--uic-ink-faint, #a49c8c); }
+
+/* ── 三个大按钮（2026-11-29）──
+ * 原来一列平铺，滚三屏看不出结构。现在先给三个"世界"，点开才亮内容。
+ * 按钮做成"一块板"而不是"一行字"：它代表的是一个地方，不是一个人。
+ */
+.big {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 12px;
+  margin-bottom: 4px; border: 1px solid var(--uic-line, #e8e4da); border-radius: 10px;
+  background: var(--uic-surface, #fff); cursor: pointer; text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+.big:hover { border-color: #b9b0a0; background: #fbf9f5; }
+.big[data-open='true'] { border-color: #7a5a3a; background: #f7f2e9; }
+.bigTitle { font-size: 13.5px; font-weight: 600; color: var(--uic-ink, #2b2b2b); line-height: 1.3; }
+.bigNote { font-size: 10.5px; color: var(--uic-ink-faint, #8a8375); line-height: 1.3; }
+.bigChev { position: absolute; right: 12px; font-size: 13px; color: #a49c8c; }
+.big { position: relative; padding-right: 28px; }
+
+/* ── 村落小图 ──
+ * 两排房子 + 一条土路。有人在家门就亮、灯就点。点一间就进去。
+ * 不做精美插画：这一格里要看清的是"哪几间有人"，画满了反而看不清。
+ */
+.village {
+  display: block; width: 100%; height: auto; margin: 2px 0 8px;
+  background: #f2eee4; border-radius: 8px; padding: 2px;
+}
+.house { cursor: pointer; }
+.house:hover path { fill: #6b4c30; }
+.house:hover rect { stroke: #6b4c30; }

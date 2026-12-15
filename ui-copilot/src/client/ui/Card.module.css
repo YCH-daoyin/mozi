@@ -1,0 +1,96 @@
+/* A surface that reads as "raised" without a heavy shadow. */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+  padding: var(--uic-space-4);
+  background: var(--uic-surface);
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius);
+  box-shadow: var(--uic-shadow-card);
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+/* Hover only where a pointer exists: a tap must not leave a card stuck "hovered". */
+@media (hover: hover) {
+  .interactive:hover {
+    border-color: var(--uic-line-strong);
+    box-shadow: var(--uic-shadow-raised);
+    transform: translateY(-1px);
+  }
+}
+
+/* A status stripe, 3px, on the left edge only. Filling the card would make a
+   security warning look like an alarm; a stripe reads as a bookmark. */
+.card[data-tone='warn'] {
+  border-left: 3px solid var(--uic-warn);
+}
+
+.card[data-tone='danger'] {
+  border-left: 3px solid var(--uic-danger);
+}
+
+.interactive {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive,
+  .interactive:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-3);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-surface-muted);
+  color: var(--uic-ink-soft);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--uic-text-base);
+  font-weight: 600;
+  color: var(--uic-ink);
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-faint);
+}
+
+.line {
+  font-size: var(--uic-text-base);
+  line-height: var(--uic-leading);
+  color: var(--uic-ink-soft);
+}
+
+.note {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}

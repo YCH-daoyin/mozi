@@ -1,0 +1,48 @@
+# 墨子（Mozi）
+
+墨子是一个长期运行的、可受控自我改造的 Agent 系统。它运行在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 之上，把 agent 的执行循环、记忆、关系、长期状态、工坊与验收流程做成插件层；本仓库公开的是脱敏后的插件源码、测试与技术文章。
+
+> 本仓库是**公开发布版**，由私有开发仓库按白名单导出并脱敏。真实聊天、角色世界数据、订单、日志、密钥与个人配置永不在本仓库中。
+
+## 目录
+
+- `ui-copilot/`：墨子插件源码与测试（脱敏版）
+- `docs/`：GitHub Pages 站点与文章
+  - `docs/index.md`：文章索引
+  - `docs/articles/`：文章正文
+  - `docs/assets/`：公开可用图表示意
+- `scripts/check-public.py`：发布前隐私与密钥检查
+
+## 文章
+
+1. [把超级 Agent 当车间，而不是聊天框](docs/articles/01-super-agent-workshop.md)
+2. [一个 Agent 如何改自己而不失控](docs/articles/02-agent-self-modification-boundaries.md)
+3. [长期陪伴型 Agent 缺的不是记忆](docs/articles/03-companion-agent-pressure-and-continuity.md)
+
+## 运行插件
+
+插件面向 DeepSeek Harness 使用。需要 Node.js、pnpm 和 DSH 宿主环境；在 `ui-copilot/` 下安装依赖并构建：
+
+```sh
+cd ui-copilot
+pnpm install
+npm run build
+node --test test/*.test.mjs
+```
+
+具体宿主装配方式以 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 文档为准。
+
+## 发布流程
+
+1. 在 `docs/articles/` 写 Markdown，更新 `docs/index.md`。
+2. 先过隐私检查：`python3 scripts/check-public.py`。
+3. 提交到本公开仓库，GitHub Pages 从 `main` 分支 `/docs` 构建。
+4. 知乎/掘金/公众号等平台按平台改写，文末链回本站原文。
+
+## 隐私红线
+
+严禁提交：API key、token、cookie、Authorization 头、密码、真实角色对话与记忆、世界房间数据、订单/工单、本机绝对路径、日志、带个人信息的截图，以及任何可定位到真实个人或设备的内容。
+
+## 许可
+
+MIT，见 `LICENSE`。

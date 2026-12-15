@@ -1,0 +1,40 @@
+/* The row we add to the host's guide menu.
+ *
+ * The host styles its own items with classes we cannot borrow, so this row draws
+ * itself with the same rhythm: full-width, left-aligned, 6px radius, quiet hover.
+ * Anything fancier would look like a foreign object inside their menu.
+ */
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-2);
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: var(--uic-text-base);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .action:hover {
+    background: var(--uic-surface-muted);
+  }
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: -2px;
+}
+
+.mark {
+  width: 14px;
+  color: var(--uic-accent);
+  font-size: 12px;
+  text-align: center;
+}

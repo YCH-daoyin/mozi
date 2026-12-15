@@ -1,0 +1,224 @@
+/* 这世上的地方：一张清单，不作仪表盘。 */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.08));
+  border-radius: 10px;
+  background: var(--dsh-surface, transparent);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.note {
+  font-size: 11px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dsh-fill, rgba(0, 0, 0, 0.02));
+}
+
+.item[data-busy='true'] {
+  box-shadow: inset 2px 0 0 var(--dsh-accent, #4c8dff);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+  background: var(--dsh-fill-strong, rgba(0, 0, 0, 0.05));
+}
+
+.desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.keeper {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.rules {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+.rule {
+  list-style: disc;
+}
+
+.who {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+.who[data-there='true'] {
+  color: var(--dsh-text, inherit);
+  font-weight: 500;
+}
+
+.why {
+  margin: 0;
+  font-size: 11px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+.muted {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+/* 今天这儿正发生的：世界得动，人才有东西可带回。 */
+.happen {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.happening {
+  list-style: '· ';
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.quiet {
+  margin: 0;
+  font-size: 11px;
+  color: var(--dsh-text-secondary, #9a9a9a);
+}
+
+/* 进屋之后：现场记录 + 说话。 */
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--dsh-surface, rgba(0, 0, 0, 0.03));
+}
+
+.roomHead {
+  margin: 0;
+  font-size: 11px;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--dsh-fill, rgba(0, 0, 0, 0.02));
+}
+
+.line {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.line[data-kind='in'],
+.line[data-kind='out'] {
+  opacity: 0.55;
+  font-size: 10.5px;
+}
+
+.lineWho {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.lineText {
+  flex: 1 1 auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.composer {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.12));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+.send,
+.leave,
+.go {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  border: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.send:disabled,
+.go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

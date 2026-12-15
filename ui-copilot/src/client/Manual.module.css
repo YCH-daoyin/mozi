@@ -1,0 +1,292 @@
+/* The manual gear: a real code surface, and the same stamp vocabulary as the card. */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-3);
+  padding: var(--uic-space-5);
+  background: var(--uic-bg);
+  color: var(--uic-ink);
+  font-family: var(--uic-font);
+  font-size: var(--uic-text-base);
+  line-height: var(--uic-leading);
+  min-height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--uic-space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--uic-text-lg);
+  font-weight: 600;
+}
+
+.body {
+  margin: var(--uic-space-1) 0 0;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-soft);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-3);
+  flex-wrap: wrap;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.path {
+  font-family: var(--uic-font-mono);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A real editor, thin on purpose: gutter + caret band + a plain <textarea>.
+ *
+ * No syntax highlighter and no virtual DOM over the document. The textarea stays
+ * the single source of truth for what gets saved, which is the only property that
+ * matters here — a pretty editor that disagrees with the file is worse than none.
+ *
+ * Line height is a hard 22px (not `1.7em`): `Manual.jsx` computes the caret band's
+ * offset from it, and two sources for one number is how the band ends up one line
+ * off on somebody else's font stack.
+ */
+.editorFrame {
+  position: relative;
+  display: flex;
+  /* Fixed-ish height instead of `flex: 1`: a stretching editor pushes the way back
+     out of the viewport, and the way back is the only thing this screen must keep. */
+  height: 46vh;
+  min-height: 240px;
+  overflow: hidden;
+  background: var(--uic-surface);
+  border: 1px solid var(--uic-line-strong);
+  border-radius: var(--uic-radius);
+}
+
+.editorFrame:focus-within {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 1px;
+}
+
+.gutter {
+  flex: 0 0 auto;
+  width: 46px;
+  overflow: hidden;
+  padding: var(--uic-space-3) 0;
+  background: var(--uic-surface-muted);
+  border-right: 1px solid var(--uic-line);
+  user-select: none;
+}
+
+.gutterInner {
+  will-change: transform;
+}
+
+.lineNo {
+  display: block;
+  padding-right: var(--uic-space-2);
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  line-height: 22px;
+  text-align: right;
+  color: var(--uic-ink-faint);
+}
+
+.lineNo[data-current='true'] {
+  color: var(--uic-accent-ink);
+  font-weight: 600;
+}
+
+/* The caret's line, behind the text. */
+.band {
+  position: absolute;
+  left: 46px;
+  right: 0;
+  top: var(--uic-space-3);
+  height: 22px;
+  background: var(--uic-accent-soft);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.editor {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  padding: var(--uic-space-3);
+  border: none;
+  background: transparent;
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-sm);
+  line-height: 22px;
+  color: var(--uic-ink);
+  resize: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+.editor:focus {
+  outline: none;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.note {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  line-height: 1.6;
+}
+
+.mono {
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-3);
+  padding-top: var(--uic-space-3);
+  border-top: 1px solid var(--uic-line);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--uic-space-2);
+  justify-content: flex-end;
+}
+
+/* Same stamp as the plan card: the word carries the meaning, the tint underlines it. */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--uic-space-2);
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uic-space-1);
+  padding: 2px var(--uic-space-2);
+  border-radius: 999px;
+  border: 1px solid var(--uic-line-strong);
+  font-size: var(--uic-text-sm);
+  font-weight: 600;
+  color: var(--uic-ink-soft);
+}
+
+.stamp[data-tone='ok'] {
+  border-color: var(--uic-ok);
+  background: var(--uic-ok-soft);
+  color: var(--uic-ok);
+}
+
+.stamp[data-tone='warn'] {
+  border-color: var(--uic-warn);
+  background: var(--uic-warn-soft);
+  color: var(--uic-warn);
+}
+
+.stamp[data-tone='danger'] {
+  border-color: var(--uic-danger);
+  background: var(--uic-danger-soft);
+  color: var(--uic-danger);
+}
+
+.stamp[data-tone='muted'] {
+  border-color: var(--uic-line);
+  background: var(--uic-surface-muted);
+  color: var(--uic-ink-faint);
+}
+
+/*
+ * 一条永远不会命中的规矩：行号变琥珀 + 左侧一个小点。
+ *
+ * 不整行涂色——整行变黄像是在报警，而它其实只是"这条不干活"。悬停有说明，
+ * 说明里带"删掉不影响任何结果"，免得人以为删了会出事。
+ */
+.lineNo[data-dead='true'] {
+  color: var(--uic-warn);
+  font-weight: 600;
+  position: relative;
+}
+
+.lineNo[data-dead='true']::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: var(--uic-warn);
+}
+
+.deadNote {
+  margin: 0;
+  padding: 4px var(--uic-space-2);
+  border-left: 3px solid var(--uic-warn);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+}
+
+/*
+ * The wallet strip: read-only, quiet, and deliberately not a control.
+ *
+ * It sits above the editor because the money is context, not a task — a bordered card
+ * with an accent bar would compete with the file for attention, and this screen is
+ * about the file. Same restraint as elsewhere: the only coloured pixel is the fill.
+ */
+.wallet {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-3);
+  flex-wrap: wrap;
+  padding: var(--uic-space-2) var(--uic-space-3);
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-sm);
+  background: var(--uic-surface-sunken, var(--uic-surface));
+  font-size: var(--uic-text-xs);
+}
+
+.walletTitle {
+  color: var(--uic-ink-faint);
+  letter-spacing: 0.04em;
+}
+
+.walletTotal {
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink);
+}
+
+.walletTrack {
+  flex: 0 1 96px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--uic-line);
+  overflow: hidden;
+}
+
+.walletFill {
+  display: block;
+  height: 100%;
+  background: var(--uic-accent);
+}

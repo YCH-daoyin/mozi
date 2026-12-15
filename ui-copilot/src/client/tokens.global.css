@@ -1,0 +1,73 @@
+/*
+ * 墨子 design tokens — the visual language, in one place.
+ *
+ * Direction: warm, restrained, minimal, with a trace of engineering precision.
+ * Concretely that means:
+ *
+ *   · a paper-warm background instead of pure white, so a white card reads as
+ *     "raised" without needing heavy shadow;
+ *   · one accent (indigo) used only for the thing the user should do next;
+ *   · state colours that are desaturated — a security screen that shouts is a
+ *     screen nobody reads twice;
+ *   · spacing on a 4px scale, radii 8/12/16, and one shared card shadow.
+ *
+ * These are global custom properties on purpose: components consume them through
+ * `var(--uic-*)`, so re-theming is a one-file change. Nothing here sets a global
+ * element or class rule — a plugin that styles `body` or `button` is a plugin that
+ * breaks the host it lives in.
+ */
+
+:root {
+  /* ── surface ─────────────────────────────────────────────── */
+  --uic-bg: #fbfaf7;
+  --uic-surface: #ffffff;
+  --uic-surface-muted: #f6f4ef;
+  --uic-surface-sunken: #f1eee7;
+  --uic-line: #e8e4da;
+  --uic-line-strong: #d8d2c4;
+
+  /* ── ink ─────────────────────────────────────────────────── */
+  --uic-ink: #1d1b17;
+  --uic-ink-soft: #5b564c;
+  --uic-ink-faint: #8a8375;
+
+  /* ── accent (only for "do this next") ────────────────────── */
+  --uic-accent: #3f56c8;
+  --uic-accent-hover: #3448ae;
+  --uic-accent-soft: #eef0fc;
+  --uic-accent-ink: #2b3c93;
+
+  /* ── states (desaturated on purpose) ─────────────────────── */
+  --uic-ok: #2f7a58;
+  --uic-ok-soft: #eaf5ef;
+  --uic-warn: #a8721c;
+  --uic-warn-soft: #fdf5e6;
+  --uic-danger: #b0433a;
+  --uic-danger-soft: #fdeeec;
+
+  /* ── space ───────────────────────────────────────────────── */
+  --uic-space-1: 4px;
+  --uic-space-2: 8px;
+  --uic-space-3: 12px;
+  --uic-space-4: 16px;
+  --uic-space-5: 24px;
+  --uic-space-6: 32px;
+
+  /* ── shape ───────────────────────────────────────────────── */
+  --uic-radius-sm: 8px;
+  --uic-radius: 12px;
+  --uic-radius-lg: 16px;
+  --uic-shadow-card: 0 1px 2px rgba(29, 27, 23, 0.04), 0 8px 20px rgba(29, 27, 23, 0.05);
+  --uic-shadow-raised: 0 2px 6px rgba(29, 27, 23, 0.06), 0 14px 32px rgba(29, 27, 23, 0.08);
+
+  /* ── type ────────────────────────────────────────────────── */
+  --uic-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --uic-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+  --uic-text-xs: 11px;
+  --uic-text-sm: 12px;
+  --uic-text-base: 13px;
+  --uic-text-lg: 15px;
+  --uic-text-xl: 19px;
+  --uic-leading: 1.6;
+}

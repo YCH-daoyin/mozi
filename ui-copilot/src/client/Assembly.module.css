@@ -1,0 +1,393 @@
+/*
+ * The assembly line.
+ *
+ * Two rows of chips and one loud place for a refusal. The refusal is the only element
+ * allowed to use the danger colour at full strength — everything else stays quiet,
+ * because this screen is a form, not an alarm.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-3);
+  padding: var(--uic-space-2) 0 var(--uic-space-4);
+}
+
+.head { display: flex; flex-direction: column; gap: 4px; }
+
+.title { margin: 0; font-size: var(--uic-text-lg, 18px); color: var(--uic-ink); }
+
+.intro { margin: 0; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink-faint); line-height: 1.6; }
+
+.block { display: flex; flex-direction: column; gap: 8px; }
+
+.label { margin: 0; font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); letter-spacing: 0.04em; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.chip {
+  display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+  padding: 8px 12px;
+  border: 1px solid var(--uic-line);
+  border-radius: var(--uic-radius-sm, 6px);
+  background: transparent; color: var(--uic-ink);
+  font-size: var(--uic-text-sm, 13px); cursor: pointer;
+}
+
+.chip[data-active='true'] {
+  border-color: var(--uic-accent);
+  box-shadow: inset 3px 0 0 var(--uic-accent);
+  background: var(--uic-surface);
+}
+
+.chipNote { font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); }
+
+.refusal {
+  border: 1px solid var(--uic-danger, #b3261e);
+  border-left-width: 3px;
+  border-radius: var(--uic-radius-sm, 6px);
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--uic-danger, #b3261e) 6%, transparent);
+}
+
+.refusalTitle { font-size: var(--uic-text-sm, 13px); color: var(--uic-danger, #b3261e); font-weight: 600; }
+
+.refusalBody { margin: 4px 0 0; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink); }
+
+.refusalHint { margin: 4px 0 0; font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); }
+
+.migration {
+  border: 1px solid var(--uic-line-strong);
+  border-left-width: 3px;
+  border-radius: var(--uic-radius-sm, 6px);
+  padding: 10px 12px;
+  background: var(--uic-surface);
+}
+
+.migrationTitle { margin: 0; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink); font-weight: 600; }
+
+.migrationBody { margin: 4px 0 8px; font-size: var(--uic-text-sm, 13px); color: var(--uic-ink-faint); }
+
+.row { display: flex; gap: 8px; }
+
+.confirm {
+  padding: 6px 12px; border: 1px solid transparent; border-radius: var(--uic-radius-sm, 6px);
+  background: var(--uic-danger, #b3261e); color: #fff; font-size: var(--uic-text-xs, 11px); cursor: pointer;
+}
+
+.cancel {
+  padding: 6px 12px; border: 1px solid var(--uic-line-strong); border-radius: var(--uic-radius-sm, 6px);
+  background: transparent; color: var(--uic-ink); font-size: var(--uic-text-xs, 11px); cursor: pointer;
+}
+
+.foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+.save {
+  padding: 8px 16px; border: 1px solid transparent; border-radius: var(--uic-radius-sm, 6px);
+  background: var(--uic-accent); color: #fff; font-size: var(--uic-text-sm, 13px); cursor: pointer;
+}
+
+.save[data-blocked='true'] {
+  background: transparent; color: var(--uic-ink-faint);
+  border-color: var(--uic-line); cursor: not-allowed;
+}
+
+.ghost {
+  padding: 6px 12px; border: 1px solid var(--uic-line-strong); border-radius: var(--uic-radius-sm, 6px);
+  background: transparent; color: var(--uic-ink); font-size: var(--uic-text-xs, 11px); cursor: pointer;
+}
+
+.note { font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); }
+
+/* 装甲条：三条事实，勾与叉都是真的；点开 detail 看依据。 */
+.armor {
+  border: 1px solid var(--uic-line-strong);
+  border-radius: var(--uic-radius-sm, 6px);
+  padding: 10px 12px;
+  background: var(--uic-surface);
+}
+
+.armorTitle { margin: 0 0 6px; font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); letter-spacing: 0.04em; }
+
+.armorList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.armorLine { display: flex; align-items: baseline; gap: 8px; font-size: var(--uic-text-sm, 13px); }
+
+.armorLine[data-ok='true'] .armorMark { color: var(--uic-ok, #1f7a4d); }
+.armorLine[data-ok='false'] .armorMark { color: var(--uic-danger, #b3261e); }
+
+.armorName { color: var(--uic-ink); }
+.armorState { color: var(--uic-ink-faint); font-size: var(--uic-text-xs, 11px); }
+.armorDetail { margin-left: auto; color: var(--uic-ink-faint); font-family: var(--uic-font-mono, monospace); font-size: var(--uic-text-xs, 11px); }
+
+/* 装甲详情：只读，来源是内存里正在生效的规则。 */
+.rules { border: 1px solid var(--uic-line-strong); border-radius: var(--uic-radius-sm, 6px); padding: 10px 12px; background: var(--uic-surface); }
+.rulesHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rulesTitle { font-size: var(--uic-text-sm, 13px); color: var(--uic-ink); }
+.rulesClose { border: none; background: transparent; color: var(--uic-ink-faint); font-size: var(--uic-text-xs, 11px); cursor: pointer; }
+.rulesNote { margin: 4px 0 6px; font-size: var(--uic-text-xs, 11px); color: var(--uic-ink-faint); }
+.rulesList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rulesList li { display: flex; gap: 8px; align-items: baseline; font-size: var(--uic-text-xs, 11px); }
+.rulesTool { font-family: var(--uic-font-mono, monospace); color: var(--uic-ink); }
+.rulesDecision[data-kind='allow'] { color: var(--uic-ok, #1f7a4d); }
+.rulesDecision[data-kind='ask'] { color: var(--uic-warn, #8a5a00); }
+.rulesDecision[data-kind='deny'] { color: var(--uic-danger, #b3261e); }
+.rulesExtra { color: var(--uic-ink-faint); font-family: var(--uic-font-mono, monospace); }
+
+.rulesFilter { display: flex; gap: 6px; margin: 0 0 8px; flex-wrap: wrap; }
+.filterChip { padding: 3px 10px; border: 1px solid var(--uic-line); border-radius: 999px; background: transparent; color: var(--uic-ink-faint); font-size: var(--uic-text-xs, 11px); cursor: pointer; }
+.filterChip[data-active='true'] { border-color: var(--uic-accent); color: var(--uic-ink); }
+
+/* 七层：一层一行，徽标说明"谁来填" */
+.layers { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.layer { padding: 10px 12px; border: 1px solid var(--uic-line, #e8e4da); border-radius: 10px; background: var(--uic-surface, #fff); }
+.layer[data-filling='required'] { background: var(--uic-surface-muted, #f6f4ef); }
+.layerHead {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left;
+}
+.layerSummary { margin-left: auto; font-size: 11.5px; color: var(--uic-ink-soft, #5b564c); max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layerChevron { font-size: 11px; color: var(--uic-accent-ink, #2b3c93); padding: 2px 8px; border-radius: 999px; background: var(--uic-accent-soft, #eef0fc); }
+.layer[data-open='true'] { border-color: var(--uic-accent, #3f56c8); }
+.layerBody { margin-top: 8px; }
+.layerNo {
+  width: 18px; height: 18px; border-radius: 50%; font-size: 11px; line-height: 18px; text-align: center;
+  background: var(--uic-ink, #1d1b17); color: #fff;
+}
+.layerName { font-size: 13.5px; font-weight: 600; color: var(--uic-ink, #1d1b17); }
+.layerTag { font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+.layerTag[data-filling='required'] { background: #e8e4da; color: #5b564c; }
+.layerTag[data-filling='choose'] { background: var(--uic-accent-soft, #eef0fc); color: var(--uic-accent-ink, #2b3c93); }
+.layerTag[data-filling='optional'] { background: var(--uic-ok-soft, #eaf5ef); color: var(--uic-ok, #2f7a58); }
+.layerWhat { margin: 6px 0 2px; font-size: 12.5px; color: var(--uic-ink-soft, #5b564c); line-height: 1.6; }
+.layerOwner { margin: 0; font-size: 11px; color: var(--uic-ink-faint, #8a8375); line-height: 1.6; }
+.layerValue { margin: 8px 0 0; font-size: 12px; color: var(--uic-ink-faint, #8a8375); }
+
+.fields { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--uic-ink-soft, #5b564c); }
+.field.wide { flex: 1 1 100%; }
+.field input, .field select {
+  padding: 6px 8px; font-size: 13px; min-width: 120px;
+  border: 1px solid var(--uic-line-strong, #d8d2c4); border-radius: 8px; background: #fff; color: var(--uic-ink, #1d1b17);
+}
+.checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--uic-ink-soft, #5b564c); }
+
+/* 能力包：按"能干什么"选，不暴露工具名 */
+.packs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.pack {
+  display: grid; grid-template-columns: 18px auto auto 1fr; align-items: center; gap: 8px;
+  padding: 7px 10px; border: 1px solid var(--uic-line, #e8e4da); border-radius: 8px; cursor: pointer;
+}
+.pack[data-checked='true'] { background: var(--uic-accent-soft, #eef0fc); border-color: var(--uic-accent, #3f56c8); }
+.pack[data-risk='high'][data-checked='true'] { background: var(--uic-danger-soft, #fdeeec); border-color: var(--uic-danger, #b0433a); }
+.packName { font-size: 12.5px; font-weight: 600; color: var(--uic-ink, #1d1b17); }
+.packRisk { font-size: 10.5px; padding: 0 6px; border-radius: 999px; background: var(--uic-danger-soft, #fdeeec); color: var(--uic-danger, #b0433a); }
+.packRisk[data-risk='medium'] { background: var(--uic-warn-soft, #fdf5e6); color: var(--uic-warn, #a8721c); }
+.packMeans { font-size: 11.5px; color: var(--uic-ink-faint, #8a8375); }
+
+/* 这台机器没装的手：灰掉，但说清为什么不能选 */
+.pack[data-unavailable='true'] { opacity: 0.55; cursor: not-allowed; background: var(--uic-surface-muted, #f6f4ef); }
+
+/* 边界层那三条：用大白话讲"钱/记录/默认拒绝" */
+.boundRules { margin: 8px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.9; color: var(--uic-ink-soft, #5b564c); }
+.boundRules b { color: var(--uic-ink, #1d1b17); }
+
+/*
+ * 高级：底层兵器架。
+ *
+ * 它和上面的能力包**不是两套东西**，是同一条授权通道的两种说法：
+ * 包说"我要能上网"，架子说"我要 web_fetch"。所以视觉上不另起一屏，
+ * 就挂在能力层下面，收起时不占地方。
+ */
+.advanced {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(120, 120, 120, 0.25);
+}
+
+.advancedToggle {
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid rgba(120, 120, 120, 0.22);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.advancedToggle[data-open='true'] {
+  opacity: 1;
+  border-color: rgba(120, 120, 120, 0.4);
+}
+
+.advancedNote {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: 0.6;
+}
+
+/* 只读到一部分时，必须比普通说明更显眼：不能让老板拿半张清单去配 */
+.advancedNote[data-warn='true'] {
+  opacity: 1;
+  color: rgba(200, 120, 60, 0.95);
+}
+
+.advancedGroup {
+  margin-top: 8px;
+}
+
+.advancedGroupTitle {
+  margin: 0 0 4px;
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.advancedRow {
+  display: grid;
+  grid-template-columns: 16px 118px 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.advancedRow[data-risk='high'] .advancedName {
+  color: rgba(200, 120, 60, 0.95);
+}
+
+.advancedName {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.advancedMeans {
+  opacity: 0.72;
+  line-height: 1.5;
+}
+
+.advancedFree {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 120, 120, 0.3);
+  opacity: 0.6;
+}
+
+/*
+ * 定制方式：普通 / 高级，**二选一**。
+ *
+ * 它不是能力层里的一个开关，而是"更上一层"的选择：
+ * 先定"按用处选还是逐件选"，再决定具体装什么。两种内容互斥。
+ */
+.modeRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.modeButton {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid rgba(120, 120, 120, 0.25);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.modeButton[data-on='true'] {
+  opacity: 1;
+  border-color: rgba(120, 160, 220, 0.75);
+  background: rgba(120, 160, 220, 0.08);
+}
+
+.modeNote {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* 环境挡着（例如沙箱起不来）：和"没装""没放行"都不是一回事，单独一行说清 */
+.packBlocked {
+  display: block;
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(200, 120, 60, 0.95);
+}
+
+/*
+ * 定制方式放在装配线最上面。
+ *
+ * 它是"更上一层"的选择：先定口径（按用处选 / 逐件选），再逐层填。
+ * 藏在第 3 层里，用户点开能力只会看见"一堆包"，以为高级那套丢了。
+ */
+.modeBar {
+  /*
+   * **吸顶**：这一层跟"我正在看第几层"无关，它是整条装配线的口径。
+   * 压在顶部不滚走，展开能力层往下看 45 件工具时也一直在——
+   * 不然一滚就没，用户又会以为"高级那套丢了"（已经误会两次）。
+   */
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--uic-line-strong, rgba(120, 160, 220, 0.35));
+  border-radius: 10px;
+  /*
+   * 用**我们自己的主题底色**，不要猜宿主的变量：
+   * 上一次用 var(--dsh-surface, 深色) 在浅色页面上成了深色块，字几乎看不清。
+   */
+  background: var(--uic-surface, #ffffff);
+  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.35);
+}
+
+.modeLabel {
+  display: block;
+  font-size: 11px;
+  opacity: 0.65;
+  margin-bottom: 6px;
+}
+
+.modeBar .modeRow {
+  margin: 0;
+}
+
+/* 普通模式底下那条"去看逐件"的出口：点开这一层就能看见，不用往上滚 */
+.switchHint {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(120, 160, 220, 0.1);
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+/* 上一层没做完的层：结构上锁住，看起来也要像锁住的 */
+.layerHead[data-locked='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.layerHead[data-locked='true'] .layerChevron {
+  visibility: hidden;
+}

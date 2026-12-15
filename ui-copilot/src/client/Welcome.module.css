@@ -1,0 +1,256 @@
+/* The welcome screen: greeting, four cards, one quiet footer. */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-5);
+  padding: var(--uic-space-6) var(--uic-space-5);
+  background: var(--uic-bg);
+  color: var(--uic-ink);
+  font-family: var(--uic-font);
+  font-size: var(--uic-text-base);
+  line-height: var(--uic-leading);
+  min-height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--uic-space-4);
+}
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-1);
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uic-space-2);
+  margin-bottom: var(--uic-space-2);
+  font-size: var(--uic-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--uic-accent-ink);
+  text-transform: none;
+}
+
+/* The one place colour is allowed to lead: a 6px mark, not a banner. */
+.brandMark {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--uic-accent);
+  box-shadow: 0 0 0 3px var(--uic-accent-soft);
+}
+
+.headline {
+  margin: 0;
+  font-size: var(--uic-text-xl);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--uic-ink);
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--uic-text-base);
+  color: var(--uic-ink-soft);
+}
+
+.kicker {
+  margin: var(--uic-space-2) 0 0;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-faint);
+}
+
+.cards {
+  display: grid;
+  gap: var(--uic-space-3);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 520px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Facts rendered as prose need a little air under the title row. */
+.line {
+  margin-top: var(--uic-space-1);
+}
+
+.table {
+  display: grid;
+  grid-template-columns: 44px 1fr 56px 1fr;
+  gap: 2px var(--uic-space-2);
+  margin-top: var(--uic-space-2);
+  font-family: var(--uic-font-mono);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-soft);
+}
+
+.tableHead {
+  color: var(--uic-ink-faint);
+  font-family: var(--uic-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.tableCell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outcome[data-outcome='blocked'] {
+  color: var(--uic-danger);
+}
+
+.outcome[data-outcome='failed'] {
+  color: var(--uic-warn);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--uic-space-3);
+  padding-top: var(--uic-space-3);
+  border-top: 1px solid var(--uic-line);
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}
+
+.skeletonLine {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--uic-surface-muted), var(--uic-surface-sunken), var(--uic-surface-muted));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 140% 0; }
+  to { background-position: -40% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonLine {
+    animation: none;
+  }
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+  align-items: flex-start;
+}
+
+/* The one-line way in: a sentence instead of a card. */
+.planEntry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--uic-space-3);
+  width: 100%;
+  margin-top: calc(var(--uic-space-2) * -1);
+  padding: var(--uic-space-3) var(--uic-space-4);
+  border: 1px dashed var(--uic-line-strong);
+  border-radius: var(--uic-radius);
+  background: none;
+  font: inherit;
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .planEntry:hover {
+    border-color: var(--uic-accent);
+    color: var(--uic-accent-ink);
+    background: var(--uic-accent-soft);
+  }
+}
+
+.planEntry:focus-visible {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * 主动开口：左侧 3px 竖条就是全部的"强调"。
+ *
+ * 不填底色、不加阴影、不放大字号——它是发现，不是广告。红=现在就危险，琥珀=有个口子。
+ */
+.nudge,
+.veteran {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--uic-space-4);
+  padding: var(--uic-space-2) 0 var(--uic-space-2) var(--uic-space-3);
+  border-left: 3px solid var(--uic-line-strong);
+}
+
+.nudge[data-tone='alert'] {
+  border-left-color: var(--uic-danger);
+}
+
+.nudge[data-tone='warn'] {
+  border-left-color: var(--uic-warn);
+}
+
+.veteran {
+  border-left-color: var(--uic-accent);
+}
+
+.nudgeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nudgeTitle {
+  font-size: var(--uic-text-base);
+  font-weight: 600;
+  color: var(--uic-ink);
+}
+
+.nudgeBody {
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-soft);
+  line-height: 1.6;
+}
+
+.nudgeActions {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-2);
+  flex: 0 0 auto;
+}
+
+.nudgeLater {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -1,0 +1,52 @@
+/* A status chip: small, desaturated, never the loudest thing on screen. */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uic-space-1);
+  align-self: flex-start;
+  padding: 1px var(--uic-space-2);
+  border-radius: 999px;
+  font-size: var(--uic-text-xs);
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.ok {
+  background: var(--uic-ok-soft);
+  color: var(--uic-ok);
+  border-color: rgba(47, 122, 88, 0.16);
+}
+
+.warn {
+  background: var(--uic-warn-soft);
+  color: var(--uic-warn);
+  border-color: rgba(168, 114, 28, 0.18);
+}
+
+.danger {
+  background: var(--uic-danger-soft);
+  color: var(--uic-danger);
+  border-color: rgba(176, 67, 58, 0.18);
+}
+
+.muted {
+  background: var(--uic-surface-muted);
+  color: var(--uic-ink-faint);
+  border-color: var(--uic-line);
+}
+
+.accent {
+  background: var(--uic-accent-soft);
+  color: var(--uic-accent-ink);
+  border-color: rgba(63, 86, 200, 0.16);
+}

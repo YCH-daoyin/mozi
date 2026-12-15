@@ -1,0 +1,8 @@
+# Bundle layer for @mozi/dsh-ui-copilot.
+#
+# P0 slice: two HTTP routes behind the host's own browser auth. There is no
+# writer in this slice — `allowWrite` is false and no apply route exists yet.
+
+- insert:
+    - id: ui-copilot
+      name: '@mozi/dsh-ui-copilot'

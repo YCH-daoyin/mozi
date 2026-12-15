@@ -1,0 +1,21 @@
+/*
+ * 右侧面板的外壳（导览卡 + 店/厂）。
+ *
+ * 为什么需要它：宿主的 tab body 原来负责滚动；我们把「怎么玩」卡片和 Panel
+ * 包进一层 div 之后，这一层没有高度约束也没有滚动条 —— 内容超出就被裁掉，
+ * 老板看到的就是"人设占满了，下面的看不到"。
+ *
+ * 所以这里明确接管两件事：**占满高度**、**自己滚**。`min-height: 0` 是让
+ * 里面的长列表能正确收缩（flex 子项默认不肯缩小，是个老坑）。
+ */
+.pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 面板本身仍然按内容高度排；滚的事交给外层，避免双滚动条 */
+.pane > * { flex: 0 0 auto; }

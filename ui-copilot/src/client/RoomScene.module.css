@@ -1,0 +1,116 @@
+/* 右侧布景：画是有留白的画，不是背景图。 */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--dsh-surface, transparent);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 0 10px 10px;
+}
+
+/*
+ * 镜头：推近 / 压低 / 偏到灶台那边。
+ * 动的是 transform，不是重画一遍画——所以 0.45s 能平滑推过去。
+ * 变量由 JSX 设在 <svg> 上，这里 inherits 到 <g>。
+ */
+.camera {
+  transform: scale(var(--shot-scale, 1));
+  transform-origin: var(--shot-x, 50%) var(--shot-y, 45%);
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 灯笼轻轻晃：这是"活着"的最小证据，不晃就是一张贴图。 */
+.lamp {
+  transform-origin: 160px 0;
+  animation: lampSway 5s ease-in-out infinite;
+}
+
+@keyframes lampSway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+/* 人影呼吸一下：站着的人不是雕像。 */
+.figure {
+  animation: breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 14px 14px;
+}
+
+.name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.present {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.present[data-empty='true'] {
+  opacity: 0.7;
+}
+
+.here {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}
+
+/*
+ * 最近三镜：一镜一行。
+ * 动作那行淡一点（它已经在画上了），话那行实一点（她是说给屋里人听的）。
+ */
+.beats {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--dsh-border, rgba(0, 0, 0, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.beats li {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--dsh-text, #333);
+}
+
+.beats li[data-kind='act'] {
+  opacity: 0.72;
+}
+
+.beatWho {
+  margin-right: 2px;
+  font-weight: 600;
+  color: var(--dsh-text-secondary, #6f6f6f);
+}
+
+.hint {
+  margin: 0;
+  padding: 18px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsh-text-secondary, #8b8b8b);
+}

@@ -1,0 +1,42 @@
+/* Counts as dots: readable at a glance, no chart library, no axis. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uic-space-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-2);
+}
+
+.label {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+  min-width: 44px;
+}
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--uic-line-strong);
+}
+
+.dotRole {
+  background: var(--uic-accent);
+  opacity: 0.75;
+}
+
+.more {
+  font-size: var(--uic-text-xs);
+  color: var(--uic-ink-faint);
+}

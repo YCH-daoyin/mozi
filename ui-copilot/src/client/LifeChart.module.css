@@ -1,0 +1,49 @@
+/* 她这一天：一条安静的痕迹，不是仪表盘。默认收起，展开也只有一句话那么高。 */
+.root {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.015);
+  margin: 10px 0;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.title { font-weight: 600; font-size: 13px; }
+.now { flex: 1 1 auto; font-size: 12px; opacity: 0.66; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toggle { font-size: 12px; opacity: 0.5; }
+
+.body { padding: 0 12px 10px; }
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.axis { stroke: rgba(0, 0, 0, 0.12); stroke-dasharray: 3 3; stroke-width: 1; }
+.pleasure { fill: none; stroke: #2f8f5b; stroke-width: 1.6; stroke-linejoin: round; }
+.arousal { fill: none; stroke: #b3563a; stroke-width: 1.6; stroke-linejoin: round; }
+.dot { fill: rgba(0, 0, 0, 0.32); cursor: pointer; }
+.dot[data-kind='self_act'] { fill: #2f6f8f; }
+.dot[data-kind='dream'] { fill: #6b5b9a; }
+.dot[data-kind='sleep'], .dot[data-kind='wake'] { fill: rgba(0, 0, 0, 0.16); }
+.dot[data-kind='stage_up'] { fill: #2f8f5b; }
+.dot[data-kind='stage_down'] { fill: #b3563a; }
+
+.legend { display: flex; gap: 12px; margin-top: 4px; font-size: 11px; opacity: 0.62; }
+.p1::before { content: '—'; color: #2f8f5b; margin-right: 4px; }
+.p2::before { content: '—'; color: #b3563a; margin-right: 4px; }
+.stage { margin-left: auto; }
+
+.hint { margin: 6px 0 0; font-size: 11px; opacity: 0.45; }
+.event { margin: 6px 0 0; font-size: 12px; line-height: 1.5; }
+.eventKind { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.06); font-size: 11px; }
+
+/* 首尾两个时刻：不铺刻度，只让人知道这一段有多长。 */
+.times { display: flex; justify-content: space-between; font-size: 10px; opacity: 0.4; margin-top: -2px; }

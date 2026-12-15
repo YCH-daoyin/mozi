@@ -1,0 +1,67 @@
+/*
+ * 读空气的提示：退到背景里的一种声音。
+ *
+ * 和风险卡的区别是刻意的——风险卡有 3px 竖条（状态锚点），这里没有：它不是一个
+ * 判断，是一句体谅。底色 + 圆角 + 小字号，全部用来降低音量。
+ */
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--uic-space-3);
+  padding: var(--uic-space-3);
+  background: var(--uic-surface-muted);
+  border-radius: var(--uic-radius);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--uic-text-sm);
+  font-weight: 600;
+  color: var(--uic-ink-soft);
+}
+
+.body {
+  font-size: var(--uic-text-sm);
+  color: var(--uic-ink-soft);
+  line-height: 1.65;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--uic-space-1);
+  flex: 0 0 auto;
+}
+
+.close {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: var(--uic-text-lg);
+  line-height: 1;
+  color: var(--uic-ink-faint);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background: var(--uic-surface);
+    color: var(--uic-ink-soft);
+  }
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--uic-accent);
+  outline-offset: 1px;
+}
