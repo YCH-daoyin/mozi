@@ -17,16 +17,33 @@ interface HubLike {
   get(name: string): unknown
 }
 
-let hub: HubLike | undefined
+let staticHub: HubLike | undefined
+let lazyHub: (() => HubLike | undefined) | undefined
 
-/** `apply()` 启动时给一次（`memoryProviders` 服务）。 */
-export function attachGraphHub(next: HubLike | undefined): void {
-  hub = next
+/**
+ * `apply()` 启动时给一次。
+ *
+ * 给**函数**（`() => optionalService(ctx, 'memoryProviders')`）更好：
+ * patch 的 insert 顺序里 ui-copilot 排在 `memoryProviders` 前面，
+ * `apply` 跑的那一刻服务可能还没挂上 —— 现取（每次调一次 `ctx.get`）才拿得到。
+ */
+export function attachGraphHub(next: HubLike | (() => HubLike | undefined) | undefined): void {
+  if (typeof next === 'function') {
+    lazyHub = next
+    staticHub = undefined
+  } else {
+    staticHub = next
+    lazyHub = undefined
+  }
+}
+
+function hubNow(): HubLike | undefined {
+  return staticHub ?? lazyHub?.()
 }
 
 /** 注册表里的 `mem-graph` provider（没有 / 不是它 → `undefined`）。 */
 export function graphProvider(): GraphMemoryProvider | undefined {
-  const candidate = hub?.get('mem-graph') as GraphMemoryProvider | undefined
+  const candidate = hubNow()?.get('mem-graph') as GraphMemoryProvider | undefined
   if (candidate === undefined) return undefined
   if (candidate.manifest?.name !== 'mem-graph') return undefined
   if (candidate.graph === undefined) return undefined

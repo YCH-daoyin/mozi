@@ -66,3 +66,12 @@ test('写作通道走同一座桥：挂了 provider 用它的 writing 面，没�
   attachGraphHub(undefined)
   assert.equal(typeof openGraph().ready, 'boolean')
 })
+
+test('惰性 hub：apply 时服务还没挂上也能拿到（ui-copilot 排在 memoryProviders 前面）', () => {
+  let mounted
+  attachGraphHub(() => mounted)
+  assert.equal(graphProvider(), undefined)
+  mounted = { get: name => (name === 'mem-graph' ? { manifest, graph: {} } : undefined) }
+  assert.equal(graphProvider()?.manifest.name, 'mem-graph')
+  attachGraphHub(undefined)
+})
