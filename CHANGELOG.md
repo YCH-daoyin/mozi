@@ -4,7 +4,18 @@
 
 ---
 
-## Unreleased
+## v0.3.1 — 2026-12-16 · 会疼的死锁修掉 + 第四步 · 陌生人（外客、走动、做事）
+
+一句话：**饿倒的人起得来了**（三条堵路一起修 + 没人扶 8h 自缓）；**世界有了陌生人**（外客有自己的事、会走、到站会办事、到点走、隔半天再来）。
+
+### 摘要
+
+- **修「饿倒起不来」死锁**：`placeIdOf('home')='room'`（倒在家外能走回家吃）；`REVIVE_*` 0.55→**0.65**（吃一口就能起）；`FALL_SELF_REVIVE_MS=8h`（没人扶自己缓到 0.5，不是满血）。
+- **第四步 · 陌生人**（鲁班做）：`world/guests.json` 外客（柳三、沈姑）+ `withGuestPresence` 并进 presence + `noteMeet`/`meetGuests` 初识（`count:0` 边 + `life.relations stranger`）+ 提示词 `unmet` + I-15 护栏。
+- **关系网页**：`/copilot/world/social` 加 `guests`；`/copilot/social` 加「此刻在城里的外客（N 位）」。
+- **外客自己走动 / 离场 / 再访**：`Guest.plan`（街→布庄→渡口 / 茶楼→布庄→茶楼）+ `advanceGuests`。
+- **外客到站做事**：`GuestStop.what` → `deal` 事件。
+- 测试：ui-copilot 1215 → **1224**；README/quickstart/G3 基线同步；CI 全绿。
 
 ### 第四步最后一点 · 外客到站做自己的事（2026-12-16）
 
