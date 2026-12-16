@@ -9,3 +9,12 @@ node_modules/
 
 ui-copilot/lib/
 */lib/
+
+# 数据库/流水/小说一律不入库（2026-12-16）
+*.db
+*.sqlite
+*.sqlite3
+*.ndjson
+*.jsonl
+novels/
+司墨/

@@ -25,6 +25,21 @@ BLOCKED_NAMES = re.compile(
     re.IGNORECASE,
 )
 
+# 2026-12-16 加：**任何数据库 / 流水文件 / 司墨的小说**一律不许进公开仓库。
+# 起因：老板提醒「司墨的数据库里有我写的半拉小说」。
+# 真实落点：~/.dsh/ui-copilot/novels/（《大唐醉蚁》）、~/.dsh/ui-copilot/companions/司墨/，
+# 都 5MB 上下。它们从来不在仓库里（git 历史里搜 novels/、司墨、大唐醉蚁 都是 0 命中），
+# 但原脚本只认 state.db 这一个名字，换个名字就漏——这里把整类都堵上。
+BLOCKED_SUFFIXES = ('.db', '.sqlite', '.sqlite3', '.ndjson', '.jsonl')
+BLOCKED_DIRS = re.compile(r'(^|/)(novels|司墨)(/|$)')
+
+
+def _blocked_path(rel: str) -> bool:
+    low = rel.lower()
+    if low.endswith(BLOCKED_SUFFIXES):
+        return True
+    return bool(BLOCKED_DIRS.search(rel))
+
 
 def main() -> int:
     findings = []
@@ -34,7 +49,7 @@ def main() -> int:
             continue
         if rel == 'scripts/check-public.py':
             continue
-        if BLOCKED_NAMES.search(rel):
+        if BLOCKED_NAMES.search(rel) or _blocked_path(rel):
             findings.append((rel, 0, '禁止文件名'))
             continue
         if path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.zip', '.gz'}:
