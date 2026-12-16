@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 三个包必须按顺序构建：ui-copilot 的源码 file: 依赖 mem-provider，
+      # 它的测试直接 import rbac-guard/lib/rules.js。顺序错了就是“找不到模块”。
+      - name: Build mem-provider
+        working-directory: mem-provider
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build rbac-guard
+        working-directory: rbac-guard
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build ui-copilot
+        working-directory: ui-copilot
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Test
+        run: |
+          (cd mem-provider && pnpm test)
+          (cd rbac-guard && pnpm test)
+          (cd ui-copilot && node --test test/*.test.mjs)
