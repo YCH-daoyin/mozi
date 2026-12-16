@@ -8,6 +8,14 @@
  * 先取 `memoryProviders` 里的 `mem-graph` provider（`graph` 图面），没挂就回退本地库。
  * 见 `graph-hub.ts`。
  *
+ * **写 vs 读的边界（issue #1，2026-12-16 定）**：
+ * - **写**（`noteUtterance` / `noteBelief` / `noteWorld` / `noteRelationEvent`）走契约动词
+ *   `provider.remember(record)` —— 七种样态里的 `utterance` / `belief` / `world` / `relation`。
+ * - **读**（`worldOf` / `beliefAbout` / `beliefHistory` / `relationHistory` / `recentWords` /
+ *   `entitiesOf` / `semanticRecall`）仍走 `graph` 具名图面。原因：`recall(text)` 是**按相关性**的动词；
+ *   这几条是**结构查询**（按 kind/about 列、按时间排、提到次数聚合、向量近邻），不是同一种语义。
+ *   要迁成 `recall` 得先给契约加过滤条件（`about`、无 `text` 的"按时间列"），留作下一版。
+ *
  * @module ui-copilot/companion-graph
  */
 import * as direct from '@mozhi/mem-graph'

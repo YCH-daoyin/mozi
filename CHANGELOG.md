@@ -4,7 +4,29 @@
 
 ---
 
-## Unreleased
+## v0.3.0 — 2026-12-16 · 清账：企业档、审计导出、投稿模板、容器实跑
+
+一句话：把 issue 关完 —— 仓库 **11 个包**（补 5 个企业档适配器）、审计能导出、角色包可投稿、
+`workshop-bench` 12 题、**DSH 从 npm 装 + 从零建 profile 在干净容器里跑通了**。
+
+### 这一版做了什么
+
+- **issue #1** 写路径改走契约动词 `remember`（`utterance` / `belief` / `world` / `relation`）；
+  读路径（`worldOf` 等结构查询）**明确保留在 `graph` 具名图面**并写明边界（见 `companion-graph.ts` 头注释）。
+- **issue #2** 公开 5 个企业档适配器：`mem-chroma` / `mem-neo4j` / `mem-postgres` / `mem-embed-ollama` / `mem-core`。
+- **issue #3** 审计 / 复盘导出：`audit-export.ts` + `GET /copilot/audit/export?format=csv|json`。
+- **issue #4** 角色包投稿模板：`docs/examples/companion-pack-template/` + 加载测试。
+- **issue #5** `workshop-bench` 8 → 12 题。
+- **issue #6** 干净容器实跑：Debian 12 + Node v24.22.3 → 装 `pnpm@11` 与 `@deepseek-ai/dsh@0.3.0-rc.3`（npm）
+  → 克隆一份仓库构建 11 个包 → 按 quickstart §3 建 profile（`mozi`）→ `pnpm install` → `dsh --profile mozi --no-open`
+  → 五条启动日志全在（mem-graph / mem-sqlite / mem-neural / rbac-guard / ui-copilot），HTTP **401**（要 token，符合预期），0 条 error。
+
+### 这一版的包
+
+| 包 | 版本 | 变化 |
+|---|---|---|
+| `ui-copilot` | 1.13.3 | 写路径 `remember`；`audit-export` + 路由；`workshop-bench` 12 题；投稿模板测试 |
+| `@mozhi/mem-chroma` / `mem-neo4j` / `mem-postgres` / `mem-embed-ollama` / `mem-core` | 0.1.0 | **新公开**（企业档适配器 + 记忆核） |
 
 ### issue #3 / #4 / #5：审计导出、角色包投稿模板、workshop-bench 加题
 
@@ -41,8 +63,10 @@
   ui-copilot 1206 → 1208；README / quickstart 的数字与 G3 基线同步。
 - **顺手修**：`graph-hub.test.mjs` 没隔离 `HOME`，回退分支会真的读 `~/.dsh/ui-copilot/neo4j.env` 并往生产图里写
   （实测写了一条 `mozhi:a:1:user` 原话 + Chroma 向量，已删；测试现在把 `HOME` 指到空目录）。
-- 剩下的（读路径：`worldOf` / `beliefAbout` / `relationHistory` / `entitiesOf` / `semanticRecall`）仍在 `graph` 具名图面，
-  等契约加过滤条件（`about`、无文本 recall）再说。
+- **收口决定（2026-12-16）**：读路径（`worldOf` / `beliefAbout` / `beliefHistory` / `relationHistory` / `recentWords` /
+  `entitiesOf` / `semanticRecall`）**保留在 `graph` 具名图面**，并把边界写进 `companion-graph.ts` 头注释：
+  `recall(text)` 是"按相关性"的动词；这些是结构查询（按 kind/about 列、按时间排、提到次数聚合、向量近邻），
+  不是同一种语义 —— 要迁需先给契约加过滤条件（`about`、无 `text` 的"按时间列"），留作下一版。
 
 ## v0.2.0 — 2026-12-16 · 记忆层收敛 + 让别人能跑起来
 

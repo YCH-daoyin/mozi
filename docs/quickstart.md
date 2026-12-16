@@ -182,7 +182,9 @@ dsh web: http://127.0.0.1:3080/?token=...
 **验证记录（2026-12-16）**：空 `HOME` + 干净 `git clone` → §1 六个包 build 全过 → §2 `1212/1212` →
 §3 上面 ①②③④ → 五条启动日志（mem-graph / mem-sqlite / mem-neural / rbac-guard / ui-copilot）都在，
 `http://127.0.0.1:3199/` 回 401（要 token，符合预期）。
-DSH 宿主用的是本机已装好的 worktree；**没验证的是"连 DSH 自己也在新机器上从零装一遍"**（那是 DeepSeek Harness 仓库的事）。
+**容器复验（2026-12-16，issue #6）**：`node:24-bookworm-slim`（Debian 12 + Node v24.22.3）里
+`npm i -g pnpm@11` + `npm i -g @deepseek-ai/dsh@0.3.0-rc.3` → 复制仓库构建 11 个包 → 按 §3 建 profile → `pnpm install` →
+`dsh --profile mozi --no-open --port 3210` → 五条启动日志全在、`/` 回 401、0 条 error。**DSH 从零装也验过了。**
 
 ---
 
