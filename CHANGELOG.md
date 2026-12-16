@@ -4,6 +4,21 @@
 
 ---
 
+## Unreleased
+
+### issue #1（前半）：写路径走契约动词 `remember`
+
+- `ui-copilot/src/companion-graph.ts`：`noteUtterance` / `noteBelief` / `noteWorld` / `noteRelationEvent` 四个写入口改成
+  组装 `MemoryRecord` 调 `memoryProviders.get('mem-graph').remember(record)`（七种样态里的 `utterance` / `belief` /
+  `world` / `relation`）；没挂 provider → 回退具名图面（行为不变）。
+- `mem-graph` 的 `utterance` 分支透传 `meta.mentions`（逗号分隔 → `noteUtterance` 的 mentions）。
+- 测试：`graph-hub.test.mjs` +2（写路径字段对：speaker / about / confidence / meta；没挂回退返回 false）；
+  ui-copilot 1206 → 1208；README / quickstart 的数字与 G3 基线同步。
+- **顺手修**：`graph-hub.test.mjs` 没隔离 `HOME`，回退分支会真的读 `~/.dsh/ui-copilot/neo4j.env` 并往生产图里写
+  （实测写了一条 `mozhi:a:1:user` 原话 + Chroma 向量，已删；测试现在把 `HOME` 指到空目录）。
+- 剩下的（读路径：`worldOf` / `beliefAbout` / `relationHistory` / `entitiesOf` / `semanticRecall`）仍在 `graph` 具名图面，
+  等契约加过滤条件（`about`、无文本 recall）再说。
+
 ## v0.2.0 — 2026-12-16 · 记忆层收敛 + 让别人能跑起来
 
 一句话：**同一套记忆只有一条路**（七个样态的契约 + `mem-graph` 包 + 从 `memoryProviders` 取），

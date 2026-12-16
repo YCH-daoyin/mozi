@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+/**
+ * 把 HOME 指到空目录：这个文件里回退分支调的是真实的 `@mozhi/mem-graph` 库，
+ * 而它默认读 `~/.dsh/ui-copilot/neo4j.env` —— 不隔离的话**会真往生产图里写**（2026-12-16 踩过：
+ * 一条 `mozhi:a:1:user` 原话 + Chroma 向量，已删）。
+ */
+process.env.HOME = mkdtempSync(join(tmpdir(), 'ui-copilot-graph-hub-'))
 
 import { attachGraphHub, graphApi, graphProvider } from '../lib/graph-hub.js'
-import { worldOf } from '../lib/companion-graph.js'
+import { noteBelief, noteRelationEvent, noteUtterance, noteWorld, worldOf } from '../lib/companion-graph.js'
 import { openGraph } from '../lib/writing-store.js'
 import { writingApi } from '../lib/graph-hub.js'
 
@@ -74,4 +84,33 @@ test('惰性 hub：apply 时服务还没挂上也能拿到（ui-copilot 排在 m
   mounted = { get: name => (name === 'mem-graph' ? { manifest, graph: {} } : undefined) }
   assert.equal(graphProvider()?.manifest.name, 'mem-graph')
   attachGraphHub(undefined)
+})
+
+test('写路径走契约动词 remember（七种样态里的四种），不是具名图面', async () => {
+  const seen = []
+  const fake = { manifest, graph: {}, remember: async record => { seen.push(record) } }
+  attachGraphHub({ get: name => (name === 'mem-graph' ? fake : undefined) })
+
+  await noteUtterance('a', 'user', '今晚的月亮很亮，风也不冷，我们慢慢走回去。', 1000, ['茶馆'])
+  await noteBelief('a', 'boss', '他说话算数', 0.8, 2000)
+  await noteWorld('a', '茶馆过午就散', 'rule', 3000)
+  await noteRelationEvent('a', 'boss', '陌生', '熟络', '一起吃过饭', 4000)
+
+  assert.deepEqual(seen.map(r => r.kind), ['utterance', 'belief', 'world', 'relation'])
+  assert.equal(seen[0].speaker, 'user')
+  assert.equal(seen[0].entityId, 'a')
+  assert.equal(seen[0].meta?.mentions, '茶馆')
+  assert.equal(seen[1].about, 'boss')
+  assert.equal(seen[1].confidence, 0.8)
+  assert.equal(seen[2].meta?.worldKind, 'rule')
+  assert.equal(seen[3].about, 'boss')
+  assert.deepEqual([seen[3].meta?.from, seen[3].meta?.to, seen[3].meta?.why], ['陌生', '熟络', '一起吃过饭'])
+
+  attachGraphHub(undefined)
+})
+
+test('没挂 provider：写路径回退具名图面（没连接就是 false，不抛）', async () => {
+  attachGraphHub(undefined)
+  assert.equal(await noteUtterance('a', 'user', '一句够长的话用来走回退分支。', 1), false)
+  assert.equal(await noteWorld('a', '茶馆过午就散', 'rule', 1), false)
 })

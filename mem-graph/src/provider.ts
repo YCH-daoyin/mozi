@@ -105,14 +105,19 @@ export function createGraphProvider(): GraphMemoryProvider {
 
     async remember(record: MemoryRecord): Promise<void> {
       switch (record.kind) {
-        case 'utterance':
+        case 'utterance': {
+          /** 提到了谁/什么（精确匹配的结果，不是猜的）：`meta.mentions` 逗号分隔，最多 8 个。 */
+          const mentions = (record.meta?.['mentions'] ?? '')
+            .split(',').map(name => name.trim()).filter(name => name !== '').slice(0, 8)
           await graph.noteUtterance(
             record.entityId,
             record.speaker === 'assistant' ? 'assistant' : 'user',
             record.text,
             record.at,
+            mentions,
           )
           return
+        }
         case 'belief':
           await graph.noteBelief(record.entityId, record.about ?? '', record.text, record.confidence ?? 0.7, record.at)
           return
