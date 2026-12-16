@@ -79,6 +79,15 @@
   `relationHalfLifeDays` / `worldHalfLifeDays` 四个字段（有默认值，旧配置不用改）。
 - 测试：mem-provider 11 → 12，ui-copilot 1198 → 1199（七种样态半衰期齐全 + 新样态走同一条召回通道）。
 
+### R4：契约的第三个动词 `decay()` 有人调了
+
+- `ui-copilot/src/memory-decay.ts`：`sweepMemoryDecay(hub, now)` —— 扫注册表里每个 provider，
+  有 `decay` 就调一次，没有的跳过，抛了的记 `failed` 不带走后面的。
+- `apply()` 里 `ctx.effect` 每 **6 小时**扫一遍（`unref`，不拦进程退出）；`pruned > 0` 打一行 log，失败打 warn。
+- **分工**：provider 的 `decay(now)` 是存储层物理清理（例：mem-sqlite 删 >180 天且 importance<0.2 的非事实记录），
+  不是人格遗忘 —— 那仍由 `affective.decay`（4× 半衰期）决定、再显式 `remove`。
+- 测试：`memory-decay.test.mjs` 3 条（无 hub / 只调有 decay 的且 now 原样传 / 抛错不带走后面的）；ui-copilot 1202 → 1205。
+
 ## v0.1.0 — 2026-12-16 · 第一次公开
 
 第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。

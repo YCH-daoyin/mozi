@@ -86,7 +86,7 @@
         {
           "type": "test-count",
           "pkg": "ui-copilot",
-          "min": 1202
+          "min": 1205
         },
         {
           "type": "test-count",

@@ -248,6 +248,7 @@ import {
   configureGraphStores,
 } from './companion-graph.js'
 import { attachGraphHub } from './graph-hub.js'
+import { sweepMemoryDecay } from './memory-decay.js'
 import {
   clearOwed,
   dueToAnswer,
@@ -20057,6 +20058,28 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     },
   })
   ctx.effect(() => () => offWhere())
+
+  /**
+   * R4（2026-12-16）：契约的第三个动词 `decay()` 以前全仓没人调。
+   * 每 6 小时扫一遍注册表里带 `decay` 的 provider（它们是**存储层物理清理**，
+   * 不是人格遗忘 —— 那仍是 `affective.decay` 的事）。失败只记一行 warn。
+   */
+  ctx.effect(() => {
+    const timer = setInterval(() => {
+      const hub = optionalService<{ list(): ProviderManifest[]; get(name: string): unknown }>(ctx, 'memoryProviders')
+      void sweepMemoryDecay(hub).then(reports => {
+        for (const report of reports) {
+          if (report.failed !== undefined) {
+            console.warn(`${config.prefix} memory.decay provider=${report.provider} failed: ${report.failed}`)
+          } else if (report.pruned > 0) {
+            console.log(`${config.prefix} memory.decay provider=${report.provider} pruned=${report.pruned}`)
+          }
+        }
+      }).catch(() => undefined)
+    }, 6 * 60 * 60 * 1000)
+    timer.unref?.()
+    return () => clearInterval(timer)
+  })
 
   /**
    * 启动时给每个陪伴型装上心跳。
