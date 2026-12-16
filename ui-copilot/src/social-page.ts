@@ -153,6 +153,20 @@ const JS = `
     ];
     for (var i = 0; i < lines.length; i += 1) { var li = document.createElement("li"); li.textContent = lines[i]; ul.appendChild(li); }
     detail.appendChild(ul);
+    /**
+     * **此刻在城里的外客**（第四步 · 陌生人，2026-12-16）。
+     * 摆的是账上的事实：从哪儿来、来办什么、在哪、谁已经照过面。不评价、不打分。
+     */
+    var gs = data.guests || [];
+    if (gs.length > 0) {
+      detail.appendChild(document.createElement("hr"));
+      detail.appendChild(div("k", "此刻在城里的外客（" + gs.length + " 位）"));
+      for (var j = 0; j < gs.length; j += 1) {
+        var g = gs[j];
+        detail.appendChild(div("note", g.name + "（" + g.age + "，" + g.gender + "，" + g.hand + "）· 从" + g.from + "来 · 在" + g.placeName + " · 来办的事：" + g.errand));
+        detail.appendChild(div("hint", (g.metBy && g.metBy.length > 0) ? "已照过面：" + g.metBy.join("、") : "还没人照过面"));
+      }
+    }
   }
 
   function addViewBlock(title, from, to) {
@@ -366,7 +380,8 @@ const JS = `
     svg.appendChild(mk("text", { x: cx, y: cy + 5, class: "node-name light", text: centerLabel }));
     svg.appendChild(mk("text", { x: cx, y: cy + 46, class: "node-place", text: isUser ? "（点别的人换中心）" : "她眼里的远近" }));
 
-    sub.textContent = "中心：" + centerLabel + " · 点周围的任意一人换中心 · 点线看两个人的账";
+    var guestCount = (data.guests || []).length;
+    sub.textContent = "中心：" + centerLabel + " · 点周围的任意一人换中心 · 点线看两个人的账" + (guestCount > 0 ? " · 外客 " + guestCount + " 位在城里" : "");
   }
 
   function load(body) {

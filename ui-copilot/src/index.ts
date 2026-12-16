@@ -228,8 +228,8 @@ import {
 } from './companion-proactive.js'
 import { lingoPrompt, noteUsed, readLingo } from './companion-lingo.js'
 import {
-  blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
-  memberLine, memberOf, membersOf, peoplePrompt, withGuestPresence,
+  activeGuests, blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
+  memberLine, memberOf, membersOf, peoplePrompt, readGuests, withGuestPresence,
 } from './companion-members.js'
 import type { Acquaintance, Guest, Member } from './companion-members.js'
 import { checkRules, readRules, rulePrompt, settleRules, writeRules } from './companion-rule.js'
@@ -19496,6 +19496,20 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           speaker: row.speaker, about: row.about, text: row.text,
           from: row.from ?? '', hand: row.hand ?? 0,
         }))
+      /**
+       * **外客**（第四步 · 陌生人，2026-12-16）：此刻在城里的外客 + 谁已经照过面。
+       *
+       * 只读；不在窗口里的不列。`metBy` 从客观账（`edges` 里那条 `count:0` 的边）算，不猜。
+       */
+      const guestNow = activeGuests(await readGuests(COMPANION_LIFE_ROOT).catch(() => [] as Guest[]), now)
+      const guests = guestNow.map(guest => ({
+        name: guest.name, gender: guest.gender, age: guest.age, hand: guest.hand,
+        from: guest.from, errand: guest.errand,
+        place: guest.place, placeName: placeOf(guest.place) || guest.place,
+        since: guest.since, until: guest.until,
+        metBy: companions.filter(name => allEdges.some(row =>
+          (row.a === name && row.b === guest.name) || (row.a === guest.name && row.b === name))),
+      }))
       sendJson(res, 200, {
         ok: true, now,
         user: { id: OWNER, label: '用户' },
@@ -19503,6 +19517,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         edges,
         views,
         gossip: gossipRows,
+        guests,
       })
     },
   })

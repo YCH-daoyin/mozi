@@ -6,6 +6,12 @@
 
 ## Unreleased
 
+### 第四步 · 尾巴：关系网页把外客画出来（2026-12-16）
+
+- `/copilot/world/social` 返回 `guests`：此刻在城里的外客（名字/性别/岁数/手艺/从哪来/来办什么/在哪/谁照过面 `metBy`——按 `edges` 里那条 `count:0` 的边算，不猜）。
+- `/copilot/social` 首页多一块「此刻在城里的外客（N 位）」+ 每位的「已照过面：…」+ 页头「外客 N 位在城里」。
+- 测试：`social-page.test.mjs` 1 条；ui-copilot 1221 → **1222**；README/quickstart/G3 基线同步。
+
 ### 第四步 · 陌生人（鲁班做，2026-12-16）：外客 + 初识 → 还生档
 
 - `world/guests.json`（`Guest`：名字 / 性别 / 岁数 / 手艺 / 从哪儿来 / **自己的事（errand）** / 此刻在哪儿 / 来走窗口）；
