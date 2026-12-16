@@ -98,6 +98,16 @@
   不是人格遗忘 —— 那仍由 `affective.decay`（4× 半衰期）决定、再显式 `remove`。
 - 测试：`memory-decay.test.mjs` 3 条（无 hub / 只调有 decay 的且 now 原样传 / 抛错不带走后面的）；ui-copilot 1202 → 1205。
 
+### G8「文档数字」护栏 + 文档数字对齐
+
+- `guardrails-bench` 新增 check 类型 `doc-number`：从文档里正则抓一个数，跟实跑的数字比，不等就 FAIL。
+- 新增 G8：README（1 处）+ quickstart（7 处）的测试条数对实跑：
+  ui-copilot 1206 / rbac-guard 110 / mem-provider 12 / mem-graph 13。
+- 真抓到一个旧值：README / quickstart 还写 1199，实跑 1206（本轮改齐）；`mem-graph # 4` → `# 13`。
+- 自测：把 README 改回 1199 → G8 FAIL（`README.md 写 1199，实跑 ui-copilot.tests = 1206`）；改回即 PASS。
+- quickstart §3 挂载示例补上 `mem-graph`（profile `package.json` 依赖 + `cordis.patch.yml` insert 一段）；
+  roadmap R2 状态改「已做」、维护节奏改「四个包 build / 1206+110+12+13 条测试 / 8 条护栏」。
+
 ## v0.1.0 — 2026-12-16 · 第一次公开
 
 第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。

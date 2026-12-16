@@ -41,7 +41,7 @@ cd mem-graph && pnpm install && npm run build && cd ..
 
 # 4) ui-copilot 本体
 cd ui-copilot && pnpm install && npm run build
-TZ=Asia/Shanghai node --test test/*.test.mjs      # 1199 条
+TZ=Asia/Shanghai node --test test/*.test.mjs      # 1206 条
 ```
 
 > 跑 ui-copilot 的测试前还要两件事（CI 里已自动做，本地手动）：

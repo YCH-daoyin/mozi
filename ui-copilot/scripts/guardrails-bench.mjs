@@ -1,5 +1,5 @@
 /**
- * guardrails-bench —— 文章 02 的六条护栏 + 第 7 条「分层门」，每条钉到一个**可跑**的检查上。
+ * guardrails-bench —— 文章 02 的六条护栏 + 第 7 条「分层门」+ 第 8 条「文档数字」，每条钉到一个**可跑**的检查上。
  *
  * 为什么要有它：
  *   护栏写在文章里是一段话；写成一段话的东西没人会去跑。
@@ -88,6 +88,19 @@ function checkOne(c) {
       const n = hits.length
       if (n > c.baseline) return { ok: false, detail: `直连存储的命中 ${n} 处，超过基线 ${c.baseline}（新增了 ${n - c.baseline} 处）: ${hits.slice(0, 5).join(' ')}` }
       return { ok: true, detail: n < c.baseline ? `债务在减：${n} < 基线 ${c.baseline}` : `${n} = 基线 ${c.baseline}（R2 待还）` }
+    }
+    case 'doc-number': {
+      const p = join(REPO, c.path)
+      if (!existsSync(p)) return { ok: false, detail: `缺文件 ${c.path}` }
+      const text = readFileSync(p, 'utf8')
+      const m = text.match(new RegExp(c.pattern))
+      if (!m) return { ok: false, detail: `${c.path} 里没找到 /${c.pattern}/` }
+      const claimed = Number(m[1])
+      const field = c.field ?? 'tests'
+      const actual = measured[c.pkg]?.[field]
+      return claimed === actual
+        ? { ok: true, detail: `${c.path} = ${claimed}` }
+        : { ok: false, detail: `${c.path} 写 ${claimed}，实跑 ${c.pkg}.${field} = ${actual}` }
     }
     default:
       return { ok: false, detail: `未知 check 类型 ${c.type}` }

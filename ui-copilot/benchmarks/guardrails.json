@@ -214,6 +214,61 @@
           "baseline": 0
         }
       ]
+    },
+    {
+      "id": "G8",
+      "title": "文档里的数字 == 实跑的数字（README / quickstart 的测试条数不许写死旧值）",
+      "why": "2026-12-16：R2 加测试后 README / quickstart 还写 1199 条、实跑 1206 条；文档数字一旧，新用户照着一对就以为仓库坏了。与其记着改，不如让机器查。",
+      "checks": [
+        {
+          "type": "doc-number",
+          "path": "README.md",
+          "pattern": "node --test test/\\*\\.test\\.mjs\\s+# (\\d+) 条",
+          "pkg": "ui-copilot"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "跑过 (\\d+) 条测试",
+          "pkg": "ui-copilot"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "跑测试（(\\d+) 条）",
+          "pkg": "ui-copilot"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "# tests (\\d+)\\n# pass",
+          "pkg": "ui-copilot"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "测试 (\\d+)/(\\d+)",
+          "pkg": "ui-copilot"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "rbac-guard && node --test test/\\*\\.test\\.mjs\\s+# (\\d+)",
+          "pkg": "rbac-guard"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "mem-provider && node --test test/\\*\\.test\\.mjs\\s+# (\\d+)",
+          "pkg": "mem-provider"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "mem-graph && node --test test/\\*\\.test\\.mjs\\s+# (\\d+)",
+          "pkg": "mem-graph"
+        }
+      ]
     }
   ]
 }

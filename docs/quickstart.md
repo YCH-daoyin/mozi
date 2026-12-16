@@ -1,6 +1,6 @@
 # Quickstart —— 从 clone 到跑起来
 
-这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好四个包 → 跑过 1199 条测试 → 知道东西该放到哪。
+这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好四个包 → 跑过 1206 条测试 → 知道东西该放到哪。
 
 > 环境：Node.js **22**、pnpm **11**、Linux/macOS（Windows 未验证）。
 
@@ -39,7 +39,7 @@ cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 
 ---
 
-## 2. 跑测试（1199 条）
+## 2. 跑测试（1206 条）
 
 ```sh
 cd ui-copilot
@@ -57,8 +57,8 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 期望最后几行：
 
 ```
-# tests 1199
-# pass 1199
+# tests 1206
+# pass 1206
 # fail 0
 ```
 
@@ -67,7 +67,7 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 ```sh
 cd ../rbac-guard && node --test test/*.test.mjs     # 110
 cd ../mem-provider && node --test test/*.test.mjs   # 12
-cd ../mem-graph && node --test test/*.test.mjs      # 4
+cd ../mem-graph && node --test test/*.test.mjs      # 13
 ```
 
 ---
@@ -85,7 +85,8 @@ cd ../mem-graph && node --test test/*.test.mjs      # 4
   "dependencies": {
     "@mozi/dsh-ui-copilot": "link:/path/to/mozi/ui-copilot",
     "@mozi/dsh-rbac-guard": "link:/path/to/mozi/rbac-guard",
-    "@mozhi/mem-provider": "link:/path/to/mozi/mem-provider"
+    "@mozhi/mem-provider": "link:/path/to/mozi/mem-provider",
+    "@mozhi/mem-graph": "link:/path/to/mozi/mem-graph"
   },
   "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"] } }
 }
@@ -101,6 +102,10 @@ cd ../mem-graph && node --test test/*.test.mjs      # 4
 - insert:
     - id: mem-provider
       name: "@mozhi/mem-provider/plugin"
+
+- insert:
+    - id: mem-graph
+      name: "@mozhi/mem-graph/plugin"
 
 - insert:
     - id: rbac-guard
@@ -143,7 +148,7 @@ cd ../mem-graph && node --test test/*.test.mjs      # 4
 | 测试挂 4 条（按时辰的） | runner 是 UTC | `TZ=Asia/Shanghai` |
 
 **没验证的**：在一台干净机器上从零跑一整套 DSH 装机 + 起服务，我没有做过；上面 §3 是结构抄写不是实跑记录。
-**已验证的**：干净克隆 → §1 构建 → §2 测试 1199/1199（本地 + GitHub Actions 都过）。
+**已验证的**：干净克隆 → §1 构建 → §2 测试 1206/1206（本地 + GitHub Actions 都过）。
 
 ---
 
