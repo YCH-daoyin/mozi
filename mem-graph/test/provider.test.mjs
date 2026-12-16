@@ -26,7 +26,7 @@ test('manifest：叫 mem-graph，图/向量/联想/持久都认', () => {
   assert.deepEqual([...GRAPH_KINDS], ['utterance', 'belief', 'relation', 'world'])
 })
 
-test('图上读出的四类样态，各是一条 MemoryRecord、各是一个 kind（哲学基座 §19）', () => {
+test('图上读出的四类样态，各是一条 MemoryRecord、各是一个 kind', () => {
   const records = recordsOf({
     utterances: [{ id: 'u1', agent: 'a', role: 'user', text: '他说过的话', at: 1000 }],
     beliefs: [{ id: 'b1', agent: 'a', about: 'boss', content: '他靠得住', confidence: 0.8, at: 2000, active: true }],
@@ -62,4 +62,12 @@ test('remember：七种样态都收下、不抛；不属于这张图的三种是
     await provider.remember({ ...base, kind })
   }
   assert.equal((await provider.stats()).records, 0)
+})
+
+test('provider 带 graph 图面：与库是同一套 namespace（门面从注册表拿的就是它）', async () => {
+  const lib = await import('../lib/index.js')
+  const provider = createGraphProvider()
+  assert.equal(typeof provider.graph.worldOf, 'function')
+  assert.equal(typeof provider.graph.noteUtterance, 'function')
+  assert.equal(provider.graph, lib.graph)
 })

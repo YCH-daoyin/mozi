@@ -247,6 +247,7 @@ import {
   semanticRecall,
   configureGraphStores,
 } from './companion-graph.js'
+import { attachGraphHub } from './graph-hub.js'
 import {
   clearOwed,
   dueToAnswer,
@@ -846,6 +847,12 @@ export function apply(ctx: Context, rawConfig: Config): void {
     neo4j: { NEO4J_HTTP: config.stores.neo4jHttp, NEO4J_USER: config.stores.neo4jUser,
              NEO4J_PASSWORD: config.stores.neo4jPassword, NEO4J_NS: config.stores.neo4jNs },
   })
+  /**
+   * 图记忆从 `memoryProviders` 取（R2 第四步，2026-12-16）：
+   * 挂了 `mem-graph` 插件就用它的 `graph` 图面；没挂就回退本地库（行为不变）。
+   * 每次调用现取，免得挂载顺序把链接断在这里。
+   */
+  attachGraphHub(optionalService<{ get(name: string): unknown }>(ctx, 'memoryProviders'))
   /** 运行时模型通道（2026-12-15 16:30）：可随时改 provider/model，不必重启。 */
   const currentModel = (): { provider: string; model: string } => {
     const o = readRuntimeModelSync()

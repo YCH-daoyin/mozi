@@ -1,7 +1,7 @@
 /**
  * `mem-graph` 的 provider 面：把图里的四类样态接到 `MemoryProvider` 契约上。
  *
- * 对应 `哲学基座.md` §19 的四种样态 ——
+ * 对应 四种样态 ——
  * `utterance` 原话（原貌）· `belief` 信念 · `relation` 关系 · `world` 见闻。
  * 另外三种（`episode` / `fact` / `preference`）**不是这张图的活**：
  * 那是 `mem-sqlite` / `mem-neural` 的。`remember` 收到它们就当没看见。
@@ -12,15 +12,7 @@
  */
 import { DEFAULT_HALF_LIFE_DAYS, rankByPolicy } from '@mozhi/mem-provider'
 import type { MemoryKind, MemoryProvider, MemoryRecord, RecallHit, RecallQuery } from '@mozhi/mem-provider'
-import {
-  forgetGraphAll,
-  graphSnapshot,
-  noteBelief,
-  noteRelationEvent,
-  noteUtterance,
-  noteWorld,
-  removeGraphRecord,
-} from './graph.js'
+import * as graph from './graph.js'
 import type { GraphSnapshot } from './graph.js'
 
 /** 这张图管得着的四种样态。 */
@@ -39,6 +31,16 @@ const DEFAULT_POLICY = {
 
 const worldKindOf = (raw: string | undefined): 'can_do' | 'has' | 'is_a' | 'rule' | 'saw' =>
   raw === 'can_do' || raw === 'has' || raw === 'is_a' || raw === 'rule' || raw === 'saw' ? raw : 'saw'
+
+/**
+ * `mem-graph` 的 provider：**契约面（`MemoryProvider`）+ 图面（`graph`）**。
+ *
+ * `graph` 就是图存储那组函数（原话 / 信念 / 关系 / 见闻的具名查询）：
+ * 消费方（ui-copilot 的 `companion-graph` 门面）从注册表拿它，而不是自己 import 库。
+ */
+export interface GraphMemoryProvider extends MemoryProvider {
+  readonly graph: typeof graph
+}
 
 /** 把图上读出来的四类样态翻成 `MemoryRecord`（一条一个样态）。 */
 export function recordsOf(snap: GraphSnapshot): MemoryRecord[] {
@@ -83,10 +85,13 @@ export function recordsOf(snap: GraphSnapshot): MemoryRecord[] {
  * 写：按 `kind` 分发到图上那四个写入口（`noteUtterance` / `noteBelief` /
  * `noteRelationEvent` / `noteWorld`）；读：`graphSnapshot()` → `rankByPolicy()`。
  */
-export function createGraphProvider(): MemoryProvider {
-  const readAll = async (): Promise<MemoryRecord[]> => recordsOf(await graphSnapshot())
+export function createGraphProvider(): GraphMemoryProvider {
+  const readAll = async (): Promise<MemoryRecord[]> => recordsOf(await graph.graphSnapshot())
 
   return {
+    /** 图面：具名查询（门面/诊断用）。与上面的契约动词是同一套实现。 */
+    graph,
+
     manifest: {
       name: 'mem-graph',
       version: '0.1.0',
@@ -96,7 +101,7 @@ export function createGraphProvider(): MemoryProvider {
     async remember(record: MemoryRecord): Promise<void> {
       switch (record.kind) {
         case 'utterance':
-          await noteUtterance(
+          await graph.noteUtterance(
             record.entityId,
             record.speaker === 'assistant' ? 'assistant' : 'user',
             record.text,
@@ -104,13 +109,13 @@ export function createGraphProvider(): MemoryProvider {
           )
           return
         case 'belief':
-          await noteBelief(record.entityId, record.about ?? '', record.text, record.confidence ?? 0.7, record.at)
+          await graph.noteBelief(record.entityId, record.about ?? '', record.text, record.confidence ?? 0.7, record.at)
           return
         case 'world':
-          await noteWorld(record.entityId, record.text, worldKindOf(record.meta?.['worldKind']), record.at)
+          await graph.noteWorld(record.entityId, record.text, worldKindOf(record.meta?.['worldKind']), record.at)
           return
         case 'relation':
-          await noteRelationEvent(
+          await graph.noteRelationEvent(
             record.entityId,
             record.about ?? '',
             record.meta?.['from'] ?? 'unknown',
@@ -144,12 +149,12 @@ export function createGraphProvider(): MemoryProvider {
     async remove(id: string, scope: { readonly tenantId: string; readonly userHandle: string }): Promise<boolean> {
       /** 图上没有租户/用户两维；不在这两维上假装能鉴权（只认中性值）。 */
       if (scope.tenantId !== NEUTRAL_TENANT || scope.userHandle !== NEUTRAL_USER) return false
-      return removeGraphRecord(id)
+      return graph.removeGraphRecord(id)
     },
 
     async forget(tenantId: string, userHandle: string): Promise<number> {
       if (tenantId !== NEUTRAL_TENANT || userHandle !== NEUTRAL_USER) return 0
-      return forgetGraphAll()
+      return graph.forgetGraphAll()
     },
 
     async stats(): Promise<{ readonly records: number }> {

@@ -19,6 +19,17 @@
   `neo4j.env` / `pg.env` / `/db/neo4j/tx/commit` 的命中行数不得超过基线 **13**（现状就是那 13 行直连，含注释）。
   多长一条就 FAIL；R2 把连接收回 provider 之后应降到 0，再把基线改为 0。
 
+### R2 第四步：ui-copilot 从 `memoryProviders` 取图记忆（没挂就回退本地库）
+
+- `ui-copilot/src/graph-hub.ts`：`attachGraphHub(hub)` + `graphApi()` —— 每次调用现取
+  `memoryProviders.get('mem-graph')?.graph`；hub 里没有/不是它 → 回退 `@mozhi/mem-graph` 本地库。
+  （每次现取是因为插件挂载顺序不保证；注册表是 Map，取一次很便宜。）
+- `ui-copilot/src/companion-graph.ts` 门面的 20 个函数改为经 `graphApi()` 转调；
+  `apply()` 里 `attachGraphHub(optionalService(ctx, 'memoryProviders'))` 接上。
+- `mem-graph` 的 provider 带一个 `graph` 图面（`GraphMemoryProvider.graph`），`index` 导出 `graph` 命名空间作回退。
+- 测试：ui-copilot 1199 → 1201（`graph-hub.test.mjs` 2 条：没挂回退本地库 / 挂了走注册表）；
+  `mem-graph` 8 → 9（provider.graph 与库同一 namespace）；guardrails G3 基线同步。
+
 ### R2 第三步：`mem-graph` 成了真正的 provider（`@mozhi/mem-graph/provider` + `/plugin`）
 
 - `createGraphProvider()`：`manifest.name = 'mem-graph'`；`remember(record)` 按 `kind` 分发 ——
