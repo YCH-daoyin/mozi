@@ -19,6 +19,20 @@
   `neo4j.env` / `pg.env` / `/db/neo4j/tx/commit` 的命中行数不得超过基线 **13**（现状就是那 13 行直连，含注释）。
   多长一条就 FAIL；R2 把连接收回 provider 之后应降到 0，再把基线改为 0。
 
+### 记忆类型从三种扩到七种（R2 第一步 · 契约）
+
+- `mem-provider` 的 `MEMORY_KINDS` 从 `episode` / `preference` / `fact` 扩为七种样态：
+  `utterance`（原话，原貌）· `episode`（经历）· `fact`（事实）· `preference`（偏好）·
+  `belief`（信念）· `relation`（关系）· `world`（见闻）。
+  **划分依据不是存储引擎（图 / 向量 / 关系库是存法），而是「它是什么样的曾在」**：
+  三问定名 —— 谁的事 / 原貌还是提炼 / 会不会老。
+- `MemoryRecord` 新增三个可选字段：`speaker`（原话是谁说的）、`about`（关于谁）、`confidence`（判断有多硬）。
+- 半衰期各归各样态（`ui-copilot` `recall.ts` 默认值，可配）：
+  utterance 3650 / episode 7 / preference 90 / belief 180 / fact 365 / relation 365 / world 730 天。
+- `ui-copilot` 的 `recall` 配置新增 `utteranceHalfLifeDays` / `beliefHalfLifeDays` /
+  `relationHalfLifeDays` / `worldHalfLifeDays` 四个字段（有默认值，旧配置不用改）。
+- 测试：mem-provider 11 → 12，ui-copilot 1198 → 1199（七种样态半衰期齐全 + 新样态走同一条召回通道）。
+
 ## v0.1.0 — 2026-12-16 · 第一次公开
 
 第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。

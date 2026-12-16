@@ -21,8 +21,20 @@ const record = (overrides) => ({
   text: '化工产线数据', at: NOW, importance: 0.5, ...overrides,
 })
 
-test('the contract names three kinds, and only three', () => {
-  assert.deepEqual([...MEMORY_KINDS], ['episode', 'preference', 'fact'])
+test('the contract names seven kinds — 七种曾在的样态，不是三种（哲学基座 §19）', () => {
+  assert.deepEqual([...MEMORY_KINDS], [
+    'utterance', 'episode', 'fact', 'preference', 'belief', 'relation', 'world',
+  ])
+})
+
+test('新样态走同一条召回通道：原话 / 信念 / 关系 / 见闻和旧三种一样能召回', () => {
+  const hits = rankByPolicy([
+    record({ id: 'u', kind: 'utterance', speaker: 'user', text: '化工产线数据' }),
+    record({ id: 'b', kind: 'belief', about: 'boss', confidence: 0.8, text: '化工产线数据' }),
+    record({ id: 'r', kind: 'relation', about: 'boss', confidence: 0.6, text: '化工产线数据' }),
+    record({ id: 'w', kind: 'world', text: '化工产线数据' }),
+  ], { text: '化工数据', now: NOW, policy: POLICY })
+  assert.deepEqual(hits.map(hit => hit.id).sort(), ['b', 'r', 'u', 'w'])
 })
 
 test('the gate runs before ageing', () => {

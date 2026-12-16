@@ -25,8 +25,25 @@
 export { ProviderHub, canAttach, planMigration } from './hub.js'
 export type { AttachVerdict, MemoryRequirement, MigrationLoss, MigrationPlan } from './hub.js'
 
-/** The three kinds of thing a memory can be; they age at different speeds. */
-export const MEMORY_KINDS = /** @type {const} */ (['episode', 'preference', 'fact'])
+/**
+ * 记忆的七种样态（`ui-copilot/docs/哲学基座.md` §19）。
+ *
+ * 分法不是按存储引擎（图 / 向量 / 关系库是**存法**，不是记忆的种类），
+ * 而是按**它是什么样的曾在**——三问定名：谁的事 / 原貌还是提炼 / 会不会老。
+ *
+ * - `utterance` 原话：一字不改（原貌）。
+ * - `episode` 经历：发生过的事（经过她的注视）。
+ * - `fact` 事实：事情本来是什么。
+ * - `preference` 偏好：要什么（筹划方向）。
+ * - `belief` 信念：她认定的事，可被新证据改（改要留痕，不是删）。
+ * - `relation` 关系：之间的事（共在），来回累积。
+ * - `world` 见闻：这世界怎么运转（她撞见的规矩）。
+ *
+ * 七种都在「曾在」这一格；"此刻"是当前，承诺是将来，都不是记忆。
+ */
+export const MEMORY_KINDS = /** @type {const} */ ([
+  'utterance', 'episode', 'fact', 'preference', 'belief', 'relation', 'world',
+])
 export type MemoryKind = (typeof MEMORY_KINDS)[number]
 
 /** One memory, as stored. Text only: a provider must not be handed payloads. */
@@ -49,6 +66,18 @@ export interface MemoryRecord {
   readonly at: number
   /** 0..1: how much this mattered when it was written. */
   readonly importance: number
+  /**
+   * 原话（`kind='utterance'`）是谁说的：`user` 是他，`assistant` 是她，`world` 是世界。
+   * 别的样态忽略此字段。**原话是原貌，不许加工**（`哲学基座.md` §19.4）。
+   */
+  readonly speaker?: 'user' | 'assistant' | 'world' | undefined
+  /**
+   * 关于谁：`belief` / `relation` 都对着一个人（或一个实体）。
+   * 信念是"我认定他……"，关系是"我们之间……"——都要说清是**关于谁**。
+   */
+  readonly about?: string | undefined
+  /** 0..1：这条判断有多硬。只有 `belief` / `relation` 用；别的样态忽略。 */
+  readonly confidence?: number | undefined
   /** Free-form provider metadata (a node id, a cluster name). Not for business data. */
   readonly meta?: Readonly<Record<string, string>>
   /**

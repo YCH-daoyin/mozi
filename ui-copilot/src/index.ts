@@ -556,9 +556,13 @@ export interface Config {
    * prevent.
    */
   recall: {
+    utteranceHalfLifeDays: number
     episodeHalfLifeDays: number
     preferenceHalfLifeDays: number
     factHalfLifeDays: number
+    beliefHalfLifeDays: number
+    relationHalfLifeDays: number
+    worldHalfLifeDays: number
     similarityGate: number
     importanceBoost: number
     limit: number
@@ -634,9 +638,13 @@ export const Config: Schema<Config> = Schema.object({
    * each one means in business terms and what breaks when it is shortened.
    */
   recall: Schema.object({
+    utteranceHalfLifeDays: Schema.number().min(0.01).max(3_650).default(3650),
     episodeHalfLifeDays: Schema.number().min(0.01).max(3_650).default(7),
     preferenceHalfLifeDays: Schema.number().min(0.01).max(3_650).default(90),
     factHalfLifeDays: Schema.number().min(0.01).max(3_650).default(365),
+    beliefHalfLifeDays: Schema.number().min(0.01).max(3_650).default(180),
+    relationHalfLifeDays: Schema.number().min(0.01).max(3_650).default(365),
+    worldHalfLifeDays: Schema.number().min(0.01).max(3_650).default(730),
     similarityGate: Schema.number().min(0).max(1).default(0.55),
     importanceBoost: Schema.number().min(0).max(5).default(0.5),
     limit: Schema.number().min(1).max(50).default(5),
@@ -20296,9 +20304,13 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
   /** The tunables, resolved from plugin config once. */
   const recallConfig: RecallConfig = {
     halfLifeDays: {
+      utterance: config.recall.utteranceHalfLifeDays,
       episode: config.recall.episodeHalfLifeDays,
       preference: config.recall.preferenceHalfLifeDays,
       fact: config.recall.factHalfLifeDays,
+      belief: config.recall.beliefHalfLifeDays,
+      relation: config.recall.relationHalfLifeDays,
+      world: config.recall.worldHalfLifeDays,
     },
     gate: config.recall.similarityGate,
     importanceBoost: config.recall.importanceBoost,

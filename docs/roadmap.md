@@ -12,7 +12,7 @@
 | # | 做什么 | 为什么 | 状态 |
 |---|---|---|---|
 | **R1** | 存储连接从 profile config 下发：`ui-copilot.config.stores`（chromaUrl / embedUrl / embedModel / neo4j* / pg*） | 原来 chroma / neo4j / pg 的地址与凭据只认 `~/.dsh/ui-copilot/*.env`（路径按 `homedir()` 写死）+ 环境变量 → host 与数据库不在同一台机器就断。现在：**profile config → 环境变量 → 文件**，全空 = 行为不变 | **已做**（2026-12-16，`storage-config.test.mjs` 4 条） |
-| **R2** | 把直连收回 provider：`companion-graph.ts` / `writing-store.ts` 改成从 `memoryProviders` 取，删内联 `fetch`/Cypher | 现在同一套记忆有两条路：`mem-sqlite`/`mem-neural` 走注册表，**chroma/neo4j/pg 是 ui-copilot 直连**；`mem-chroma`/`mem-neo4j`/`mem-postgres` 5 个适配器写了没挂。**卡点：契约要先扩**（现在 `MemoryRecord` 只有 episode/preference/fact，装不下"原话/关系/世界"） | 未开始（等拍板契约） |
+| **R2** | 把直连收回 provider：`companion-graph.ts` / `writing-store.ts` 改成从 `memoryProviders` 取，删内联 `fetch`/Cypher | 现在同一套记忆有两条路：`mem-sqlite`/`mem-neural` 走注册表，**chroma/neo4j/pg 是 ui-copilot 直连**；`mem-chroma`/`mem-neo4j`/`mem-postgres` 5 个适配器写了没挂。**卡点：契约要先扩**（现在 `MemoryRecord` 只有 episode/preference/fact，装不下"原话/关系/世界"） | **进行中**：2026-12-16 契约先扩成**七种样态**（`utterance` / `episode` / `fact` / `preference` / `belief` / `relation` / `world`，按「谁的事 / 原貌还是提炼 / 会不会老」定名，依据 `mem-provider/src/index.ts` 的 `MEMORY_KINDS` 注释）；下一步把这七种接到 `companion-graph` / `writing-store` 的读写上 |
 | **R3** | `guardrails-bench` 的 G7「分层门」（**债务棘轮**）：`ui-copilot/src`（除 `src/client`）命中 `:8000` / `:11434` / `neo4j.env` / `pg.env` / `tx/commit` 的**总行数不得超过基线 13**；新长一条就 FAIL；降到 0 再改基线 | 没有它，R2 修完还会再长回去。**现状 = 13，就是那 13 行直连（在 companion-graph.ts 6 处 + writing-store.ts 7 处，含注释）** | **已做**（2026-12-16，棘轮；R2 之后降到 0） |
 | **R4** | 顺手清账：`mem-neural.decay()` / `mem-sqlite.decay()` 全仓无生产调用（衰减实际在 `recall()` 里按半衰期算） | 契约 3 个动词只有 2 个在跑 | 未开始 |
 

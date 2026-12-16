@@ -31,9 +31,13 @@ export interface RecallConfig {
    * `fact` — "where the plant is". Longest: facts do not decay, they get corrected.
    */
   readonly halfLifeDays: {
+    readonly utterance: number
     readonly episode: number
     readonly preference: number
     readonly fact: number
+    readonly belief: number
+    readonly relation: number
+    readonly world: number
   }
   /**
    * Raw-similarity gate (0..1). Below it, a candidate is dropped **before** decay —
@@ -52,7 +56,10 @@ export interface RecallConfig {
 
 /** Starting values, with reasons; override them per deployment. */
 export const DEFAULT_RECALL: RecallConfig = {
-  halfLifeDays: { episode: 7, preference: 90, fact: 365 },
+  halfLifeDays: {
+    utterance: 3650, episode: 7, preference: 90, fact: 365,
+    belief: 180, relation: 365, world: 730,
+  },
   gate: 0.55,
   importanceBoost: 0.5,
   limit: 5,

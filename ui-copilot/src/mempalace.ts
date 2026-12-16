@@ -33,14 +33,22 @@ import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 
 /**
- * The three kinds of thing the palace keeps about a person.
+ * The seven kinds of thing the palace keeps about a person
+ * (`docs/哲学基座.md` §19 — 记忆的七种样态).
  *
- * The kinds exist because they **decay at different speeds** (see `recall.ts`):
- * an episode is "what we were just doing", a preference is "what he keeps coming
- * back to", a fact is "where the plant is". One half-life for all three is how a
- * memory system becomes either a stalker or an amnesiac.
+ * The kinds exist because they **decay at different speeds** (see `recall.ts`) and
+ * because they are **different shapes of 曾在**: an utterance is "what he said, word
+ * for word" (原貌), an episode is "what we were just doing", a preference is "what he
+ * keeps coming back to", a fact is "where the plant is", a belief is "what I hold
+ * about him" (can be overturned, with a trace), a relation is "what is between us",
+ * a world is "how this place runs". One half-life for all of them is how a memory
+ * system becomes either a stalker or an amnesiac.
+ *
+ * **存储引擎（图 / 向量 / 关系库）是存法，不是记忆的种类** —— 见 §19.1。
  */
-export const MEMORY_KINDS = /** @type {const} */ (['episode', 'preference', 'fact'])
+export const MEMORY_KINDS = /** @type {const} */ ([
+  'utterance', 'episode', 'fact', 'preference', 'belief', 'relation', 'world',
+])
 export type MemoryKind = (typeof MEMORY_KINDS)[number]
 
 /** Storage domain name (regex-constrained: lowercase, digits, underscore). */

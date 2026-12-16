@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { DEFAULT_RECALL, freshness, rankMemories, similarityOf } from '../lib/index.js'
+import { DEFAULT_RECALL, MEMORY_KINDS, freshness, rankMemories, similarityOf } from '../lib/index.js'
 
 /**
  * Recall: gate first, then similarity × freshness × importance.
@@ -90,4 +90,17 @@ test('lexical similarity is honest about what it is', () => {
   assert.ok(similarityOf('化工产线数据', '化工数据') >= DEFAULT_RECALL.gate, 'and it clears the gate')
   assert.equal(similarityOf('化工产线数据', '代码审查'), 0)
   assert.equal(similarityOf('', '化工'), 0)
+})
+
+test('七种样态每种都有半衰期，且快慢跟样态一致（哲学基座 §19.3）', () => {
+  for (const kind of MEMORY_KINDS) {
+    const days = DEFAULT_RECALL.halfLifeDays[kind]
+    assert.ok(typeof days === 'number' && days > 0, `kind ${kind} 缺半衰期`)
+  }
+  const h = DEFAULT_RECALL.halfLifeDays
+  assert.ok(h.episode < h.preference, '经历短于偏好')
+  assert.ok(h.preference < h.belief, '偏好短于信念')
+  assert.ok(h.belief < h.fact, '信念短于事实')
+  assert.ok(h.fact < h.world, '事实短于见闻')
+  assert.ok(h.world < h.utterance, '见闻短于原话——原话几乎不老')
 })
