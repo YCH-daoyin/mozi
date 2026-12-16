@@ -14,7 +14,7 @@
 - **新段 `past.blocksIndex`**（context-blocks 每块 summary 一行，代码里不写她的话）；`SELF_PARTS` 60→61、`CONTEXT_PARTS` 78→79；`past.humanness` / `past.rulesImage` 的 `load` 改 `onDemand`；`past.persona.template` 不补表（算 `past.persona` 的模板，记在它的 `today` 里）。
 - **屋里那条路的切脉**补 `context.seen` / `context.total` / `context.missing.signed` / `context.missing.unsigned`（复用 `missingOf`，只加不删）。
 - 测试：`companion-prompt.test.mjs` 新增 7 道（whenHit 纯函数 / v2 解析 / 不触发不出现 + missingOf / 触发出现 / 红线常驻 / 主动也算说话 / 缺块照旧喊）；ui-copilot 1242 → **1249**；README/quickstart/G3 基线同步。
-- **线上 json 还没迁**：`~/.dsh/ui-copilot/world/context-blocks.json` 要按 v2 贴两块后 chars 才降（不迁则全是 v1 always，行为不变）。
+- **线上 json 另迁**：`~/.dsh/ui-copilot/world/context-blocks.json` 要按 v2 贴两块（备份后改）chars 才降；不迁则两块仍是 v1 `always`，行为不变。
 
 ### 提示词进化 P4 / P5（鲁班做，2026-12-16，按哲学基座 §20 / design §44）
 
