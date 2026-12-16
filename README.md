@@ -34,8 +34,14 @@ cd rbac-guard && pnpm install && npm run build && cd ..
 
 # 3) ui-copilot 本体
 cd ui-copilot && pnpm install && npm run build
-node --test test/*.test.mjs      # 1193 条
+TZ=Asia/Shanghai node --test test/*.test.mjs      # 1193 条
 ```
+
+> 跑 ui-copilot 的测试前还要两件事（CI 里已自动做，本地手动）：
+> 1. 有 8 条会真跑 `ffmpeg`（出片/拼接）—— 装一下 ffmpeg；没有它那 8 条会 `spawn ffmpeg ENOENT`。
+> 2. 有 4 条读"世界条款" `~/.dsh/ui-copilot/world/context-blocks.json`（运行期数据，不在仓库里）——
+>    先 `mkdir -p ~/.dsh/ui-copilot/world && cp ui-copilot/test/fixtures/context-blocks.json ~/.dsh/ui-copilot/world/`。
+> 时区用 `TZ=Asia/Shanghai`：有 4 条按"早上/夜里/一个时辰"判时辰，跑在 UTC 上会挂。
 
 > 版本已用各包的 `pnpm-lock.yaml` 钉住：`zod` 钉在 4.6.6（4.6.7 的 zod 会让 `mempalace.ts` 的类型实例化爆炸，`tsc` OOM）——
 > 升级依赖后请重跑上面的测试；`node_modules` 与 `lib/` 不入库，需要自己构建。

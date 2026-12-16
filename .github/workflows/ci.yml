@@ -8,6 +8,9 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      # 测试里有按"早上 / 夜里 / 一个时辰"判时辰的断言，跑在 UTC 的 runner 上会挂 4 条。
+      TZ: Asia/Shanghai
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +41,17 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+
+      # drama-pipeline 的 8 条测试真跑 ffmpeg（出片/拼接），runner 上没有 → `spawn ffmpeg ENOENT`
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      # ui-copilot 有几条测试读"世界条款" `~/.dsh/ui-copilot/world/context-blocks.json`（那是运行期数据，
+      # 不在仓库里）。测试夹具在 `ui-copilot/test/fixtures/context-blocks.json`，这里放到位。
+      - name: Seed world context-blocks (test fixture)
+        run: |
+          mkdir -p "$HOME/.dsh/ui-copilot/world"
+          cp ui-copilot/test/fixtures/context-blocks.json "$HOME/.dsh/ui-copilot/world/context-blocks.json"
 
       - name: Test
         run: |
