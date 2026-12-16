@@ -5,7 +5,7 @@
 ## 我跑过
 
 - [ ] `python3 scripts/check-public.py` → OK
-- [ ] `cd ui-copilot && node scripts/guardrails-bench.mjs` → 6/6 PASS
+- [ ] `cd ui-copilot && node scripts/guardrails-bench.mjs` → 7/7 PASS
 - [ ] `cd ui-copilot && node --test test/*.test.mjs` → 通过（条数：___）
 
 ## 删了东西吗

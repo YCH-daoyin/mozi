@@ -1,7 +1,7 @@
 {
   "version": 1,
   "at": "2026-12-16",
-  "purpose": "文章 02（Agent 自己改代码，谁来证明没坏事）里的六条护栏 —— 每条钉到一个可跑的检查上，不是口号。跑法：cd ui-copilot && node scripts/guardrails-bench.mjs",
+  "purpose": "文章 02（Agent 自己改代码，谁来证明没坏事）里的六条护栏 + 第 7 条「分层门」（债务棘轮）—— 每条钉到一个可跑的检查上，不是口号。跑法：cd ui-copilot && node scripts/guardrails-bench.mjs",
   "howto": [
     "每条护栏下面有若干 check；全过才算这条 PASS，任何一条不过整条 FAIL，退出码 1。",
     "check 类型：",
@@ -9,20 +9,45 @@
     "  pkg-script  —— package.json 里必须有这个 script",
     "  test-count  —— 该包的测试条数不得少于 min（护栏 3：基线不能缩）",
     "  test-zero   —— 该包的 fail / skipped 必须为 0（护栏 6：不许把测试改绿）",
-    "跑之前要满足测试前置（见 docs/quickstart.md §2：ffmpeg / context-blocks 夹具 / TZ=Asia/Shanghai）。"
+    "跑之前要满足测试前置（见 docs/quickstart.md §2：ffmpeg / context-blocks 夹具 / TZ=Asia/Shanghai）。",
+    "  debt-ratchet —— 扫一堆文件，匹配 patterns 的总行数不得超过 baseline（分层债务棘轮：R2 之后应降到 0）"
   ],
-  "packages": ["ui-copilot", "rbac-guard", "mem-provider"],
+  "packages": [
+    "ui-copilot",
+    "rbac-guard",
+    "mem-provider"
+  ],
   "guardrails": [
     {
       "id": "G1",
       "title": "改源码必须有构建 + 全量测试，数字报全",
       "why": "「只报全绿不算」——数字（多少条、过多少、挂多少）要报出来。CI 是这一条的机器执行者。",
       "checks": [
-        { "type": "file-match", "path": ".github/workflows/ci.yml", "pattern": "pnpm run build" },
-        { "type": "file-match", "path": ".github/workflows/ci.yml", "pattern": "node --test test/\\*\\.test\\.mjs" },
-        { "type": "file-match", "path": ".github/workflows/ci.yml", "pattern": "Build mem-provider[\\s\\S]*Build rbac-guard[\\s\\S]*Build ui-copilot" },
-        { "type": "pkg-script", "pkg": "ui-copilot", "script": "build" },
-        { "type": "pkg-script", "pkg": "ui-copilot", "script": "test" }
+        {
+          "type": "file-match",
+          "path": ".github/workflows/ci.yml",
+          "pattern": "pnpm run build"
+        },
+        {
+          "type": "file-match",
+          "path": ".github/workflows/ci.yml",
+          "pattern": "node --test test/\\*\\.test\\.mjs"
+        },
+        {
+          "type": "file-match",
+          "path": ".github/workflows/ci.yml",
+          "pattern": "Build mem-provider[\\s\\S]*Build rbac-guard[\\s\\S]*Build ui-copilot"
+        },
+        {
+          "type": "pkg-script",
+          "pkg": "ui-copilot",
+          "script": "build"
+        },
+        {
+          "type": "pkg-script",
+          "pkg": "ui-copilot",
+          "script": "test"
+        }
       ]
     },
     {
@@ -30,10 +55,26 @@
       "title": "改动前留备份（失败能回滚）",
       "why": "「改动前留备份」不是礼貌，是回滚入口。apply 路径在写之前必须先 copy 一份。",
       "checks": [
-        { "type": "file-match", "path": "ui-copilot/src/apply.ts", "pattern": "backup\\(" },
-        { "type": "file-match", "path": "ui-copilot/src/apply.ts", "pattern": "restore\\(" },
-        { "type": "file-match", "path": "ui-copilot/test/apply.test.mjs", "pattern": "a backup that cannot be taken stops the write" },
-        { "type": "file-match", "path": "ui-copilot/test/apply-route.test.mjs", "pattern": "takes a backup" }
+        {
+          "type": "file-match",
+          "path": "ui-copilot/src/apply.ts",
+          "pattern": "backup\\("
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/src/apply.ts",
+          "pattern": "restore\\("
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/test/apply.test.mjs",
+          "pattern": "a backup that cannot be taken stops the write"
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/test/apply-route.test.mjs",
+          "pattern": "takes a backup"
+        }
       ]
     },
     {
@@ -41,9 +82,21 @@
       "title": "测试基线固定：新增可以加数字，旧数字不能平白减少",
       "why": "「--test-force-exit 把几十条异步用例悄悄砍掉，数字看着还是全绿」——那种事只有基线能抓。",
       "checks": [
-        { "type": "test-count", "pkg": "ui-copilot", "min": 1198 },
-        { "type": "test-count", "pkg": "rbac-guard", "min": 110 },
-        { "type": "test-count", "pkg": "mem-provider", "min": 11 }
+        {
+          "type": "test-count",
+          "pkg": "ui-copilot",
+          "min": 1198
+        },
+        {
+          "type": "test-count",
+          "pkg": "rbac-guard",
+          "min": 110
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-provider",
+          "min": 11
+        }
       ]
     },
     {
@@ -51,10 +104,26 @@
       "title": "高风险操作拒绝要明确：不许静默放行、不许静默降级",
       "why": "权限表少一条规则就默认放行 → 后来定死：拿不到就明确报错。deny 必须带 reason/code。",
       "checks": [
-        { "type": "file-match", "path": "rbac-guard/src/rules.ts", "pattern": "RBAC_UNKNOWN_ROLE" },
-        { "type": "file-match", "path": "rbac-guard/src/rules.ts", "pattern": "reason:" },
-        { "type": "file-match", "path": "ui-copilot/test/apply-route.test.mjs", "pattern": "a non-admin role cannot write" },
-        { "type": "file-match", "path": "ui-copilot/test/budget-route.test.mjs", "pattern": "refuses with 503 instead of assuming" }
+        {
+          "type": "file-match",
+          "path": "rbac-guard/src/rules.ts",
+          "pattern": "RBAC_UNKNOWN_ROLE"
+        },
+        {
+          "type": "file-match",
+          "path": "rbac-guard/src/rules.ts",
+          "pattern": "reason:"
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/test/apply-route.test.mjs",
+          "pattern": "a non-admin role cannot write"
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/test/budget-route.test.mjs",
+          "pattern": "refuses with 503 instead of assuming"
+        }
       ]
     },
     {
@@ -62,9 +131,21 @@
       "title": "日志、探针要能被施工方看到",
       "why": "「看不到日志的修不好，往往不是笨」。审计记录要能被查到：谁、改了什么、在哪儿。",
       "checks": [
-        { "type": "file-match", "path": "ui-copilot/src/audit.ts", "pattern": "export " },
-        { "type": "file-match", "path": "ui-copilot/test/audit.test.mjs", "pattern": "a write becomes one flat record" },
-        { "type": "file-match", "path": "ui-copilot/test/apply-route.test.mjs", "pattern": "leaves one audit record naming who, what, and where" }
+        {
+          "type": "file-match",
+          "path": "ui-copilot/src/audit.ts",
+          "pattern": "export "
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/test/audit.test.mjs",
+          "pattern": "a write becomes one flat record"
+        },
+        {
+          "type": "file-match",
+          "path": "ui-copilot/test/apply-route.test.mjs",
+          "pattern": "leaves one audit record naming who, what, and where"
+        }
       ]
     },
     {
@@ -72,12 +153,60 @@
       "title": "不许把测试改绿来通过测试（也不许靠 skip 蒙混）",
       "why": "旧测试与新设计不一致时，要逐条判定假设还成不成立——不是批量删断言、也不是 skip 掉。",
       "checks": [
-        { "type": "test-zero", "pkg": "ui-copilot", "field": "fail" },
-        { "type": "test-zero", "pkg": "ui-copilot", "field": "skipped" },
-        { "type": "test-zero", "pkg": "rbac-guard", "field": "fail" },
-        { "type": "test-zero", "pkg": "rbac-guard", "field": "skipped" },
-        { "type": "test-zero", "pkg": "mem-provider", "field": "fail" },
-        { "type": "test-zero", "pkg": "mem-provider", "field": "skipped" }
+        {
+          "type": "test-zero",
+          "pkg": "ui-copilot",
+          "field": "fail"
+        },
+        {
+          "type": "test-zero",
+          "pkg": "ui-copilot",
+          "field": "skipped"
+        },
+        {
+          "type": "test-zero",
+          "pkg": "rbac-guard",
+          "field": "fail"
+        },
+        {
+          "type": "test-zero",
+          "pkg": "rbac-guard",
+          "field": "skipped"
+        },
+        {
+          "type": "test-zero",
+          "pkg": "mem-provider",
+          "field": "fail"
+        },
+        {
+          "type": "test-zero",
+          "pkg": "mem-provider",
+          "field": "skipped"
+        }
+      ]
+    },
+    {
+      "id": "G7",
+      "title": "分层门：ui-copilot 的 src 不许直连存储（债务棘轮）",
+      "why": "「记忆架构是独立的」只做到了一半：mem-sqlite / mem-neural 走 memoryProviders 注册表，而 chroma / neo4j / pg 是 ui-copilot 直连（companion-graph.ts / writing-store.ts）。R2 把连接收回 provider 之前先钉一个棘轮：直连点数只许减、不许增。",
+      "checks": [
+        {
+          "type": "debt-ratchet",
+          "roots": [
+            "ui-copilot/src"
+          ],
+          "exclude": [
+            "ui-copilot/src/client"
+          ],
+          "patterns": [
+            "127\\.0\\.0\\.1:8000",
+            "127\\.0\\.0\\.1:11434",
+            "neo4j\\.env",
+            "pg\\.env",
+            "/db/neo4j/tx/commit"
+          ],
+          "baseline": 13
+        }
       ]
     }
   ]

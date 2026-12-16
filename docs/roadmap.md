@@ -13,7 +13,7 @@
 |---|---|---|---|
 | **R1** | 存储连接从 profile config 下发：`ui-copilot.config.stores`（chromaUrl / embedUrl / embedModel / neo4j* / pg*） | 原来 chroma / neo4j / pg 的地址与凭据只认 `~/.dsh/ui-copilot/*.env`（路径按 `homedir()` 写死）+ 环境变量 → host 与数据库不在同一台机器就断。现在：**profile config → 环境变量 → 文件**，全空 = 行为不变 | **已做**（2026-12-16，`storage-config.test.mjs` 4 条） |
 | **R2** | 把直连收回 provider：`companion-graph.ts` / `writing-store.ts` 改成从 `memoryProviders` 取，删内联 `fetch`/Cypher | 现在同一套记忆有两条路：`mem-sqlite`/`mem-neural` 走注册表，**chroma/neo4j/pg 是 ui-copilot 直连**；`mem-chroma`/`mem-neo4j`/`mem-postgres` 5 个适配器写了没挂。**卡点：契约要先扩**（现在 `MemoryRecord` 只有 episode/preference/fact，装不下"原话/关系/世界"） | 未开始（等拍板契约） |
-| **R3** | `guardrails-bench` 加一条"分层门"（G7）：`ui-copilot/src`（除 `src/client`）出现 `:8000` / `:11434` / `neo4j.env` / `pg.env` / `tx/commit` → FAIL | 没有它，R2 修完还会再长回去。**注意：这条刚加会 FAIL，等 R2 完才转 PASS**（先红是诚实的） | 未开始 |
+| **R3** | `guardrails-bench` 的 G7「分层门」（**债务棘轮**）：`ui-copilot/src`（除 `src/client`）命中 `:8000` / `:11434` / `neo4j.env` / `pg.env` / `tx/commit` 的**总行数不得超过基线 13**；新长一条就 FAIL；降到 0 再改基线 | 没有它，R2 修完还会再长回去。**现状 = 13，就是那 13 行直连（在 companion-graph.ts 6 处 + writing-store.ts 7 处，含注释）** | **已做**（2026-12-16，棘轮；R2 之后降到 0） |
 | **R4** | 顺手清账：`mem-neural.decay()` / `mem-sqlite.decay()` 全仓无生产调用（衰减实际在 `recall()` 里按半衰期算） | 契约 3 个动词只有 2 个在跑 | 未开始 |
 
 ### 让别人能真的跑起来
@@ -39,7 +39,7 @@
 
 | 频率 | 动作 |
 |---|---|
-| 每次 push/PR | CI 自动：`check-public` → 三个包 build → 1194 条测试 → `guardrails-bench`（6 条护栏） |
+| 每次 push/PR | CI 自动：`check-public` → 三个包 build → 1198 条测试 → `guardrails-bench`（7 条护栏） |
 | 每周 | 跑一次 `~/文档/mozi-stats/snapshot.py` 看仓库流量（只保留 14 天，必须定期落盘）；看 issue |
 | 每次发版 | 改 `CHANGELOG.md` → `git tag -a vX.Y.Z` → GitHub Release（v0.1.0 的流程就是模板） |
 | 每月 | 依赖有没有要升的（**zod 不能升**：4.6.7 会让 `mempalace.ts` 的 `domainTable()` 类型实例化爆炸，`tsc` OOM） |

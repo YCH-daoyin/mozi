@@ -15,6 +15,9 @@
   全留空 = 行为完全不变（向后兼容）。
 - 新增 4 条回归测试 `ui-copilot/test/storage-config.test.mjs`（空 HOME 下不假装连上、config 注入后认得、空串不覆盖）。
 - ui-copilot 测试数 1194 → **1198**。
+- **R3 · guardrails 新增 G7「分层门」（债务棘轮）**：`ui-copilot/src`（除 `src/client`）里 `:8000` / `:11434` /
+  `neo4j.env` / `pg.env` / `/db/neo4j/tx/commit` 的命中行数不得超过基线 **13**（现状就是那 13 行直连，含注释）。
+  多长一条就 FAIL；R2 把连接收回 provider 之后应降到 0，再把基线改为 0。
 
 ## v0.1.0 — 2026-12-16 · 第一次公开
 

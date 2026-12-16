@@ -21,7 +21,7 @@ cd ui-copilot && TZ=Asia/Shanghai node --test test/*.test.mjs     # 1194 条
 
 ```sh
 python3 scripts/check-public.py                            # 隐私红线，必须 OK
-cd ui-copilot && node scripts/guardrails-bench.mjs         # 6 条护栏，必须 6/6 PASS
+cd ui-copilot && node scripts/guardrails-bench.mjs         # 7 条护栏，必须 7/7 PASS
 cd ui-copilot && node --test test/*.test.mjs               # 1194 条，不能少
 ```
 
