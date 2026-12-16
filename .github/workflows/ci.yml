@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 隐私/密钥检查放最前面：秒级，不干净就别浪费后面两分钟。
+      # 拦的是 *.db / *.sqlite* / novels/ / 司墨/ / .env / 图片 / 密钥 / 私有路径 ...
+      - name: Privacy check (check-public)
+        run: python3 scripts/check-public.py
+
       - uses: pnpm/action-setup@v4
         with:
           version: 11

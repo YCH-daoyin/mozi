@@ -15,3 +15,4 @@
 - [Quickstart：从 clone 到跑起来](quickstart.md)
 - [角色包规范](companion-pack.md)
 - [造一个新角色](make-a-companion.md)
+- [Roadmap](roadmap.md)

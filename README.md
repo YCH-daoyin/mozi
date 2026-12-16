@@ -10,11 +10,11 @@
 - `docs/`：GitHub Pages 站点与文章
   - `docs/index.md`：文章索引
   - `docs/articles/`：文章正文
-  - `docs/assets/`：公开可用图表示意
+  - `docs/quickstart.md` / `docs/companion-pack.md` / `docs/make-a-companion.md`：说明文档
 - `scripts/check-public.py`：发布前隐私与密钥检查
 
 **文档**：`docs/quickstart.md`（从 clone 到跑起来）· `docs/companion-pack.md`（角色包规范）·
-`docs/make-a-companion.md`（造一个新角色）· `CHANGELOG.md`
+`docs/make-a-companion.md`（造一个新角色）· `docs/roadmap.md` · `CONTRIBUTING.md` · `CHANGELOG.md`
 
 ## 文章
 
