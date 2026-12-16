@@ -120,7 +120,7 @@
 
 ### Quickstart §3 在新环境实跑了一遍（并修好了缺的那一步）
 
-- 2006-12-16：空 `HOME=/tmp/qs-fresh/home` + 干净 `git clone`：§1 六个包 build 全过 → §2 1206/1206 →
+- 2026-12-16：空 `HOME=/tmp/qs-fresh/home` + 干净 `git clone`：§1 六个包 build 全过 → §2 1206/1206 →
   按 quickstart 建 profile（`mozi`）→ `pnpm install` → `dsh --profile mozi --no-open --port 3199` 起来。
 - 启动日志五条全在：`[mem-graph] registered` / `[mem-sqlite] registered` / `[mem-neural] registered` /
   `[rbac-guard] active: 75 rule(s)` / `[ui-copilot] active: ...`；`http://127.0.0.1:3199/` → 401（要 token）。
