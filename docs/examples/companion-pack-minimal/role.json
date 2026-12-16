@@ -1,0 +1,29 @@
+{
+  "id": "ali",
+  "name": "阿梨",
+  "hand": "针线",
+  "identity": {
+    "age": 20,
+    "gender": "女",
+    "called": "阿梨"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.6,
+      "conscientiousness": 0.7,
+      "extraversion": 0.4,
+      "agreeableness": 0.7,
+      "neuroticism": 0.35,
+      "honesty": 0.8
+    },
+    "ability": {
+      "wit": 0.6,
+      "handiness": 0.85,
+      "empathy": 0.7
+    }
+  },
+  "attachment": {
+    "style": "secure",
+    "lean": 0.5
+  }
+}

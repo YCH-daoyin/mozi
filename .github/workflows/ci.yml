@@ -58,3 +58,8 @@ jobs:
           (cd mem-provider && pnpm test)
           (cd rbac-guard && pnpm test)
           (cd ui-copilot && node --test test/*.test.mjs)
+
+      # 文章 02 的六条护栏，每条钉到一个可跑的检查上（docs/quickstart.md §6）
+      - name: Guardrails bench
+        run: |
+          cd ui-copilot && node scripts/guardrails-bench.mjs

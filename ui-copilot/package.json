@@ -41,7 +41,8 @@
     "test": "npm run build && node --test test/*.test.mjs",
     "build:client": "node build/client.mjs",
     "verify": "npm run build && node --test test/*.test.mjs",
-    "bench:workshop": "node scripts/workshop-bench.mjs"
+    "bench:workshop": "node scripts/workshop-bench.mjs",
+    "bench:guardrails": "node scripts/guardrails-bench.mjs"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.19.0",

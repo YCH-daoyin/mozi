@@ -28,7 +28,7 @@
 干净克隆后按 `README.md` 的顺序构建（`mem-provider` → `rbac-guard` → `ui-copilot`），然后：
 
 ```
-node --test test/*.test.mjs      # ui-copilot：1193 条，全过
+node --test test/*.test.mjs      # ui-copilot：1194 条，全过
 ```
 
 CI：`.github/workflows/ci.yml`，每次 push / PR 都跑。

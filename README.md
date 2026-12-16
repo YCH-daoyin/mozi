@@ -13,6 +13,9 @@
   - `docs/assets/`：公开可用图表示意
 - `scripts/check-public.py`：发布前隐私与密钥检查
 
+**文档**：`docs/quickstart.md`（从 clone 到跑起来）· `docs/companion-pack.md`（角色包规范）·
+`docs/make-a-companion.md`（造一个新角色）· `CHANGELOG.md`
+
 ## 文章
 
 1. [把超级 Agent 当车间，而不是聊天框](docs/articles/01-super-agent-workshop.md)
@@ -34,7 +37,7 @@ cd rbac-guard && pnpm install && npm run build && cd ..
 
 # 3) ui-copilot 本体
 cd ui-copilot && pnpm install && npm run build
-TZ=Asia/Shanghai node --test test/*.test.mjs      # 1193 条
+TZ=Asia/Shanghai node --test test/*.test.mjs      # 1194 条
 ```
 
 > 跑 ui-copilot 的测试前还要两件事（CI 里已自动做，本地手动）：

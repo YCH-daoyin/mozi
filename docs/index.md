@@ -9,3 +9,9 @@
 3. [长期陪伴型 Agent 缺的不是记忆，是一个不依赖你也在继续的生活](articles/03-companion-agent-pressure-and-continuity.md)
 
 > [全部文章](articles/) · 更多文章整理中。
+
+## 文档
+
+- [Quickstart：从 clone 到跑起来](quickstart.md)
+- [角色包规范](companion-pack.md)
+- [造一个新角色](make-a-companion.md)
