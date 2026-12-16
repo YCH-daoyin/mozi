@@ -909,3 +909,99 @@ export function mentionsIn(text: string, names: readonly string[]): string[] {
   }
   return [...hit].slice(0, 8)
 }
+
+/**
+ * 把图里的四类样态读出来（给 `mem-graph` 的 provider 面用：`snapshot` / `recall`）。
+ *
+ * 对应 `哲学基座.md` §19 的四种样态：原话 / 信念 / 关系 / 见闻。
+ * 连不上（`config()` 为 null）就是四个空数组——**不假装**。
+ */
+export interface GraphSnapshot {
+  readonly utterances: readonly { id: string; agent: string; role: string; text: string; at: number }[]
+  readonly beliefs: readonly { id: string; agent: string; about: string; content: string; confidence: number; at: number; active: boolean }[]
+  readonly worlds: readonly { id: string; agent: string; content: string; kind: string; at: number }[]
+  readonly relations: readonly { agent: string; who: string; from: string; to: string; why: string; at: number }[]
+}
+
+export async function graphSnapshot(): Promise<GraphSnapshot> {
+  const empty: GraphSnapshot = { utterances: [], beliefs: [], worlds: [], relations: [] }
+  const conf = config()
+  if (conf === null) return empty
+  const [utteranceRows, beliefRows, worldRows, relationRows] = await Promise.all([
+    run(
+      `MATCH (a:MozhiAgent {ns:$ns})-[:SAID {ns:$ns}]->(u:MozhiUtterance {ns:$ns})
+       RETURN u.id AS id, a.id AS agent, u.role AS role, u.text AS text, u.at AS at`,
+      { ns: conf.ns },
+    ),
+    run(
+      `MATCH (b:MozhiBelief {ns:$ns})
+       RETURN b.id AS id, b.agent AS agent, coalesce(b.about, '') AS about, b.content AS content,
+              b.confidence AS confidence, b.at AS at, b.active AS active`,
+      { ns: conf.ns },
+    ),
+    run(
+      `MATCH (a:MozhiAgent {ns:$ns})-[:KNOWS {ns:$ns}]->(w:MozhiWorld {ns:$ns})
+       RETURN w.id AS id, a.id AS agent, w.content AS content, w.kind AS kind,
+              coalesce(w.at, w.updatedAt, 0) AS at`,
+      { ns: conf.ns },
+    ),
+    run(
+      `MATCH (a:MozhiAgent {ns:$ns})-[:FELT]->(e:MozhiRelationEvent {ns:$ns})
+       RETURN a.id AS agent, coalesce(e.with, '') AS who, e.from AS from, e.to AS to, e.why AS why, e.at AS at`,
+      { ns: conf.ns },
+    ),
+  ])
+  return {
+    utterances: utteranceRows.map(row => ({
+      id: String(row[0] ?? ''), agent: String(row[1] ?? ''), role: String(row[2] ?? 'user'),
+      text: String(row[3] ?? ''), at: Number(row[4] ?? 0),
+    })),
+    beliefs: beliefRows.map(row => ({
+      id: String(row[0] ?? ''), agent: String(row[1] ?? ''), about: String(row[2] ?? ''),
+      content: String(row[3] ?? ''), confidence: Number(row[4] ?? 0), at: Number(row[5] ?? 0),
+      active: row[6] !== false,
+    })),
+    worlds: worldRows.map(row => ({
+      id: String(row[0] ?? ''), agent: String(row[1] ?? ''), content: String(row[2] ?? ''),
+      kind: String(row[3] ?? ''), at: Number(row[4] ?? 0),
+    })),
+    relations: relationRows.map(row => ({
+      agent: String(row[0] ?? ''), who: String(row[1] ?? ''), from: String(row[2] ?? ''),
+      to: String(row[3] ?? ''), why: String(row[4] ?? ''), at: Number(row[5] ?? 0),
+    })),
+  }
+}
+
+/**
+ * 删一条图里的记忆（provider 的 `remove`）。
+ *
+ * 只有带 `id` 的三种节点删得掉（原话 / 信念 / 见闻）；关系事件在图上没有 id，
+ * 删不了就返回 `false`——不假装删过。
+ */
+export async function removeGraphRecord(id: string): Promise<boolean> {
+  const conf = config()
+  if (conf === null) return false
+  const rows = await run(
+    `MATCH (n {ns:$ns, id:$id})
+     WHERE n:MozhiUtterance OR n:MozhiBelief OR n:MozhiWorld
+     DETACH DELETE n RETURN 1 AS ok`,
+    { ns: conf.ns, id },
+  )
+  return rows.length > 0
+}
+
+/**
+ * 清空这个 ns 下四类样态（provider 的 `forget`）。
+ * @returns 删了多少个节点。
+ */
+export async function forgetGraphAll(): Promise<number> {
+  const conf = config()
+  if (conf === null) return 0
+  const rows = await run(
+    `MATCH (n)
+     WHERE n.ns = $ns AND (n:MozhiUtterance OR n:MozhiBelief OR n:MozhiWorld OR n:MozhiRelationEvent)
+     DETACH DELETE n RETURN count(*) AS n`,
+    { ns: conf.ns },
+  )
+  return Number(rows[0]?.[0] ?? 0)
+}

@@ -1,0 +1,163 @@
+/**
+ * `mem-graph` 的 provider 面：把图里的四类样态接到 `MemoryProvider` 契约上。
+ *
+ * 对应 `哲学基座.md` §19 的四种样态 ——
+ * `utterance` 原话（原貌）· `belief` 信念 · `relation` 关系 · `world` 见闻。
+ * 另外三种（`episode` / `fact` / `preference`）**不是这张图的活**：
+ * 那是 `mem-sqlite` / `mem-neural` 的。`remember` 收到它们就当没看见。
+ *
+ * 一条记录一种样态：原话（`utterance`）不加工，加工过的话是 `belief` / `episode`。
+ *
+ * @module @mozhi/mem-graph/provider
+ */
+import { DEFAULT_HALF_LIFE_DAYS, rankByPolicy } from '@mozhi/mem-provider'
+import type { MemoryKind, MemoryProvider, MemoryRecord, RecallHit, RecallQuery } from '@mozhi/mem-provider'
+import {
+  forgetGraphAll,
+  graphSnapshot,
+  noteBelief,
+  noteRelationEvent,
+  noteUtterance,
+  noteWorld,
+  removeGraphRecord,
+} from './graph.js'
+import type { GraphSnapshot } from './graph.js'
+
+/** 这张图管得着的四种样态。 */
+export const GRAPH_KINDS: readonly MemoryKind[] = ['utterance', 'belief', 'relation', 'world']
+
+/** 图上没有租户/用户两维（`ns` 就是隔离），统一给一个中性值。 */
+const NEUTRAL_TENANT = 'default'
+const NEUTRAL_USER = 'default'
+
+/** provider 内部排序用的默认策略（七种半衰期取契约里的那一份）。 */
+const DEFAULT_POLICY = {
+  halfLifeDays: DEFAULT_HALF_LIFE_DAYS,
+  gate: 0.55,
+  importanceBoost: 0.5,
+} as const
+
+const worldKindOf = (raw: string | undefined): 'can_do' | 'has' | 'is_a' | 'rule' | 'saw' =>
+  raw === 'can_do' || raw === 'has' || raw === 'is_a' || raw === 'rule' || raw === 'saw' ? raw : 'saw'
+
+/** 把图上读出来的四类样态翻成 `MemoryRecord`（一条一个样态）。 */
+export function recordsOf(snap: GraphSnapshot): MemoryRecord[] {
+  const out: MemoryRecord[] = []
+  for (const row of snap.utterances) {
+    out.push({
+      id: row.id, tenantId: NEUTRAL_TENANT, userHandle: NEUTRAL_USER, entityId: row.agent,
+      kind: 'utterance', text: row.text, at: row.at, importance: 0.5,
+      speaker: row.role === 'assistant' ? 'assistant' : 'user',
+    })
+  }
+  for (const row of snap.beliefs) {
+    out.push({
+      id: row.id, tenantId: NEUTRAL_TENANT, userHandle: NEUTRAL_USER, entityId: row.agent,
+      kind: 'belief', text: row.content, at: row.at, importance: 0.5,
+      about: row.about, confidence: row.confidence,
+      ...(row.active ? {} : { meta: { superseded: 'true' } }),
+    })
+  }
+  for (const row of snap.worlds) {
+    out.push({
+      id: row.id, tenantId: NEUTRAL_TENANT, userHandle: NEUTRAL_USER, entityId: row.agent,
+      kind: 'world', text: row.content, at: row.at, importance: 0.5,
+      meta: { worldKind: row.kind },
+    })
+  }
+  for (const row of snap.relations) {
+    out.push({
+      id: `${row.agent}:relation:${row.who}:${row.at}`,
+      tenantId: NEUTRAL_TENANT, userHandle: NEUTRAL_USER, entityId: row.agent,
+      kind: 'relation', text: `${row.from} → ${row.to}：${row.why}`, at: row.at, importance: 0.5,
+      about: row.who,
+      meta: { from: row.from, to: row.to, why: row.why },
+    })
+  }
+  return out
+}
+
+/**
+ * 建 `mem-graph` 的 provider。
+ *
+ * 写：按 `kind` 分发到图上那四个写入口（`noteUtterance` / `noteBelief` /
+ * `noteRelationEvent` / `noteWorld`）；读：`graphSnapshot()` → `rankByPolicy()`。
+ */
+export function createGraphProvider(): MemoryProvider {
+  const readAll = async (): Promise<MemoryRecord[]> => recordsOf(await graphSnapshot())
+
+  return {
+    manifest: {
+      name: 'mem-graph',
+      version: '0.1.0',
+      capabilities: { associative: true, graph: true, vector: true, durable: true },
+    },
+
+    async remember(record: MemoryRecord): Promise<void> {
+      switch (record.kind) {
+        case 'utterance':
+          await noteUtterance(
+            record.entityId,
+            record.speaker === 'assistant' ? 'assistant' : 'user',
+            record.text,
+            record.at,
+          )
+          return
+        case 'belief':
+          await noteBelief(record.entityId, record.about ?? '', record.text, record.confidence ?? 0.7, record.at)
+          return
+        case 'world':
+          await noteWorld(record.entityId, record.text, worldKindOf(record.meta?.['worldKind']), record.at)
+          return
+        case 'relation':
+          await noteRelationEvent(
+            record.entityId,
+            record.about ?? '',
+            record.meta?.['from'] ?? 'unknown',
+            record.meta?.['to'] ?? 'unknown',
+            record.meta?.['why'] ?? record.text,
+            record.at,
+          )
+          return
+        default:
+          /** episode / fact / preference：不是这张图的活。 */
+          return
+      }
+    },
+
+    async recall(query: RecallQuery): Promise<RecallHit[]> {
+      const kinds = query.kinds ?? GRAPH_KINDS
+      const rows = (await readAll()).filter(record => record.entityId === query.entityId && kinds.includes(record.kind))
+      return rankByPolicy(rows, {
+        text: query.text,
+        now: query.now,
+        policy: DEFAULT_POLICY,
+        limit: (query.limit ?? 5) * 3,
+        kinds,
+      })
+    },
+
+    async decay(): Promise<{ readonly pruned: number }> {
+      return { pruned: 0 }
+    },
+
+    async remove(id: string, scope: { readonly tenantId: string; readonly userHandle: string }): Promise<boolean> {
+      /** 图上没有租户/用户两维；不在这两维上假装能鉴权（只认中性值）。 */
+      if (scope.tenantId !== NEUTRAL_TENANT || scope.userHandle !== NEUTRAL_USER) return false
+      return removeGraphRecord(id)
+    },
+
+    async forget(tenantId: string, userHandle: string): Promise<number> {
+      if (tenantId !== NEUTRAL_TENANT || userHandle !== NEUTRAL_USER) return 0
+      return forgetGraphAll()
+    },
+
+    async stats(): Promise<{ readonly records: number }> {
+      return { records: (await readAll()).length }
+    },
+
+    async snapshot(): Promise<readonly MemoryRecord[]> {
+      return readAll()
+    },
+  }
+}

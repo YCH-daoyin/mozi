@@ -19,6 +19,18 @@
   `neo4j.env` / `pg.env` / `/db/neo4j/tx/commit` 的命中行数不得超过基线 **13**（现状就是那 13 行直连，含注释）。
   多长一条就 FAIL；R2 把连接收回 provider 之后应降到 0，再把基线改为 0。
 
+### R2 第三步：`mem-graph` 成了真正的 provider（`@mozhi/mem-graph/provider` + `/plugin`）
+
+- `createGraphProvider()`：`manifest.name = 'mem-graph'`；`remember(record)` 按 `kind` 分发 ——
+  `utterance` → `noteUtterance`（原话不加工）· `belief` → `noteBelief`（带 about/confidence）·
+  `relation` → `noteRelationEvent` · `world` → `noteWorld`；`episode/fact/preference` 不归它管（no-op）。
+- `recall(query)`：`graphSnapshot()` → `MemoryRecord[]`（四样态，各一条一个 kind）→ `rankByPolicy`。
+- `snapshot / stats / remove / forget / decay` 齐全（无连接时老实返回空，不假装）。
+- `@mozhi/mem-graph/plugin`：`name = 'mem-graph'`、`inject: ['memoryProviders']`、`apply(ctx, config)`
+  调 `configureGraphStores(config)` 并 `ctx.memoryProviders.register(provider)`。
+- `mem-provider` 导出 `DEFAULT_HALF_LIFE_DAYS`（七种样态的默认半衰期，一份，不再各家抄）。
+- 测试：`mem-graph` 4 → 8 条（manifest、四样态映射、无配置时为空、七种 kind 的 remember 不抛）。
+
 ### R2 第二步：连接层搬进 `@mozhi/mem-graph`（新增第四个包）
 
 - `ui-copilot/src/companion-graph.ts` 与 `ui-copilot/src/writing-store.ts` 的**实现**（Neo4j / Chroma /

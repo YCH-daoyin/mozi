@@ -101,7 +101,7 @@
         {
           "type": "test-count",
           "pkg": "mem-graph",
-          "min": 4
+          "min": 8
         }
       ]
     },

@@ -46,6 +46,22 @@ export const MEMORY_KINDS = /** @type {const} */ ([
 ])
 export type MemoryKind = (typeof MEMORY_KINDS)[number]
 
+/**
+ * 七种样态的**默认半衰期**（天）——`哲学基座.md` §19.3 的那张表。
+ *
+ * 放在契约里而不是各家自己抄一份：provider 实现与消费方要按同一组数算新鲜度，
+ * 两套数就是"同一条记忆两个年龄"。数值是起点，不是真理，部署可覆盖。
+ */
+export const DEFAULT_HALF_LIFE_DAYS: Readonly<Record<MemoryKind, number>> = {
+  utterance: 3650,
+  episode: 7,
+  fact: 365,
+  preference: 90,
+  belief: 180,
+  relation: 365,
+  world: 730,
+}
+
 /** One memory, as stored. Text only: a provider must not be handed payloads. */
 export interface MemoryRecord {
   /** Unique within the provider. */
