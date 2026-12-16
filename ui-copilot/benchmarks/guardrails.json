@@ -18,7 +18,12 @@
     "mem-provider",
     "mem-graph",
     "mem-sqlite",
-    "mem-neural"
+    "mem-neural",
+    "mem-chroma",
+    "mem-neo4j",
+    "mem-postgres",
+    "mem-embed-ollama",
+    "mem-core"
   ],
   "guardrails": [
     {
@@ -113,6 +118,31 @@
         {
           "type": "test-count",
           "pkg": "mem-neural",
+          "min": 22
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-chroma",
+          "min": 1
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-neo4j",
+          "min": 1
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-postgres",
+          "min": 1
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-embed-ollama",
+          "min": 1
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-core",
           "min": 22
         }
       ]

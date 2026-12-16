@@ -6,6 +6,20 @@
 
 ## Unreleased
 
+### issue #2：公开 5 个企业档适配器（仓库六个包 → 十一个包）
+
+- 新公开：`mem-chroma`（`VectorIndex`）· `mem-neo4j`（`GraphIndex`）· `mem-postgres`（`MemoryProvider`，PG 记录层）·
+  `mem-embed-ollama`（`Embedder`，bge-m3）· `mem-core`（记忆核：node:sqlite + bigram 全文 + 关系边 + 工作记忆）。
+  都只依赖 `@mozhi/mem-provider`（`mem-postgres` 另加 `pg`）；各自的测试跑同一份端口契约测试（`mem-provider/test/index-contract.mjs` / `contract-suite.mjs`）。
+- 测试（本地）：`mem-core` 22 · `mem-chroma` 1 · `mem-neo4j` 1 · `mem-postgres` 1 · `mem-embed-ollama` 4（本机 Ollama 可达）；
+  没服务时这四家各 1 条「服务不可达，跳过契约测试（不是通过）」。CI 里就是这四条 + core 22。
+- CI：五个包的 build（mem-provider 之后）+ test 步骤；guardrails `packages` 加五包、G3 基线 1/1/1/1/22。
+- 修 `mem-postgres` 测试：`provenanceContract` 原来在 `if (reachable)` 外面 —— PG 不可达时会 4 条 ECONNREFUSED（不是跳过）；
+  现在只在可达时注册。
+- 测试的 import 改成相对路径（`../../mem-provider/test/...`、`../../mem-chroma/lib/...`）：
+  公开仓库里 `file:` 依赖按 `files` 只拷 `lib/`，`node_modules/.../test/` 不存在（跟 mem-sqlite / mem-neural 一致）。
+- README / quickstart 改「十一个包」并补五包的构建与测试说明。
+
 ### issue #1（前半）：写路径走契约动词 `remember`
 
 - `ui-copilot/src/companion-graph.ts`：`noteUtterance` / `noteBelief` / `noteWorld` / `noteRelationEvent` 四个写入口改成

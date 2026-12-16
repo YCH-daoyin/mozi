@@ -1,0 +1,27 @@
+{
+  "name": "@mozhi/mem-neo4j",
+  "version": "0.1.0",
+  "description": "关系索引的企业档适配器：Neo4j（HTTP 事务端点，Cypher）。与本地实现跑同一份端口契约测试。",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@mozhi/mem-provider": "file:../mem-provider"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^6.0.3"
+  }
+}

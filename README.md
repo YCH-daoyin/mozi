@@ -7,7 +7,7 @@
 ## 目录
 
 - `ui-copilot/`：墨子插件源码与测试（脱敏版）
-- `mem-provider/`：记忆 provider 契约（七种样态）· `mem-sqlite/` + `mem-neural/`：两个 MemoryProvider 实现 · `mem-graph/`：图记忆 / 写作通道的存储层 · `rbac-guard/`：RBAC 护栏
+- `mem-provider/`：记忆 provider 契约（七种样态）· `mem-sqlite/` + `mem-neural/` + `mem-postgres/`：MemoryProvider 实现 · `mem-graph/`：图记忆 / 写作通道的存储层 · `mem-chroma/`（向量索引）+ `mem-neo4j/`（关系索引）+ `mem-embed-ollama/`（向量化）+ `mem-core/`：企业档适配器与记忆核 · `rbac-guard/`：RBAC 护栏
 - `docs/`：GitHub Pages 站点与文章
   - `docs/index.md`：文章索引
   - `docs/articles/`：文章正文
@@ -27,7 +27,7 @@
 
 插件面向 DeepSeek Harness 使用。需要 Node.js、pnpm 和 DSH 宿主环境；在 `ui-copilot/` 下安装依赖并构建：
 
-仓库里有六个包，**按顺序**装/构（`ui-copilot` 的源码与测试引用另外几个的编译产物）：
+仓库里有十一个包，**按顺序**装/构（`ui-copilot` 的源码与测试引用另外几个的编译产物）：
 
 ```sh
 # 1) 记忆 provider —— ui-copilot 以 file:../mem-provider 依赖它
@@ -36,6 +36,13 @@ cd mem-provider && pnpm install && npm run build && cd ..
 # 2) 两个 MemoryProvider 实现：轻档（精确记录）与重档（GRU 联想）
 cd mem-sqlite && pnpm install && npm run build && cd ..
 cd mem-neural && pnpm install && npm run build && cd ..
+
+# 2b) 企业档适配器（各自对应一个外部服务）
+cd mem-chroma && pnpm install && npm run build && cd ..
+cd mem-neo4j && pnpm install && npm run build && cd ..
+cd mem-postgres && pnpm install && npm run build && cd ..
+cd mem-embed-ollama && pnpm install && npm run build && cd ..
+cd mem-core && pnpm install && npm run build && cd ..
 
 # 3) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
 cd rbac-guard && pnpm install && npm run build && cd ..

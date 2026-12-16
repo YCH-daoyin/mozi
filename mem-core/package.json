@@ -1,0 +1,31 @@
+{
+  "name": "@mozhi/mem-core",
+  "version": "0.1.0",
+  "description": "记忆核心：SQLite 承载事实库 + 全文索引 + 关系边 + 工作记忆，按 实体×租户×用户 隔离。",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/*.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@mozhi/mem-provider": "file:../mem-provider"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^6.0.3"
+  },
+  "license": "MIT"
+}

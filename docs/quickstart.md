@@ -1,14 +1,14 @@
 # Quickstart —— 从 clone 到跑起来
 
-这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好六个包 → 跑过 1208 条测试 → 知道东西该放到哪。
+这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好十一个包 → 跑过 1208 条测试 → 知道东西该放到哪。
 
 > 环境：Node.js **22**、pnpm **11**、Linux/macOS（Windows 未验证）。
 
 ---
 
-## 1. 克隆 + 按顺序构建六个包
+## 1. 克隆 + 按顺序构建十一个包
 
-仓库里六个包**有依赖顺序**，跳着来会报「找不到模块」：
+仓库里十一个包**有依赖顺序**，跳着来会报「找不到模块」：
 
 ```sh
 git clone <仓库地址>
@@ -20,6 +20,13 @@ cd mem-provider && pnpm install --frozen-lockfile && pnpm run build && cd ..
 # 2) 两个 MemoryProvider 实现：轻档（精确记录）与重档（GRU 联想）
 cd mem-sqlite && pnpm install --frozen-lockfile && pnpm run build && cd ..
 cd mem-neural && pnpm install --frozen-lockfile && pnpm run build && cd ..
+
+# 2b) 企业档适配器（各自对应一个外部服务；没有服务也能构建，测试会写"跳过"）
+cd mem-chroma && pnpm install --frozen-lockfile && pnpm run build && cd ..
+cd mem-neo4j && pnpm install --frozen-lockfile && pnpm run build && cd ..
+cd mem-postgres && pnpm install --frozen-lockfile && pnpm run build && cd ..
+cd mem-embed-ollama && pnpm install --frozen-lockfile && pnpm run build && cd ..
+cd mem-core && pnpm install --frozen-lockfile && pnpm run build && cd ..
 
 # 3) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
 cd rbac-guard && pnpm install --frozen-lockfile && pnpm run build && cd ..
@@ -38,6 +45,9 @@ cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 | `@mozhi/mem-provider` | `ui-copilot` 的 `dependencies`（`file:../mem-provider`） | 源码 `src/index.ts` import 它 |
 | `@mozhi/mem-sqlite` | 挂进 profile 的 `plugin`（`@mozhi/mem-sqlite/plugin`） | 轻档 MemoryProvider（`remember` / `recall` / `decay` / 溯源） |
 | `@mozhi/mem-neural` | 挂进 profile 的 `plugin`（`@mozhi/mem-neural/plugin`） | 重档 MemoryProvider（GRU 联想、衰减滑杆） |
+| `@mozhi/mem-chroma` / `mem-neo4j` / `mem-postgres` | 企业档端口适配器（`VectorIndex` / `GraphIndex` / `MemoryProvider`） | 跑同一份端口契约测试（`mem-provider/test/index-contract.mjs`）；服务不达时测试写"跳过" |
+| `@mozhi/mem-core` | 记忆核（sqlite + bigram 全文 + 关系边 + 工作记忆）· 也带上 `mem-chroma` / `mem-embed-ollama` 的可选接入 |
+| `@mozhi/mem-embed-ollama` | `Embedder` 端口（bge-m3，Ollama） |
 | `@mozhi/mem-graph` | `ui-copilot` 的 `dependencies`（`file:../mem-graph`） | `src/companion-graph.ts` / `src/writing-store.ts` 是它的门面（`export * from '@mozhi/mem-graph'`） |
 | `@mozi/dsh-rbac-guard` | `ui-copilot/test/apply-route.test.mjs`、`plan.test.mjs` | 测试直接 `import ../../rbac-guard/lib/rules.js` |
 
@@ -68,14 +78,19 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 # fail 0
 ```
 
-另外五个包：
+另外十个包：
 
 ```sh
-cd ../rbac-guard && node --test test/*.test.mjs     # 110
-cd ../mem-provider && node --test test/*.test.mjs   # 12
-cd ../mem-sqlite && node --test test/*.test.mjs     # 24
-cd ../mem-neural && node --test test/*.test.mjs     # 22
-cd ../mem-graph && node --test test/*.test.mjs      # 13
+cd ../rbac-guard && node --test test/*.test.mjs         # 110
+cd ../mem-provider && node --test test/*.test.mjs       # 12
+cd ../mem-sqlite && node --test test/*.test.mjs         # 24
+cd ../mem-neural && node --test test/*.test.mjs         # 22
+cd ../mem-graph && node --test test/*.test.mjs          # 13
+cd ../mem-core && node --test test/*.test.mjs           # 22
+cd ../mem-chroma && node --test test/*.test.mjs         # 1（Chroma 不达 → 跳过那条）
+cd ../mem-neo4j && node --test test/*.test.mjs          # 1（Neo4j 不达 → 跳过那条）
+cd ../mem-postgres && node --test test/*.test.mjs       # 1（PG 不达 → 跳过那条）
+cd ../mem-embed-ollama && node --test test/*.test.mjs   # 1（Ollama 不达 → 跳过那条）
 ```
 
 ---

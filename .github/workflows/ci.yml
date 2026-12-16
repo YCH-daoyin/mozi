@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
 
-      # 六个包必须按顺序构建：ui-copilot 的源码 file: 依赖 mem-provider，
+      # 十一个包必须按顺序构建：ui-copilot 的源码 file: 依赖 mem-provider，
       # 它的测试直接 import rbac-guard/lib/rules.js。顺序错了就是“找不到模块”。
       - name: Build mem-provider
         working-directory: mem-provider
@@ -37,6 +37,36 @@ jobs:
 
       - name: Build rbac-guard
         working-directory: rbac-guard
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build mem-chroma
+        working-directory: mem-chroma
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build mem-neo4j
+        working-directory: mem-neo4j
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build mem-postgres
+        working-directory: mem-postgres
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build mem-embed-ollama
+        working-directory: mem-embed-ollama
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Build mem-core
+        working-directory: mem-core
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
@@ -81,6 +111,11 @@ jobs:
           (cd mem-provider && pnpm test)
           (cd mem-sqlite && node --test test/*.test.mjs)
           (cd mem-neural && node --test test/*.test.mjs)
+          (cd mem-chroma && node --test test/*.test.mjs)
+          (cd mem-neo4j && node --test test/*.test.mjs)
+          (cd mem-postgres && node --test test/*.test.mjs)
+          (cd mem-embed-ollama && node --test test/*.test.mjs)
+          (cd mem-core && node --test test/*.test.mjs)
           (cd rbac-guard && pnpm test)
           (cd mem-graph && node --test test/*.test.mjs)
           (cd ui-copilot && node --test test/*.test.mjs)

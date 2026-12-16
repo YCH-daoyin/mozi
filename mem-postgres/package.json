@@ -1,0 +1,27 @@
+{
+  "name": "@mozhi/mem-postgres",
+  "version": "0.1.0",
+  "description": "记录层企业档：PostgreSQL（pg_trgm 中文子串索引）。与本地实现跑同一份契约测试。",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "@types/node": "^22.20.5",
+    "typescript": "^6.0.3"
+  }
+}
