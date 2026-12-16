@@ -1,5 +1,5 @@
 /**
- * **上下文的全集：78 个候选段，各自落在哪一格、怎么加载。**
+ * **上下文的全集：79 个候选段，各自落在哪一格、怎么加载。**
  *
  * 2026-12-13。老板两次判词逼出来的：
  *
@@ -16,6 +16,13 @@
  *
  * 这张表是"不遗漏"的地基（基座 §16.5）：
  * **没进提示词的段，必须在这张表里查得到、并且说得出"这轮为什么不亮"。**
+ *
+ * ## 表外的一块（§45 红队定，2026-12-16 20:4x）
+ *
+ * `past.persona.template` **不补进这张表**：它不是段，是 `past.persona` 的**文案模板**——
+ * `companion-persona.ts` 直接 `blockOf('past.persona.template')` 拿它、把 `{name}` 填进去，
+ * 拼完就是 `past.persona` 那一段（私聊有、屋里没有）。给它单开一行会让切脉报「这行没亮」的假缺。
+ * 它永远按全文读（不传 facts）；它算 `past.persona` 的来路，记在 `past.persona` 的 `today` 里。
  *
  * @module ui-copilot/context-map
  */
@@ -112,14 +119,15 @@ export const CONTEXT_PARTS: readonly PartSpec[] = [
   { id: 'now.worldEvents', name: '世上正发生什么', slot: 'now', load: 'onDemand', today: '有事件才给', signed: true },
 
   // ── 曾在：她已经是的人 ──
-  { id: 'past.persona', name: '出厂人设 + 她自己长出来的那几条', slot: 'past', load: 'always', today: '每轮都给（pack 或 experts.json）' },
+  { id: 'past.persona', name: '出厂人设 + 她自己长出来的那几条', slot: 'past', load: 'always', today: '每轮都给（pack 或 experts.json）；私聊的文案模板来自表外块 past.persona.template（companion-persona 按 id 取，算这段的来路）' },
   { id: 'past.creed.base', name: '三观·从小传里认出来的底色（世界/什么更要紧/人该怎么活）', slot: 'past', load: 'always', today: 'creed.json from=backstory，空则一字不给', signed: true },
   { id: 'past.creed.lived', name: '三观·日子磨出来的增量（后来慢慢改了的）', slot: 'past', load: 'always', today: 'creed.json from=lived，空则一字不给', signed: true },
   { id: 'past.delivery', name: '她怎么说话（口癖 / 语气）', slot: 'past', load: 'always', today: '每轮都给', signed: true },
   { id: 'past.traits', name: '性情（只给她能察觉的那点）', slot: 'past', load: 'always', today: '每轮都给三句自我察觉' },
-  { id: 'past.knowsRule', name: '"我知道"这件事的边界', slot: 'past', load: 'always', today: '每轮都给（防编书）', signed: true },
-  { id: 'past.rulesImage', name: '发图写法（平台说明）', slot: 'past', load: 'always', today: '每轮都给', signed: true },
-  { id: 'past.humanness', name: '说话的样子（平台：怎么像人）', slot: 'past', load: 'always', today: '每轮都给', signed: true },
+  { id: 'past.knowsRule', name: '"我知道"这件事的边界', slot: 'past', load: 'always', today: '每轮都给全文（红线，不按需）', signed: true },
+  { id: 'past.rulesImage', name: '发图写法（平台说明）', slot: 'past', load: 'onDemand', today: '这一轮提到图（when=image）才给全文；否则空串、只留摘要（past.blocksIndex 常驻），missing 里可查（§45 试点）', signed: true },
+  { id: 'past.humanness', name: '说话的样子（平台：怎么像人）', slot: 'past', load: 'onDemand', today: '要她写回话（heard 非空，或 mode=solo 主动在跟人说话）才给全文（when=reply）；否则空串、只留摘要，missing 里可查（§45 试点）', signed: true },
+  { id: 'past.blocksIndex', name: '写法提要（context-blocks 每块一行 summary）', slot: 'past', load: 'always', today: '有摘要就给（v1 旧文件没有摘要则空，不占位）', signed: true },
   { id: 'past.memory', name: '记忆检索那一包', slot: 'past', load: 'onDemand', today: '元 LLM 判要翻才翻；查空但有货时给"翻过没翻着"', signed: true },
   { id: 'past.journal', name: '她自己的日记', slot: 'past', load: 'onDemand', today: '有日记就给（2026-12-13 起只给开头 120 字 × 2 天）', signed: true },
   { id: 'past.patterns', name: '她自己看出的规律（一到某场面就这样）', slot: 'past', load: 'onDemand', today: '有反思就给全部（实测 895 字）' },

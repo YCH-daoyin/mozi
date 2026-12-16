@@ -6,6 +6,16 @@
 
 ## Unreleased
 
+### 提示词 §45 世界规则按需加载（试点两块；鲁班做，红队复核，2026-12-16）
+
+- **`context-blocks.json` 兼容 v2**：`{ id, summary, text, when }`；旧字符串当 `always`；summary 压一行、≤40 字；id 对不上不收（`context-blocks.id-mismatch`）；缺块照旧喊（`context-blocks.absent`）。
+- **`context-blocks.ts`**：`whenHit` 纯函数（`reply` / `image`，认不出的 kind 当 `always`）；`blockOf(id, facts?)`——不传 facts = 永远全文（红线用）；`blockIndexText()` 出常驻的一行提要。
+- **试点两块**（常驻摘要 + 按需全文）：`past.humanness` `when=reply`（`heard` 非空，或 `mode=solo` 主动在跟人说话）；`past.rulesImage` `when=image`（提到图才亮）。红线 `past.knowsRule` 永远全文（§45.4）。
+- **新段 `past.blocksIndex`**（context-blocks 每块 summary 一行，代码里不写她的话）；`SELF_PARTS` 60→61、`CONTEXT_PARTS` 78→79；`past.humanness` / `past.rulesImage` 的 `load` 改 `onDemand`；`past.persona.template` 不补表（算 `past.persona` 的模板，记在它的 `today` 里）。
+- **屋里那条路的切脉**补 `context.seen` / `context.total` / `context.missing.signed` / `context.missing.unsigned`（复用 `missingOf`，只加不删）。
+- 测试：`companion-prompt.test.mjs` 新增 7 道（whenHit 纯函数 / v2 解析 / 不触发不出现 + missingOf / 触发出现 / 红线常驻 / 主动也算说话 / 缺块照旧喊）；ui-copilot 1242 → **1249**；README/quickstart/G3 基线同步。
+- **线上 json 还没迁**：`~/.dsh/ui-copilot/world/context-blocks.json` 要按 v2 贴两块后 chars 才降（不迁则全是 v1 always，行为不变）。
+
 ### 提示词进化 P4 / P5（鲁班做，2026-12-16，按哲学基座 §20 / design §44）
 
 - **P4 账 → 反思**：`companion-debt.ts` 加 `debtMaterial`（与 `debtPrompt` 同一套说法：只取她自己的账、owner 写作「他」、没欠账空串不占位）；

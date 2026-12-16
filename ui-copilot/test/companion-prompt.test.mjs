@@ -5,11 +5,15 @@
  * （没有优先级依据、预算屋里撞不到、结果不带 source），测试也随它去。
  */
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import test from 'node:test'
+import { promisify } from 'node:util'
+
+const execFileAsync = promisify(execFile)
 
 import { debtMaterial, openDebt, settleDebt, writeDebts } from '../lib/companion-debt.js'
 import { buildSelf, loadSelfData } from '../lib/companion-self.js'
@@ -397,3 +401,130 @@ test('社会考卷 9 · 账进反思素材（P4）：她自己去写，平台不
   const source = await readFile(join(EXAM_ROOT, 'src', 'index.ts'), 'utf8')
   assert.match(source, /debtMaterial\(debtRows, entityId, now\)/, 'reflectNow 里要真的调 debtMaterial')
 })
+
+/* ------------------------------------------------------------------ *
+ * §45 世界规则按需加载（试点：past.humanness / past.rulesImage）
+ * ------------------------------------------------------------------ */
+
+test('§45 whenHit：reply / image 是纯函数；说不清的 kind 留 always', async () => {
+  const { whenHit } = await import('../lib/context-blocks.js')
+  assert.equal(whenHit('always', { heard: '' }), true)
+  assert.equal(whenHit({ kind: 'reply' }, { heard: '' }), false)
+  assert.equal(whenHit({ kind: 'reply' }, { heard: '在吗' }), true)
+  assert.equal(whenHit({ kind: 'image' }, { heard: '今天吃什么' }), false)
+  assert.equal(whenHit({ kind: 'image' }, { heard: '你看这张图' }), true)
+  assert.equal(whenHit({ kind: 'image' }, { heard: '拍张照片给我' }), true)
+  assert.equal(whenHit({ kind: '未知kind' }, { heard: '' }), true, '拿不准的块留在 always')
+})
+
+test('§45 v2 解析：旧字符串当 always；summary 一行 ≤40；id 对不上不收', async () => {
+  const { parseBlocks, SUMMARY_MAX } = await import('../lib/context-blocks.js')
+  assert.equal(SUMMARY_MAX, 40)
+  const legacy = parseBlocks({ 'now.world': '旧文本' })['now.world']
+  assert.equal(legacy.when, 'always')
+  assert.equal(legacy.summary, '')
+  assert.equal(legacy.text, '旧文本')
+  const v2 = parseBlocks({
+    'past.humanness': { id: 'past.humanness', summary: ' 说话\n的样子 ', text: '全文', when: { kind: 'reply' } },
+    'past.rulesImage': { id: 'past.rulesImage', summary: '长'.repeat(60), text: '全文', when: { kind: 'image' } },
+    'past.knowsRule': { id: '别的id', summary: 'x', text: '红线', when: 'always' },
+  })
+  assert.equal(v2['past.humanness'].summary, '说话 的样子', 'summary 压成一行')
+  assert.deepEqual(v2['past.humanness'].when, { kind: 'reply' })
+  assert.equal(v2['past.rulesImage'].summary.length, SUMMARY_MAX, '超长截到 40')
+  assert.equal(v2['past.knowsRule'], undefined, 'id 对不上不许悄悄收')
+})
+
+const CONTEXT_BLOCKS_V2 = {
+  'now.world': '世界地基全文',
+  'past.knowsRule': { id: 'past.knowsRule', summary: '我知道的边界', text: '红线全文：不许编书', when: { kind: 'image' } },
+  'past.humanness': { id: 'past.humanness', summary: '说话的样子（一行提要）', text: 'HUMANNESS_FULL', when: { kind: 'reply' } },
+  'past.rulesImage': { id: 'past.rulesImage', summary: '发图写法（一行提要）', text: 'RULES_IMAGE_FULL', when: { kind: 'image' } },
+}
+
+/** 用一份临时的 v2 context-blocks 起一个子进程跑 buildSelf（模块在导入时读 HOME）。 */
+const buildPromptWithBlocks = async (blocks, heard, mode = 'room') => {
+  const home = await mkdtemp(join(tmpdir(), 'ctx-blocks-home-'))
+  const dataRoot = await mkdtemp(join(tmpdir(), 'ctx-blocks-data-'))
+  try {
+    const worldDir = join(home, '.dsh', 'ui-copilot', 'world')
+    await mkdir(worldDir, { recursive: true })
+    await writeFile(join(worldDir, 'context-blocks.json'), JSON.stringify(blocks), 'utf8')
+    const libUrl = pathToFileURL(join(EXAM_ROOT, 'lib', 'companion-self.js')).href
+    const script = [
+      `const { buildSelf, loadSelfData } = await import(${JSON.stringify(libUrl)})`,
+      'const now = 1797400000000',
+      `const data = await loadSelfData(${JSON.stringify(dataRoot)}, '李师师', now)`,
+      `const parts = buildSelf({ name: '李师师', now, mode: ${JSON.stringify(mode)}, place: { id: 'home-lishishi', name: '自己的屋' }, present: [], heard: ${JSON.stringify(heard)}, coordText: '', officerBlock: '', nowBlock: '', atHome: true }, data)`,
+      "console.log('RESULT ' + JSON.stringify(parts.map(row => ({ id: row.id, text: row.text }))))",
+    ].join('\n')
+    const { stdout } = await execFileAsync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: EXAM_ROOT,
+      env: { ...process.env, HOME: home },
+    })
+    const line = stdout.split('\n').find(row => row.startsWith('RESULT '))
+    assert.ok(line !== undefined, `child 没吐出结果：${stdout.slice(0, 200)}`)
+    return JSON.parse(line.slice('RESULT '.length))
+  } finally {
+    await rm(home, { recursive: true, force: true })
+    await rm(dataRoot, { recursive: true, force: true })
+  }
+}
+
+test('§45 考卷 1 · 不触发不出现：没话头时 humanness / rulesImage 不在，只留提要；missingOf 查得到', async () => {
+  const parts = await buildPromptWithBlocks(CONTEXT_BLOCKS_V2, '')
+  const ids = parts.map(row => row.id)
+  assert.equal(ids.includes('past.humanness'), false, 'heard 空：说话的样子不该给全文')
+  assert.equal(ids.includes('past.rulesImage'), false, '没提图：发图写法不该给全文')
+  const index = parts.find(row => row.id === 'past.blocksIndex')
+  assert.ok(index !== undefined, '常驻的写法提要在')
+  assert.match(index.text, /说话的样子/)
+  assert.match(index.text, /发图写法/)
+  const rule = parts.find(row => row.id === 'past.knowsRule')
+  assert.ok(rule !== undefined, '红线必须常驻')
+  assert.equal(rule.text, '红线全文：不许编书')
+  const { missingOf } = await import('../lib/context-map.js')
+  const missing = missingOf(ids).map(row => row.id)
+  assert.ok(missing.includes('past.humanness'), '没亮的块在 missingOf 里查得到')
+  assert.ok(missing.includes('past.rulesImage'), '没亮的块在 missingOf 里查得到')
+  assert.equal(missing.includes('past.knowsRule'), false, '红线不该被报缺')
+})
+
+test('§45 考卷 2 · 触发出现：提到图 → rulesImage 全文；要她回话 → humanness 全文', async () => {
+  const parts = await buildPromptWithBlocks(CONTEXT_BLOCKS_V2, '你看这张图')
+  assert.equal(parts.find(row => row.id === 'past.humanness')?.text, 'HUMANNESS_FULL')
+  assert.equal(parts.find(row => row.id === 'past.rulesImage')?.text, 'RULES_IMAGE_FULL')
+  assert.equal(parts.find(row => row.id === 'past.knowsRule')?.text, '红线全文：不许编书')
+  const quiet = await buildPromptWithBlocks(CONTEXT_BLOCKS_V2, '你在吗')
+  assert.equal(quiet.find(row => row.id === 'past.humanness')?.text, 'HUMANNESS_FULL', '有 heard 就是回话')
+  assert.equal(quiet.find(row => row.id === 'past.rulesImage'), undefined, '没提图就不给发图写法')
+})
+
+test('§45 考卷 3 · 红线永远常驻：数据把它写成 when=image，没提图也照样给全文', async () => {
+  const parts = await buildPromptWithBlocks(CONTEXT_BLOCKS_V2, '')
+  assert.equal(parts.find(row => row.id === 'past.knowsRule')?.text, '红线全文：不许编书')
+})
+
+test('§45 考卷 4 · 主动那条路也算说话：mode=solo、heard 空，humanness 照样给（红队补）', async () => {
+  const solo = await buildPromptWithBlocks(CONTEXT_BLOCKS_V2, '', 'solo')
+  assert.equal(solo.find(row => row.id === 'past.humanness')?.text, 'HUMANNESS_FULL', '主动写信也是在人说话')
+  assert.equal(solo.find(row => row.id === 'past.rulesImage'), undefined, '没人提图还是不给发图写法')
+  const { whenHit } = await import('../lib/context-blocks.js')
+  assert.equal(whenHit({ kind: 'reply' }, { heard: '', speaking: true }), true)
+  assert.equal(whenHit({ kind: 'reply' }, { heard: '', speaking: false }), false)
+})
+
+test('§45 缺块照旧喊（不许静默）', async () => {
+  const { blockOf } = await import('../lib/context-blocks.js')
+  const logs = []
+  const original = console.log
+  console.log = (...args) => { logs.push(args.map(String).join(' ')) }
+  try {
+    assert.equal(blockOf('no.such.block'), '')
+  } finally {
+    console.log = original
+  }
+  assert.ok(logs.some(line => line.includes('context-blocks.absent') && line.includes('no.such.block')))
+})
+
+

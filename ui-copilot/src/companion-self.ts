@@ -56,7 +56,7 @@ import { join } from 'node:path'
 import { clockLineOf } from './companion-life.js'
 import { coldOf, commonDayOf, commonPrompt, skyOf, skyPrompt } from './companion-season.js'
 import { lightLine, windowLight } from './companion-light.js'
-import { blockOf } from './context-blocks.js'
+import { blockIndexText, blockOf } from './context-blocks.js'
 import { readBody } from './companion-body.js'
 import { readCoord } from './companion-coord.js'
 import { CREED_KEYS, CREED_LABEL, readCreed } from './companion-creed.js'
@@ -194,7 +194,7 @@ export interface SelfPart {
 }
 
 /**
- * 完整的段清单（60 段），按位置层排。
+ * 完整的段清单（61 段），按位置层排。
  *
  * **这是"她是谁"的全集**——不是这一轮出现的那几段，是可能出现的所有段。
  * 每段现在归谁实现，写在 `owner` 里：
@@ -281,6 +281,7 @@ export const SELF_PARTS: readonly { id: string; order: 1 | 2 | 3 | 4 | 5; owner:
   { id: 'past.humanness', order: 5, owner: 'self' },
   { id: 'past.rulesImage', order: 5, owner: 'self' },
   { id: 'past.knowsRule', order: 5, owner: 'self' },
+  { id: 'past.blocksIndex', order: 5, owner: 'self' },
 ]
 // ───────────────────────── 实现 ─────────────────────────
 
@@ -948,10 +949,22 @@ export const buildSelf = (context: SelfContext, data: SelfData): readonly SelfPa
    * 它们原来是硬编码，现在在 `context-blocks.json` 里；**两个场景都要有**——
    * 以前私聊有、屋里没有，于是她在屋里会编他站着、会不知道自己能发图。
    */
+  /**
+   * **§45 世界规则按需加载（试点）**：
+   * - `now.world` / `past.knowsRule` 是红线，调用处**不传 facts** → 永远全文常驻；
+   * - `past.humanness` / `past.rulesImage` 传这一轮的事实，命中才给全文，没命中返回空串
+   *   （`missingOf` 里查得到"这轮没亮"）；摘要由 `past.blocksIndex` 的常驻索引给。
+   */
+  /**
+   * `speaking`：`mode: 'solo'` 是主动那条路（没人刚对她说话，可她在给人写信/开口），
+   * 那时候 `heard` 是空串——红队补：这两条也算"要她写回话"，不许把说话的样子丢了。
+   */
+  const blockFacts = { heard: context.heard, speaking: context.mode === 'solo' }
   push('now.world', '世界地基（世界条款，context-blocks）', blockOf('now.world'), 5)
-  push('past.humanness', '说话的样子（平台约定，context-blocks）', blockOf('past.humanness'), 5)
-  push('past.rulesImage', '发图写法（平台约定，context-blocks）', blockOf('past.rulesImage'), 5)
+  push('past.humanness', '说话的样子（平台约定，context-blocks）', blockOf('past.humanness', blockFacts), 5)
+  push('past.rulesImage', '发图写法（平台约定，context-blocks）', blockOf('past.rulesImage', blockFacts), 5)
   push('past.knowsRule', '"我知道"的边界（平台约定，context-blocks）', blockOf('past.knowsRule'), 5)
+  push('past.blocksIndex', '写法提要（context-blocks 每块一行摘要）', blockIndexText(), 5)
 
   // ── 5 结尾：刚才与场合 ──
   /**

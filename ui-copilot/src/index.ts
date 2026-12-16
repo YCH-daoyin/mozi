@@ -117,7 +117,7 @@ import { blockedBlock, noteBlocked, readBlocked } from './companion-blocked.js'
 import { ensureSelfImage, packDirOf } from './companion-selfimage.js'
 import { buildSelf, loadSelfData, selfText } from './companion-self.js'
 import { CONTEXT_PARTS, missingOf } from './context-map.js'
-import { blockOf } from './context-blocks.js'
+import { blockIndexText, blockOf } from './context-blocks.js'
 import { boardPrompt } from './companion-board.js'
 import { answerAtPlace } from './companion-ask.js'
 import { faceDirOf, lookPrompt, packRoots, readFace } from './companion-face.js'
@@ -6161,6 +6161,15 @@ export function apply(ctx: Context, rawConfig: Config): void {
        * 【你自己看出来的规律】写着"past.patterns · 她自己的反思"。
        * 老板要的"元 LLM 的细节在切脉里看得到"，第一步就是这一段能指回它的来源。
        */
+      /**
+       * **§45：屋里这条路也要能查到「这轮哪几段没亮、为什么」。**
+       *
+       * 原来只有私聊 `lifeBlock` 那条给 `context.seen` / `context.missing.*`；
+       * 屋里是用 `buildSelf` 拼的，切脉里只有 `persona.block.list`（亮了的），
+       * 没亮的段查不到——试点两块恰恰就在屋里，所以只加不删，把同一套 `missingOf` 摆进来。
+       */
+      const roomSeen = selfParts.map(part => part.id)
+      const roomMissing = missingOf(roomSeen)
       pulseHere(
         'prompt.assembled',
         `屋里用的系统提示 ${String(persona.length)} 字（${String(selfParts.length)} 段，按拼装顺序）`,
@@ -6176,6 +6185,14 @@ export function apply(ctx: Context, rawConfig: Config): void {
           'ctx.file': ctxFile,
           place: placeId,
           stage: 'room-say',
+          'context.seen': roomSeen,
+          'context.total': CONTEXT_PARTS.length,
+          'context.missing.signed': roomMissing.filter(spec => spec.signed === true).map(spec => ({
+            id: spec.id, name: spec.name, slot: spec.slot, load: spec.load, today: spec.today,
+          })),
+          'context.missing.unsigned': roomMissing.filter(spec => spec.signed !== true).map(spec => ({
+            id: spec.id, name: spec.name, slot: spec.slot, load: spec.load, today: spec.today,
+          })),
         },
       )
     }
@@ -15145,7 +15162,8 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          * **发图写法也搬到数据了**（2026-12-13 15:50）。
          * 它原来是代码里的一条长字符串——她读到的每一句都不该写在代码里。
          */
-        const SHOW_IMAGE = blockOf('past.rulesImage')
+        /** §45 试点：发图写法只在提到图时给全文（`when=image`）；没命中返回空串，摘要进 `past.blocksIndex`。 */
+        const SHOW_IMAGE = blockOf('past.rulesImage', { heard: text })
         /**
          * 治"像机器"的三条，都是**允许**而不是要求。
          *
@@ -15174,7 +15192,10 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          * 现在代码里只剩一行读取——改她说话的方式，改 json，不用重新编译。
          * 那十几条"为什么加这句"的历史留在 git 与本文档里，不留在提示词旁边。
          */
-        const HUMANNESS = blockOf('past.humanness')
+        /** §45 试点：说话的样子只在要她写回话（`text` 非空）时给全文；摘要进 `past.blocksIndex`。 */
+        const HUMANNESS = blockOf('past.humanness', { heard: text })
+        /** §45：常驻的一行提要（每块 summary）；v1 旧文件没有摘要时为空串。 */
+        const BLOCK_INDEX = blockIndexText()
         /**
          * 她的“里子”与“昨天”。
          *
@@ -16997,6 +17018,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
             part('past.patterns', '她自己看出的规律：state.db reflections', narrative),
             part('past.rulesImage', '发图写法（平台说明）', SHOW_IMAGE),
             part('past.humanness', '说话的样子（平台：怎么像人）', HUMANNESS),
+            part('past.blocksIndex', '写法提要（context-blocks 每块一行摘要）', BLOCK_INDEX),
             lifeBlock,
             /**
              * **末尾再锁一次视角，但只锁"我是谁"，不锁"怎么称呼他"。**
