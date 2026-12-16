@@ -79,6 +79,16 @@
   `relationHalfLifeDays` / `worldHalfLifeDays` 四个字段（有默认值，旧配置不用改）。
 - 测试：mem-provider 11 → 12，ui-copilot 1198 → 1199（七种样态半衰期齐全 + 新样态走同一条召回通道）。
 
+### R2 收尾：`graph-hub` 惰性解析 + 生产 profile 挂上 `mem-graph` 插件
+
+- `attachGraphHub` 现在接受**函数**（`() => optionalService(ctx, 'memoryProviders')`）：patch 的 insert 里
+  ui-copilot 排在 `mem-provider` 之前，`apply` 时服务还没挂上 —— 每次现取才拿得到（之前只会拿到 undefined）。
+  新增 1 条测试（惰性 hub）。
+- 生产 profile（`~/.dsh/profiles/web/`）：`cordis.patch.yml` 加 `mem-graph` insert（`@mozhi/mem-graph/plugin`）、
+  `package.json` 加 `@mozhi/mem-graph: link:.../mem-graph`、`node_modules/@mozhi/mem-graph` 符号链接；
+  备份 `cordis.patch.yml.bak-144248` / `package.json.bak-144248`；重启 `mozi-host.service` 后日志：
+  `[mem-graph] registered provider name=mem-graph`、`司墨通道 pg=off graph=ok`、无 error/warn。
+
 ### R4：契约的第三个动词 `decay()` 有人调了
 
 - `ui-copilot/src/memory-decay.ts`：`sweepMemoryDecay(hub, now)` —— 扫注册表里每个 provider，
