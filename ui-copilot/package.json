@@ -22,7 +22,8 @@
     "lib/*.js",
     "lib/client.js",
     "lib/types/**/*.d.ts",
-    "locale/*.json"
+    "locale/*.json",
+    "packs/**"
   ],
   "dsh": {
     "bundle": {
@@ -44,9 +45,10 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.19.0",
+    "@mozhi/mem-provider": "file:../mem-provider",
     "pg": "^8.23.1",
     "yaml": "^2.9.1",
-    "zod": "^4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",

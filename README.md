@@ -23,12 +23,22 @@
 
 插件面向 DeepSeek Harness 使用。需要 Node.js、pnpm 和 DSH 宿主环境；在 `ui-copilot/` 下安装依赖并构建：
 
+仓库里有三个包，**按顺序**装/构（`ui-copilot` 的源码与测试分别引用另外两个的编译产物）：
+
 ```sh
-cd ui-copilot
-pnpm install
-npm run build
-node --test test/*.test.mjs
+# 1) 记忆 provider —— ui-copilot 以 file:../mem-provider 依赖它
+cd mem-provider && pnpm install && npm run build && cd ..
+
+# 2) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
+cd rbac-guard && pnpm install && npm run build && cd ..
+
+# 3) ui-copilot 本体
+cd ui-copilot && pnpm install && npm run build
+node --test test/*.test.mjs      # 1193 条
 ```
+
+> 版本已用各包的 `pnpm-lock.yaml` 钉住：`zod` 钉在 4.6.6（4.6.7 的 zod 会让 `mempalace.ts` 的类型实例化爆炸，`tsc` OOM）——
+> 升级依赖后请重跑上面的测试；`node_modules` 与 `lib/` 不入库，需要自己构建。
 
 具体宿主装配方式以 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 文档为准。
 
