@@ -19,6 +19,18 @@
   `neo4j.env` / `pg.env` / `/db/neo4j/tx/commit` 的命中行数不得超过基线 **13**（现状就是那 13 行直连，含注释）。
   多长一条就 FAIL；R2 把连接收回 provider 之后应降到 0，再把基线改为 0。
 
+### R2 第二步：连接层搬进 `@mozhi/mem-graph`（新增第四个包）
+
+- `ui-copilot/src/companion-graph.ts` 与 `ui-copilot/src/writing-store.ts` 的**实现**（Neo4j / Chroma /
+  Ollama / PG 的地址、凭据、env 文件、`tx/commit` 端点）整体搬到新包 `mem-graph/`（`@mozhi/mem-graph`）。
+  ui-copilot 侧只剩门面：`export * from '@mozhi/mem-graph'`，调用方不用改。
+- `guardrails` G7 债务棘轮从基线 **13 → 0**（`ui-copilot/src` 里不再有直连存储的行）；
+  G3 增加 `mem-graph` 测试基线 4。
+- CI 构建顺序：mem-provider → rbac-guard → **mem-graph** → ui-copilot。
+- 测试：`mem-graph` 4 条（无配置时不假装连上、四个写入入口返回 false 不抛、纯规则函数）。
+- 还没做：`mem-graph` 尚未作为 `MemoryProvider` 注册进 `memoryProviders`（现在是库，不是挂上注册表的 provider）；
+  七种样态（`utterance`/`belief`/`relation`/`world`）的 `remember/recall` 还没有接。
+
 ### 记忆类型从三种扩到七种（R2 第一步 · 契约）
 
 - `mem-provider` 的 `MEMORY_KINDS` 从 `episode` / `preference` / `fact` 扩为七种样态：

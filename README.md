@@ -7,6 +7,7 @@
 ## 目录
 
 - `ui-copilot/`：墨子插件源码与测试（脱敏版）
+- `mem-provider/`：记忆 provider 契约（七种样态）· `mem-graph/`：图记忆 / 写作通道的存储层 · `rbac-guard/`：RBAC 护栏
 - `docs/`：GitHub Pages 站点与文章
   - `docs/index.md`：文章索引
   - `docs/articles/`：文章正文
@@ -26,7 +27,7 @@
 
 插件面向 DeepSeek Harness 使用。需要 Node.js、pnpm 和 DSH 宿主环境；在 `ui-copilot/` 下安装依赖并构建：
 
-仓库里有三个包，**按顺序**装/构（`ui-copilot` 的源码与测试分别引用另外两个的编译产物）：
+仓库里有四个包，**按顺序**装/构（`ui-copilot` 的源码与测试引用另外三个的编译产物）：
 
 ```sh
 # 1) 记忆 provider —— ui-copilot 以 file:../mem-provider 依赖它
@@ -35,9 +36,12 @@ cd mem-provider && pnpm install && npm run build && cd ..
 # 2) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
 cd rbac-guard && pnpm install && npm run build && cd ..
 
-# 3) ui-copilot 本体
+# 3) 图记忆存储层 —— 连接（Neo4j / Chroma / Ollama / PG）都在它里面
+cd mem-graph && pnpm install && npm run build && cd ..
+
+# 4) ui-copilot 本体
 cd ui-copilot && pnpm install && npm run build
-TZ=Asia/Shanghai node --test test/*.test.mjs      # 1198 条
+TZ=Asia/Shanghai node --test test/*.test.mjs      # 1199 条
 ```
 
 > 跑 ui-copilot 的测试前还要两件事（CI 里已自动做，本地手动）：

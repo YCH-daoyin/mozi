@@ -15,7 +15,8 @@
   "packages": [
     "ui-copilot",
     "rbac-guard",
-    "mem-provider"
+    "mem-provider",
+    "mem-graph"
   ],
   "guardrails": [
     {
@@ -96,6 +97,11 @@
           "type": "test-count",
           "pkg": "mem-provider",
           "min": 12
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-graph",
+          "min": 4
         }
       ]
     },
@@ -188,7 +194,7 @@
     {
       "id": "G7",
       "title": "分层门：ui-copilot 的 src 不许直连存储（债务棘轮）",
-      "why": "「记忆架构是独立的」只做到了一半：mem-sqlite / mem-neural 走 memoryProviders 注册表，而 chroma / neo4j / pg 是 ui-copilot 直连（companion-graph.ts / writing-store.ts）。R2 把连接收回 provider 之前先钉一个棘轮：直连点数只许减、不许增。",
+      "why": "「记忆架构是独立的」：R2 把 companion-graph.ts / writing-store.ts 的连接搬去 @mozhi/mem-graph 之后，ui-copilot 的 src 里直连点为 0。这一条钉住它：只许 0，再长一条就 FAIL。",
       "checks": [
         {
           "type": "debt-ratchet",
@@ -205,7 +211,7 @@
             "pg\\.env",
             "/db/neo4j/tx/commit"
           ],
-          "baseline": 13
+          "baseline": 0
         }
       ]
     }

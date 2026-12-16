@@ -1,14 +1,14 @@
 # Quickstart —— 从 clone 到跑起来
 
-这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好三个包 → 跑过 1198 条测试 → 知道东西该放到哪。
+这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好四个包 → 跑过 1199 条测试 → 知道东西该放到哪。
 
 > 环境：Node.js **22**、pnpm **11**、Linux/macOS（Windows 未验证）。
 
 ---
 
-## 1. 克隆 + 按顺序构建三个包
+## 1. 克隆 + 按顺序构建四个包
 
-仓库里三个包**有依赖顺序**，跳着来会报「找不到模块」：
+仓库里四个包**有依赖顺序**，跳着来会报「找不到模块」：
 
 ```sh
 git clone <仓库地址>
@@ -20,7 +20,10 @@ cd mem-provider && pnpm install --frozen-lockfile && pnpm run build && cd ..
 # 2) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
 cd rbac-guard && pnpm install --frozen-lockfile && pnpm run build && cd ..
 
-# 3) 主插件
+# 3) 图记忆存储层 —— 连接（Neo4j / Chroma / Ollama / PG）都在它里面
+cd mem-graph && pnpm install --frozen-lockfile && pnpm run build && cd ..
+
+# 4) 主插件
 cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 ```
 
@@ -29,13 +32,14 @@ cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 | 包 | 被谁用 | 用它的什么地方 |
 |---|---|---|
 | `@mozhi/mem-provider` | `ui-copilot` 的 `dependencies`（`file:../mem-provider`） | 源码 `src/index.ts` import 它 |
+| `@mozhi/mem-graph` | `ui-copilot` 的 `dependencies`（`file:../mem-graph`） | `src/companion-graph.ts` / `src/writing-store.ts` 是它的门面（`export * from '@mozhi/mem-graph'`） |
 | `@mozi/dsh-rbac-guard` | `ui-copilot/test/apply-route.test.mjs`、`plan.test.mjs` | 测试直接 `import ../../rbac-guard/lib/rules.js` |
 
 `lib/` 与 `node_modules/` 都不入库（`.gitignore`），必须自己构建。
 
 ---
 
-## 2. 跑测试（1198 条）
+## 2. 跑测试（1199 条）
 
 ```sh
 cd ui-copilot
@@ -53,16 +57,17 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 期望最后几行：
 
 ```
-# tests 1198
-# pass 1198
+# tests 1199
+# pass 1199
 # fail 0
 ```
 
-另外两个包：
+另外三个包：
 
 ```sh
 cd ../rbac-guard && node --test test/*.test.mjs     # 110
-cd ../mem-provider && node --test test/*.test.mjs   # 11
+cd ../mem-provider && node --test test/*.test.mjs   # 12
+cd ../mem-graph && node --test test/*.test.mjs      # 4
 ```
 
 ---
@@ -138,7 +143,7 @@ cd ../mem-provider && node --test test/*.test.mjs   # 11
 | 测试挂 4 条（按时辰的） | runner 是 UTC | `TZ=Asia/Shanghai` |
 
 **没验证的**：在一台干净机器上从零跑一整套 DSH 装机 + 起服务，我没有做过；上面 §3 是结构抄写不是实跑记录。
-**已验证的**：干净克隆 → §1 构建 → §2 测试 1198/1198（本地 + GitHub Actions 都过）。
+**已验证的**：干净克隆 → §1 构建 → §2 测试 1199/1199（本地 + GitHub Actions 都过）。
 
 ---
 

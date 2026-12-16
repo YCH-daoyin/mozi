@@ -41,6 +41,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
 
+      - name: Build mem-graph
+        working-directory: mem-graph
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
       - name: Build ui-copilot
         working-directory: ui-copilot
         run: |
@@ -62,6 +68,7 @@ jobs:
         run: |
           (cd mem-provider && pnpm test)
           (cd rbac-guard && pnpm test)
+          (cd mem-graph && node --test test/*.test.mjs)
           (cd ui-copilot && node --test test/*.test.mjs)
 
       # 文章 02 的六条护栏，每条钉到一个可跑的检查上（docs/quickstart.md §6）

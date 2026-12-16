@@ -11,6 +11,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: ^3.19.0
         version: 3.20.0
+      '@mozhi/mem-graph':
+        specifier: file:../mem-graph
+        version: file:../mem-graph
       '@mozhi/mem-provider':
         specifier: file:../mem-provider
         version: file:../mem-provider
@@ -301,6 +304,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@mozhi/mem-graph@file:../mem-graph':
+    resolution: {directory: ../mem-graph, type: directory}
 
   '@mozhi/mem-provider@file:../mem-provider':
     resolution: {directory: ../mem-provider, type: directory}
@@ -700,6 +706,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@mozhi/mem-graph@file:../mem-graph':
+    dependencies:
+      '@mozhi/mem-provider': file:../mem-provider
 
   '@mozhi/mem-provider@file:../mem-provider': {}
 
