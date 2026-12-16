@@ -1,5 +1,5 @@
 /**
- * **上下文的全集：77 个候选段，各自落在哪一格、怎么加载。**
+ * **上下文的全集：78 个候选段，各自落在哪一格、怎么加载。**
  *
  * 2026-12-13。老板两次判词逼出来的：
  *
@@ -95,6 +95,7 @@ export const CONTEXT_PARTS: readonly PartSpec[] = [
   { id: 'now.home', name: '屋里有什么', slot: 'now', load: 'onDemand', today: '在屋里才给', signed: true },
   { id: 'now.board', name: '门口留了什么', slot: 'now', load: 'onDemand', today: '有留言才给', signed: true },
   { id: 'now.purse', name: '钱袋', slot: 'now', load: 'onDemand', today: '带钱才给', signed: true },
+  { id: 'now.debt', name: '与人之间的债（借了谁 / 谁欠她）', slot: 'now', load: 'onDemand', today: '有没还清的债才给', signed: true },
   { id: 'now.lure', name: '砖上的字', slot: 'now', load: 'onDemand', today: '砖上有字才给', signed: true },
   { id: 'now.appearance', name: '她此刻的样子', slot: 'now', load: 'derived', today: '由身体与衣着算', signed: true },
   { id: 'now.neighbours', name: '院里住着的人', slot: 'now', load: 'onDemand', today: '有邻居才给', signed: true },

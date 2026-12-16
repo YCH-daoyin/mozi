@@ -4,6 +4,17 @@
 
 ---
 
+## Unreleased
+
+### 第五步 · 债（第一层）：人与人之间的借还账（2026-12-16）
+
+- 新模块 `ui-copilot/src/companion-debt.ts`：`world/debts.json`（`DebtRecord`：lender / borrower / amount / at / repaidAt / note）
+  + `readDebts` / `writeDebts`（原子写）/ `openDebt`（同一对没还清再借 → 并进那一笔）/ `settleDebt`（`repaidAt` 记上、不删行）/ `debtsOf` / `debtPrompt`。
+- 提示词：`buildSelf` 多一段 `now.debt`（「【欠着的】你欠着：… 欠着你的：…」，只报账、不催不评；`owner` 写成「他」）；`SELF_PARTS` 59→60、`CONTEXT_PARTS` 77→78。
+- 与 `purse.debt` 分开：那是欠铺子的赊账，这是**人对人**的借还。
+- 测试：`companion-debt.test.mjs` 6 条（记/并/还/看/提示词/账本读写）；ui-copilot 1224 → **1230**；README/quickstart/G3 基线同步。
+- **还差**：动作（借钱 / 还钱的手）——现在账能写能读能说，还没有"借得出"的入口。
+
 ## v0.3.1 — 2026-12-16 · 会疼的死锁修掉 + 第四步 · 陌生人（外客、走动、做事）
 
 一句话：**饿倒的人起得来了**（三条堵路一起修 + 没人扶 8h 自缓）；**世界有了陌生人**（外客有自己的事、会走、到站会办事、到点走、隔半天再来）。

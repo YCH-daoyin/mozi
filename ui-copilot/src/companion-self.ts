@@ -70,6 +70,8 @@ import type { GossipEntry } from './companion-gossip.js'
 import type { Acquaintance, Member } from './companion-members.js'
 import { packDirOf } from './companion-selfimage.js'
 import { readPurse } from './companion-money.js'
+import { debtPrompt, readDebts } from './companion-debt.js'
+import type { DebtRecord } from './companion-debt.js'
 import { readGifts } from './companion-gift.js'
 import { readInbox } from './companion-inbox.js'
 import { readSkills } from './companion-skill.js'
@@ -192,7 +194,7 @@ export interface SelfPart {
 }
 
 /**
- * 完整的段清单（59 段），按位置层排。
+ * 完整的段清单（60 段），按位置层排。
  *
  * **这是"她是谁"的全集**——不是这一轮出现的那几段，是可能出现的所有段。
  * 每段现在归谁实现，写在 `owner` 里：
@@ -230,6 +232,7 @@ export const SELF_PARTS: readonly { id: string; order: 1 | 2 | 3 | 4 | 5; owner:
   { id: 'past.blocked', order: 3, owner: 'private' },
   { id: 'now.home', order: 4, owner: 'private' },
   { id: 'now.purse', order: 3, owner: 'private' },
+  { id: 'now.debt', order: 4, owner: 'self' },
   { id: 'now.gifts', order: 3, owner: 'private' },
   { id: 'now.letter', order: 3, owner: 'self' },
   { id: 'now.letterReceipt', order: 3, owner: 'self' },
@@ -326,6 +329,8 @@ export interface SelfData {
   readonly coord: Awaited<ReturnType<typeof readCoord>>
   /** 钱袋（带多少钱在身上）。 */
   readonly purse: Awaited<ReturnType<typeof readPurse>>
+  /** 人与人之间的债（`world/debts.json`；缺省=没读，当空）。 */
+  readonly debts?: readonly DebtRecord[] | undefined
   /** 她收到的东西。 */
   readonly gifts: Awaited<ReturnType<typeof readGifts>>
   /** 别人给她留的话。 */
@@ -460,6 +465,7 @@ export const loadSelfData = async (root: string, name: string, now: number): Pro
   const trace = await account('trace', dbFile, () => readTrace(root, name, 24 * 7, now), [])
   const coord = await readCoord(root, name).catch(() => ({ facts: [], updatedAt: 0 }))
   const purse = await readPurse(root, name, now).catch(() => ({} as unknown as Awaited<ReturnType<typeof readPurse>>))
+  const debts = await readDebts(root).catch(() => [] as DebtRecord[])
   const gifts = await readGifts(root, name).catch(() => [])
   const letters = await readInbox(root, name).catch(() => [])
   const skills = await readSkills(root, name).catch(() => [])
@@ -484,7 +490,7 @@ export const loadSelfData = async (root: string, name: string, now: number): Pro
   } catch (error) {
     if (!isMissing(error)) failed.push({ account: 'look', file: '', detail: whyOf(error) })
   }
-  return { life, body, home, creed, journal, promises, lingo, trace, coord, purse, gifts, letters, skills, texts, known, look, failed }
+  return { life, body, home, creed, journal, promises, lingo, trace, coord, purse, debts, gifts, letters, skills, texts, known, look, failed }
 }
 
 /**
@@ -750,6 +756,14 @@ export const buildSelf = (context: SelfContext, data: SelfData): readonly SelfPa
   const purse = data.purse as { silver?: number; cash?: number } | undefined
   if (purse !== undefined && typeof purse.cash === 'number' && purse.cash > 0) {
     push('now.purse', '钱袋（money.json）', `【身上带着】${String(purse.cash)} 文。`, 3)
+  }
+  /**
+   * **人与人之间的债**（2026-12-16）：她欠谁 / 谁欠她。只说账、不催不评。
+   * 没有就空串（`debtPrompt` 空串 → push 自己会跳过）。
+   */
+  {
+    const debtText = debtPrompt(data.debts ?? [], context.name, context.now)
+    if (debtText !== '') push('now.debt', '债（world/debts.json，人与人之间的借还）', debtText, 4)
   }
 
   /**
