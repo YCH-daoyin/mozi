@@ -4,6 +4,18 @@
 
 ---
 
+## v0.3.2 — 2026-12-16 · 债（借还账）+ 提示词 §45 世界规则按需加载 + 关系网页修复
+
+一句话：**人与人之间能借能还了**（账 + `borrow`/`repayDebt` 两个动作 + 账进反思）；**平台要她知道的写法开始按需给**（§45 试点两块：常驻摘要 + 触发全文）；**关系网页面修好了**（首屏 `data===null` 把脚本崩掉的那处）。
+
+### 摘要
+
+- **第五步 · 债**（两层）：`companion-debt.ts`（`world/debts.json`、`openDebt`/`settleDebt`/`debtsOf`/`debtPrompt`）+ `buildSelf` 的 `now.debt` 段（只报账、不催不评）；`act` 加 `borrow` / `repayDebt` + `BODY_EFFECT` 两条。
+- **提示词 P4 / P5**（鲁班做）：`debtMaterial` 进 `reflectNow` 反思素材（不加段数）；社会考卷 9 道。
+- **§45 世界规则按需加载**（鲁班做，红队复核）：`context-blocks.json` v2（`{ id, summary, text, when }`，旧字符串 = `always`）；`whenHit` 纯函数；试点 `past.humanness`（`when=reply`，含 `mode=solo` 主动说话）/ `past.rulesImage`（`when=image`）；新段 `past.blocksIndex`（常驻摘要）；`past.knowsRule` 红线永远常驻；屋里切脉补 `context.seen` / `context.missing.*`。
+- **关系网页修复**：首屏 `showHome()` 在 `pull()` 之前读 `data.guests`、`data===null` → 脚本断、页面停在「正在打开……」；判空 + `homeOpen` 回刷 + 假 DOM 回归测试。
+- 测试：ui-copilot 1224 → **1250**；README/quickstart/G3 基线同步；CI 全绿。
+
 ## Unreleased
 
 ### 修：关系网页面（/copilot/social）白屏停在"正在打开……"（2026-12-16 21:1x）
