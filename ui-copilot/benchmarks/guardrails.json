@@ -16,7 +16,9 @@
     "ui-copilot",
     "rbac-guard",
     "mem-provider",
-    "mem-graph"
+    "mem-graph",
+    "mem-sqlite",
+    "mem-neural"
   ],
   "guardrails": [
     {
@@ -102,6 +104,16 @@
           "type": "test-count",
           "pkg": "mem-graph",
           "min": 13
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-sqlite",
+          "min": 24
+        },
+        {
+          "type": "test-count",
+          "pkg": "mem-neural",
+          "min": 22
         }
       ]
     },
@@ -267,6 +279,18 @@
           "path": "docs/quickstart.md",
           "pattern": "mem-graph && node --test test/\\*\\.test\\.mjs\\s+# (\\d+)",
           "pkg": "mem-graph"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "mem-sqlite && node --test test/\\*\\.test\\.mjs\\s+# (\\d+)",
+          "pkg": "mem-sqlite"
+        },
+        {
+          "type": "doc-number",
+          "path": "docs/quickstart.md",
+          "pattern": "mem-neural && node --test test/\\*\\.test\\.mjs\\s+# (\\d+)",
+          "pkg": "mem-neural"
         }
       ]
     }

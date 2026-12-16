@@ -108,6 +108,16 @@
 - quickstart §3 挂载示例补上 `mem-graph`（profile `package.json` 依赖 + `cordis.patch.yml` insert 一段）；
   roadmap R2 状态改「已做」、维护节奏改「四个包 build / 1206+110+12+13 条测试 / 8 条护栏」。
 
+### 公开两个 MemoryProvider 实现：`mem-sqlite` + `mem-neural`
+
+- 仓库从四个包变六个包：`mem-sqlite`（轻档：精确记录 + 半衰期排序 + 溯源）与 `mem-neural`（重档：GRU 指纹联想 + 衰减滑杆）。
+  两个都只依赖 `@mozhi/mem-provider`，都带 `./plugin` 入口（`inject: ['memoryProviders']`）。
+- 测试：`mem-sqlite` 24 条、`mem-neural` 22 条（跑 `contractSuite`）；CI 增加两包的 build 与 test 步骤；
+  guardrails `packages` 加两包、G3 基线 24/22、G8 加两条文档数字校验（quickstart 里两行 `# 24` / `# 22`）。
+- 修 `mem-neural` 测试：`createNeuralProvider({...})` 原来没给 `file: false`，默认落盘 `~/.dsh/mem-neural/state.json`，
+  有本机生产状态时 3 条挂（capacity / decay / manifest）；现在全部纯内存。
+- README / quickstart 改「六个包」并补两包的构建顺序；roadmap 条目 2 → 已做。
+
 ## v0.1.0 — 2026-12-16 · 第一次公开
 
 第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。

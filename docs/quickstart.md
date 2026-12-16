@@ -1,14 +1,14 @@
 # Quickstart —— 从 clone 到跑起来
 
-这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好四个包 → 跑过 1206 条测试 → 知道东西该放到哪。
+这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好六个包 → 跑过 1206 条测试 → 知道东西该放到哪。
 
 > 环境：Node.js **22**、pnpm **11**、Linux/macOS（Windows 未验证）。
 
 ---
 
-## 1. 克隆 + 按顺序构建四个包
+## 1. 克隆 + 按顺序构建六个包
 
-仓库里四个包**有依赖顺序**，跳着来会报「找不到模块」：
+仓库里六个包**有依赖顺序**，跳着来会报「找不到模块」：
 
 ```sh
 git clone <仓库地址>
@@ -17,13 +17,17 @@ cd mozi
 # 1) 记忆 provider —— ui-copilot 以 file:../mem-provider 依赖它
 cd mem-provider && pnpm install --frozen-lockfile && pnpm run build && cd ..
 
-# 2) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
+# 2) 两个 MemoryProvider 实现：轻档（精确记录）与重档（GRU 联想）
+cd mem-sqlite && pnpm install --frozen-lockfile && pnpm run build && cd ..
+cd mem-neural && pnpm install --frozen-lockfile && pnpm run build && cd ..
+
+# 3) RBAC 护栏 —— ui-copilot 的测试直接 import ../../rbac-guard/lib/rules.js
 cd rbac-guard && pnpm install --frozen-lockfile && pnpm run build && cd ..
 
-# 3) 图记忆存储层 —— 连接（Neo4j / Chroma / Ollama / PG）都在它里面
+# 4) 图记忆存储层 —— 连接（Neo4j / Chroma / Ollama / PG）都在它里面
 cd mem-graph && pnpm install --frozen-lockfile && pnpm run build && cd ..
 
-# 4) 主插件
+# 5) 主插件
 cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 ```
 
@@ -32,6 +36,8 @@ cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 | 包 | 被谁用 | 用它的什么地方 |
 |---|---|---|
 | `@mozhi/mem-provider` | `ui-copilot` 的 `dependencies`（`file:../mem-provider`） | 源码 `src/index.ts` import 它 |
+| `@mozhi/mem-sqlite` | 挂进 profile 的 `plugin`（`@mozhi/mem-sqlite/plugin`） | 轻档 MemoryProvider（`remember` / `recall` / `decay` / 溯源） |
+| `@mozhi/mem-neural` | 挂进 profile 的 `plugin`（`@mozhi/mem-neural/plugin`） | 重档 MemoryProvider（GRU 联想、衰减滑杆） |
 | `@mozhi/mem-graph` | `ui-copilot` 的 `dependencies`（`file:../mem-graph`） | `src/companion-graph.ts` / `src/writing-store.ts` 是它的门面（`export * from '@mozhi/mem-graph'`） |
 | `@mozi/dsh-rbac-guard` | `ui-copilot/test/apply-route.test.mjs`、`plan.test.mjs` | 测试直接 `import ../../rbac-guard/lib/rules.js` |
 
@@ -62,11 +68,13 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 # fail 0
 ```
 
-另外三个包：
+另外五个包：
 
 ```sh
 cd ../rbac-guard && node --test test/*.test.mjs     # 110
 cd ../mem-provider && node --test test/*.test.mjs   # 12
+cd ../mem-sqlite && node --test test/*.test.mjs     # 24
+cd ../mem-neural && node --test test/*.test.mjs     # 22
 cd ../mem-graph && node --test test/*.test.mjs      # 13
 ```
 
