@@ -16,7 +16,8 @@
     "test": "tsc -p tsconfig.json && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "@mozhi/mem-provider": "file:../mem-provider"
   },
   "license": "MIT",
   "devDependencies": {

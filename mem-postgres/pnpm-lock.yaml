@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@mozhi/mem-provider':
+        specifier: file:../mem-provider
+        version: file:../mem-provider
       pg:
         specifier: ^8.13.1
         version: 8.23.1
@@ -23,6 +26,9 @@ importers:
         version: 6.0.3
 
 packages:
+
+  '@mozhi/mem-provider@file:../mem-provider':
+    resolution: {directory: ../mem-provider, type: directory}
 
   '@types/node@22.20.8':
     resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
@@ -97,6 +103,8 @@ packages:
     engines: {node: '>=0.4'}
 
 snapshots:
+
+  '@mozhi/mem-provider@file:../mem-provider': {}
 
   '@types/node@22.20.8':
     dependencies:
