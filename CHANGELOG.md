@@ -1,0 +1,58 @@
+# Changelog
+
+本仓库（Mozi）是所有包的发源地方案；各包自己的版本号见下。对外发布以本文件的版本为准。
+
+---
+
+## v0.1.0 — 2026-12-16 · 第一次公开
+
+第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。
+
+### 包含什么
+
+| 包 | 版本 | 说明 |
+|---|---|---|
+| `ui-copilot` | 1.13.3 | 陪伴型角色 + 世界 + 工具的主插件（170 个 TS 源文件，128 个测试文件） |
+| `rbac-guard` | 1.1.1 | 按角色规则放行 / 拒绝 / 上报工具调用（7 个源文件，9 个测试文件） |
+| `mem-provider` | 0.2.0 | 记忆 provider 契约：recall / remember / decay 一个接口（3 个源文件，4 个测试文件） |
+
+- **三篇文章**：`docs/articles/`
+  - 01 · 我们为什么把跑了半年的 Agent 从 WorkSwarm 搬到了 DSH
+  - 02 · Agent 自己改代码，谁来证明没坏事？我们拆出红队、蓝队和六条护栏
+  - 03 · 长期陪伴型 Agent 缺的不是记忆，是一个不依赖你也在继续的生活
+- **8 个陪伴角色包**：`ui-copilot/packs/companions/`（妲己、黄蓉、金镶玉、李师师、欧阳克、杨玉环、王语嫣、阿箬），规范见 `docs/companion-pack.md`。
+- **世界配置**：`ui-copilot/packs/world-places.json`。
+
+### 能跑吗
+
+干净克隆后按 `README.md` 的顺序构建（`mem-provider` → `rbac-guard` → `ui-copilot`），然后：
+
+```
+node --test test/*.test.mjs      # ui-copilot：1193 条，全过
+```
+
+CI：`.github/workflows/ci.yml`，每次 push / PR 都跑。
+
+### 这一版修掉的坑（都是“别人一克隆就会撞上”的那种）
+
+- 补了 `@mozhi/mem-provider` 的依赖声明（原来只在私有仓库里手工软链过）。
+- `ui-copilot` 的 `zod` 钉在 `4.6.6`：4.6.7 会让 `src/mempalace.ts` 的 `domainTable(schema)` 触发
+  `TS2589 Type instantiation is excessively deep`，把 `tsc` 的堆吃穿（表现为 `JavaScript heap out of memory`）。
+- `rbac-guard` 补了两个缺失的 devDependency（`dsh-sandbox-policy`、`dsh-user-approval`），并把 dsh 系列钉到 `0.2.2-rc.1`。
+- `ui-copilot` 的 `files` 加上 `packs/**`：否则 `npm pack` 会把 8 个角色包丢掉（装上去只剩默认人设）。
+- 三个包各加 `pnpm-lock.yaml`，新克隆不再漂版本。
+
+### 不包含什么
+
+- 真实对话、角色世界运行数据、订单、日志、密钥、个人配置（见 `README.md` 的隐私红线）。
+- 图片（`look.json` / `face.json` 是文字描述，不是图）。
+- 没有做过的是：在 DeepSeek Harness 宿主里实装并起服务——仓库给的是“能构建、能测”。
+
+---
+
+## 待办（下一版优先看这里）
+
+- v0.2：Quickstart 独立文档；把“自我修改不失控”做成可跑的 benchmark（`ui-copilot/benchmarks/workshop-bench.json` 已在仓库）；
+- v0.3：记忆 provider 参考实现；审计/复盘导出；社区可改的角色包示例 + 造角色教程。
+
+> 版本号约定：对外发布用 v0.1 / v0.2（本文件为准）；各包内部的 `package.json` 版本号按各自节奏走。
