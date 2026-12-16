@@ -29,9 +29,9 @@
 
 | # | 做什么 | 为什么 |
 |---|---|---|
-| 1 | 审计/复盘导出（`audit.ts` 的"最近改了什么"可导出）· issue **#3** | 文章 02 讲红蓝队与审计，但现在只有内部记录，没有能看的视图 |
-| 2 | 角色包生态：2–3 个社区可改的示例角色 + 造角色教程（**教程已有**：`docs/make-a-companion.md`；示例包已有 `docs/examples/companion-pack-minimal/`）→ 补**可投稿的模板** · issue **#4** | 开源早期最缺的是"我能插一脚"的地方 |
-| 3 | `workshop-bench` 加更多造人题（`benchmarks/workshop-bench.json` 已有最小版）· issue **#5** | 把"鲁班造人"的口径也钉成可跑的基准 |
+| 1 | 审计/复盘导出（`audit.ts` 的"最近改了什么"可导出）· issue **#3** | 文章 02 讲红蓝队与审计，但现在只有内部记录，没有能看的视图 | **已做**：`ui-copilot/src/audit-export.ts` + 路由 `GET /copilot/audit/export?format=csv\|json&limit=50`（白名单 8 列：at/iso/type/outcome/actor/tool/source/tenantId；没挂 auditBus 回空表） |
+| 2 | 角色包生态：2–3 个社区可改的示例角色 + 造角色教程（**教程已有**：`docs/make-a-companion.md`；示例包已有 `docs/examples/companion-pack-minimal/`）→ 补**可投稿的模板** · issue **#4** | 开源早期最缺的是"我能插一脚"的地方 | **已做**：`docs/examples/companion-pack-template/`（含 README 投稿步骤）+ `test/companion-pack-template.test.mjs`；`docs/companion-pack.md` 加「投稿一个新角色」 |
+| 3 | `workshop-bench` 加更多造人题（`benchmarks/workshop-bench.json` 已有最小版）· issue **#5** | 把"鲁班造人"的口径也钉成可跑的基准 | **已做**：8 → **12** 题（shell-check / companion-male / task-runner / coordinator-admin）；runner 12/12 通过 |
 
 ---
 

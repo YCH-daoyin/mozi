@@ -6,6 +6,17 @@
 
 ## Unreleased
 
+### issue #3 / #4 / #5：审计导出、角色包投稿模板、workshop-bench 加题
+
+- **#3 审计导出**：`ui-copilot/src/audit-export.ts`（白名单 8 列 → JSON / CSV；RFC 4180 引号规则；不往外带别的字段）
+  + 路由 `GET /copilot/audit/export?format=csv|json&limit=50`（`auditBus.recent()`；没挂就回空表）。
+  测试 3 条（`audit-export.test.mjs`）。
+- **#4 角色包投稿模板**：`docs/examples/companion-pack-template/`（`role.json` / `backstory.md` / `examples.md` / `look.json` / README 五步投稿），
+  `test/companion-pack-template.test.mjs` 验它能被 `loadPack` 加载；`docs/companion-pack.md` 加「投稿一个新角色」。
+- **#5 workshop-bench**：8 → 12 题（`shell-check` / `companion-male` / `task-runner` / `coordinator-admin`），
+  `scripts/workshop-bench.mjs` 12/12 通过；`workshop-bench.test.mjs`、`workshop-code.test.mjs` 的 `8/8` 断言改 `12/12`。
+- 测试：ui-copilot 1208 → **1212**；README / quickstart 数字与 G3 基线同步。
+
 ### issue #2：公开 5 个企业档适配器（仓库六个包 → 十一个包）
 
 - 新公开：`mem-chroma`（`VectorIndex`）· `mem-neo4j`（`GraphIndex`）· `mem-postgres`（`MemoryProvider`，PG 记录层）·

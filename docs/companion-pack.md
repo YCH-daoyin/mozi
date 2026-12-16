@@ -111,3 +111,14 @@ packs/companions/<id>/
 - 角色包是**数据**，不是代码；缺字段时平台会**明说"档案上没有"**，不替你推。
 - `gender` / `called` / `age` 是"登记过的事实"：没写就是没写，不能靠名字猜。
 - `look.json` 是"被抛"的（不动，她只能认下）；**不要往里写"她觉得自己"**——那是她自己长出来的。
+
+---
+
+## 投稿一个新角色
+
+1. 复制 `docs/examples/companion-pack-template/` 到 `packs/companions/<你的 id>/`（或先在 `docs/examples/` 里当示例）。
+2. 填 `role.json` / `backstory.md` / `examples.md` / `look.json`（模板里每段都有提示）。
+3. 跑加载测试：`cd ui-copilot && node --test test/companion-pack-template.test.mjs`（你自己的包照抄这条测一下）。
+4. 提 PR：写清这个角色是谁、做什么、为什么值得进仓库。
+
+最小可用示例：`docs/examples/companion-pack-minimal/`（阿梨）。

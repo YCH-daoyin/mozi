@@ -7,5 +7,5 @@ test('workshop_run：白名单外拒绝；bench 通过', () => {
   assert.throws(() => runAllowed('rm'), /只允许/)
   const bench = runAllowed('bench')
   assert.equal(bench.ok, true, bench.out)
-  assert.match(bench.out, /8\/8 通过/)
+  assert.match(bench.out, /12\/12 通过/)
 })

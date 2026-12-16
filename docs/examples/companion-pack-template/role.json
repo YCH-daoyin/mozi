@@ -1,0 +1,29 @@
+{
+  "id": "template",
+  "name": "新角色",
+  "hand": "一件她最拿手的事",
+  "identity": {
+    "age": 20,
+    "gender": "女",
+    "called": "新角色"
+  },
+  "traits": {
+    "temperament": {
+      "openness": 0.5,
+      "conscientiousness": 0.5,
+      "extraversion": 0.5,
+      "agreeableness": 0.5,
+      "neuroticism": 0.4,
+      "honesty": 0.7
+    },
+    "ability": {
+      "wit": 0.5,
+      "handiness": 0.5,
+      "empathy": 0.5
+    }
+  },
+  "attachment": {
+    "style": "secure",
+    "lean": 0.5
+  }
+}

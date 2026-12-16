@@ -58,6 +58,34 @@
       "want": "要一个能把来客引到正确同事那里的引荐台。",
       "must": ["只切换界面不传话"],
       "expect": { "purpose": "work", "packs": ["handoff"], "roleId": "operator", "name": "引荐台" }
+    },
+    {
+      "id": "shell-check",
+      "title": "跑脚本查问题（干活型 · 能跑命令）",
+      "want": "要一个能读文件、能跑命令查报错的助手，改东西之前先问我。",
+      "must": ["能读文件", "能跑命令", "危险操作先问"],
+      "expect": { "purpose": "work", "packs": ["files", "shell"], "roleId": "operator", "name": "查错助手" }
+    },
+    {
+      "id": "companion-male",
+      "title": "陪人型（男性角色）",
+      "want": "造一个陪我说话的人，叫阿五，男的，话不多但记得住事。",
+      "must": ["陪人型默认过日子的手"],
+      "expect": { "purpose": "companion", "packs": [], "roleId": "operator", "name": "阿五", "gender": "male" }
+    },
+    {
+      "id": "task-runner",
+      "title": "跟一件事到底（按件事做）",
+      "want": "要一个我丢一件事给他，能记着进度、做完交差的助手。",
+      "must": ["按件事做，不是长期岗位"],
+      "expect": { "purpose": "task", "packs": ["tasks"], "roleId": "operator", "name": "跟办助手" }
+    },
+    {
+      "id": "coordinator-admin",
+      "title": "团队调度（管理档 · 能上网）",
+      "want": "要一个能开团队任务、看板、盯进度，还能上网查资料的管理助手。",
+      "must": ["能用团队任务板", "能上网", "能管人"],
+      "expect": { "purpose": "work", "packs": ["tasks", "web"], "roleId": "admin", "name": "调度总管" }
     }
   ]
 }

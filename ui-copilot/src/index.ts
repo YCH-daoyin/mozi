@@ -249,6 +249,7 @@ import {
 } from './companion-graph.js'
 import { attachGraphHub } from './graph-hub.js'
 import { sweepMemoryDecay } from './memory-decay.js'
+import { auditExport } from './audit-export.js'
 import {
   clearOwed,
   dueToAnswer,
@@ -2187,6 +2188,33 @@ export function apply(ctx: Context, rawConfig: Config): void {
    * 这里是"我到底说过什么"。**后者没有摘要、没有打分、没有挑选**——
    * 一旦这里也开始"提炼"，就没有任何地方能查回原话了。
    */
+  /**
+   * 审计 / 复盘导出（issue #3）：`GET /copilot/audit/export?format=csv|json&limit=50`。
+   * 只导 `auditBus.recent()` 的白名单字段（谁 / 何时 / 什么类型 / 结果 / 工具 / 来源 / 租户）；
+   * 没挂 `auditBus` 就回空表（不编）。
+   */
+  const offAuditExport = ctx.webServer.register({
+    kind: 'exact',
+    path: '/copilot/audit/export',
+    handler: async (req, res) => {
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      const format = url.searchParams.get('format') === 'csv' ? 'csv' : 'json'
+      const rawLimit = Number(url.searchParams.get('limit') ?? '')
+      const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(500, Math.floor(rawLimit)) : 50
+      const bus = optionalService<{ recent?: (limit?: number) => readonly ActivityEntryFace[] | undefined }>(ctx, 'auditBus')
+      const entries = bus?.recent?.(limit) ?? []
+      const body = auditExport(entries, format)
+      res.writeHead(200, {
+        'Content-Type': format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="audit-${new Date().toISOString().slice(0, 10)}.${format}"`,
+        'Cache-Control': 'no-store',
+        'Content-Length': Buffer.byteLength(body),
+      })
+      res.end(body)
+    },
+  })
+  ctx.effect(() => () => offAuditExport())
+
   const offRawList = ctx.webServer.register({
     kind: 'exact',
     path: '/copilot/memory/raw',
@@ -21133,6 +21161,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     offExpertConfigure()
     offFactoryProviders()
     offMemoryRecall()
+    offAuditExport()
     offRawList()
     offProvenance()
     offRevoke()
