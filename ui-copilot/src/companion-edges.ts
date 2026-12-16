@@ -30,9 +30,14 @@ export interface Edge {
   readonly firstAt: number
   /** 最近一次。 */
   readonly lastAt: number
-  /** 往来总条数（信 + 当面说话）。 */
+  /**
+   * 往来总条数（信 + 当面说话）。
+   *
+   * `0` = **只见过一面，还没说过话**（第四步 · 陌生人：`noteMeet`）；
+   * 见过、没往来过也是一条客观事实，不能因为"没说过话"就当没见过。
+   */
   readonly count: number
-  /** 最近一次是谁先开口的。 */
+  /** 最近一次是谁先开口的；只见面没说话时为空串。 */
   readonly lastFrom: string
   /** 信几条、当面说了几句（分开记：信是"留话"，说话是"在场"）。 */
   readonly letters: number
@@ -110,6 +115,47 @@ export async function noteEdge(
   return next
 }
 
+/**
+ * **记一笔"头一回见面"**——照过面了，还没说过话（第四步 · 陌生人）。
+ *
+ * 为什么单独一条而不是等到说话：见到一个人和跟他说过话是两件事。
+ * 只有说完话才记，就等于**街上擦肩而过的人永远不存在**；
+ * 记了它，`life.relations` 才有"还生"那一档可落（初识变成一段关系），
+ * 之后第一句话才是在这段关系上往上叠，而不是凭空冒出来。
+ *
+ * 只建不改：已经有的边原样返回（fresh=false），不重置 firstAt、不动计数。
+ *
+ * @param root - 世界根目录。
+ * @param one - 一端（谁）。
+ * @param other - 另一端（谁）。
+ * @param now - 什么时候照的面。
+ * @returns 那条边 + 是不是头一回见。
+ */
+export async function noteMeet(
+  root: string,
+  one: string,
+  other: string,
+  now: number,
+): Promise<{ readonly edge: Edge; readonly fresh: boolean }> {
+  if (one === other) throw new Error('自己跟自己不成一条边')
+  const rows = await readEdges(root)
+  const pair = pairOf(one, other)
+  const existing = rows.find(row => row.a === pair.a && row.b === pair.b)
+  if (existing !== undefined) return { edge: existing, fresh: false }
+  const next: Edge = {
+    a: pair.a,
+    b: pair.b,
+    firstAt: now,
+    lastAt: now,
+    count: 0,
+    lastFrom: '',
+    letters: 0,
+    talks: 0,
+  }
+  await writeEdges(root, [...rows, next])
+  return { edge: next, fresh: true }
+}
+
 /** 某个人跟谁有过来往（按最近一次排序）。 */
 export function edgesOf(rows: readonly Edge[], who: string): Edge[] {
   return rows
@@ -125,7 +171,13 @@ export function otherEnd(row: Edge, who: string): string {
 /** 一条边写成一句人话（只陈述事实）。 */
 export function edgeLine(row: Edge, now: number): string {
   const other = (side: string): string => (side === 'owner' ? '他' : side)
-  const hours = Math.max(0, Math.round((now - row.lastAt) / 3_600_000))
-  const when = hours < 1 ? '刚才' : hours < 24 ? `${hours} 小时前` : `${Math.round(hours / 24)} 天前`
-  return `${other(row.a)} ↔ ${other(row.b)}：来往 ${row.count} 次（信 ${row.letters} / 当面 ${row.talks}），最近一次 ${when}，${other(row.lastFrom)}先开的口`
+  const whenOf = (at: number): string => {
+    const hours = Math.max(0, Math.round((now - at) / 3_600_000))
+    return hours < 1 ? '刚才' : hours < 24 ? `${hours} 小时前` : `${Math.round(hours / 24)} 天前`
+  }
+  /** 只见面没说话：不许写出"来往 0 次 / 先开的口"这种自相矛盾的话。 */
+  if (row.count === 0 && row.talks === 0 && row.letters === 0) {
+    return `${other(row.a)} ↔ ${other(row.b)}：见过一面，还没说过话（${whenOf(row.firstAt)}）`
+  }
+  return `${other(row.a)} ↔ ${other(row.b)}：来往 ${row.count} 次（信 ${row.letters} / 当面 ${row.talks}），最近一次 ${whenOf(row.lastAt)}，${other(row.lastFrom)}先开的口`
 }

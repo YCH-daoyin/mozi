@@ -168,3 +168,13 @@ test('I-14 私聊那条 lifeBlock 也带 now.common，且说话时把今天城�
   assert.ok(source.includes('await ensureCommonEvent(COMPANION_LIFE_ROOT, lifeNow)'),
     '私聊说话也要把今天城里的事写进 events.jsonl')
 })
+
+test('I-15 第四步 · 陌生人：外客读时并入在场、初识挂在 tick 与屋里两条主路上（源码钉死）', async () => {
+  const source = await readFile(join(ROOT, 'src', 'index.ts'), 'utf8')
+  assert.match(source, /await meetGuestsHere\(now, \[entityId\]\)/, 'companionTick 必须让同处的外客与她初识')
+  assert.match(source, /const roomPresence = withGuestPresence\(/, 'speakInPlace 的在场名单必须把外客并进来')
+  assert.match(source, /await meetGuestsHere\(now, \[OWNER, entityId,/, '屋里说话时也要初识（她与老板同处）')
+  const members = await readFile(join(ROOT, 'src', 'companion-members.ts'), 'utf8')
+  assert.match(members, /export async function meetGuests\(/, '初识机制要在 companion-members 里')
+  assert.doesNotMatch(members, /writePresence\(/, '外客不许写进 presence.json（去处由 guests.json 说话）')
+})

@@ -227,8 +227,11 @@ import {
   type Queued,
 } from './companion-proactive.js'
 import { lingoPrompt, noteUsed, readLingo } from './companion-lingo.js'
-import { blankMember, groupPronoun, memberLine, memberOf, membersOf, peoplePrompt } from './companion-members.js'
-import type { Acquaintance, Member } from './companion-members.js'
+import {
+  blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
+  memberLine, memberOf, membersOf, peoplePrompt, withGuestPresence,
+} from './companion-members.js'
+import type { Acquaintance, Guest, Member } from './companion-members.js'
 import { checkRules, readRules, rulePrompt, settleRules, writeRules } from './companion-rule.js'
 import {
   beliefAbout,
@@ -270,6 +273,7 @@ import {
   withPresence,
   writePresence,
 } from './companion-place.js'
+import type { Presence } from './companion-place.js'
 import {
   aboutPerson,
   appendReflection,
@@ -4787,8 +4791,42 @@ export function apply(ctx: Context, rawConfig: Config): void {
    * @returns `rows` 是最近的前几条；`total` 是账上实际有来往的总人数（不含老板）。
    *   两个一起给，提示词才能说清"窗口外还有几位"，而不是让她把窗口当全图。
    */
+  /**
+   * **这一刻的世界里谁在哪儿**（第四步 · 陌生人）。
+   *
+   * 外客不写进 `presence.json`——他们的去处由 `world/guests.json` 说话；
+   * 读的时候并进来，所有"屋里还有谁"的路才看得到他们。
+   */
+  const presenceWithGuestsAt = async (now: number): Promise<{ readonly presence: Record<string, Presence>; readonly guests: readonly Guest[] }> => {
+    const raw = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({} as Record<string, Presence>))
+    const guests = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
+    return { presence: withGuestPresence(raw, guests, now), guests }
+  }
+
+  /** 名字 → 档案（角色包优先；没有包就查外客账；都没有就是 undefined——不编）。 */
+  const memberForName = async (name: string, guests: readonly Guest[]): Promise<Member | undefined> => {
+    const guest = guests.find(row => row.name === name.trim())
+    if (guest !== undefined) return guestMember(guest)
+    return memberOf(name).catch(() => undefined)
+  }
+
+  /**
+   * **碰上了就算初识**（第四步 · 陌生人）：把当下同处的人跟外客碰一面（幂等）。
+   * 不调模型、不改别人的位置，只记客观的边 + 她心里那一份"还生"档。
+   */
+  const meetGuestsHere = async (now: number, people: readonly string[]): Promise<void> => {
+    const guests = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
+    if (guests.length === 0) return
+    const met = await meetGuests(COMPANION_LIFE_ROOT, guests, people, now).catch(() => [])
+    for (const row of met) {
+      if (!row.first) continue
+      console.log(`${config.prefix} guest.meet guest=${row.guest} who=${row.who}`)
+    }
+  }
+
   const acquaintancesOf = async (self: string, limit = 4): Promise<{ readonly rows: Acquaintance[]; readonly total: number }> => {
     const rows = await readEdges(COMPANION_LIFE_ROOT).catch(() => [] as Awaited<ReturnType<typeof readEdges>>)
+    const guests = await ensureGuests(COMPANION_LIFE_ROOT, Date.now()).catch(() => [] as Guest[])
     /**
      * **她自己的那一半也要带上**：跟这个人走到哪一步、她自己想明白了什么。
      *
@@ -4801,7 +4839,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
     const out: Acquaintance[] = []
     for (const row of all.slice(0, limit)) {
       const name = otherEnd(row, self)
-      const member = await memberOf(name).catch(() => undefined)
+      const member = await memberForName(name, guests)
       const rel = life?.relations?.[name]
       out.push({
         member: member ?? blankMember(name),
@@ -5784,8 +5822,10 @@ export function apply(ctx: Context, rawConfig: Config): void {
      */
     const speakerLabel = speaker === '' || speaker === OWNER ? ownerLabel : speaker
     const fromOther = speaker !== '' && speaker !== OWNER
+    /** 外客账（第四步 · 陌生人）：这屋里可能有人从外头来。 */
+    const guestsNow = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
     /** 对面是谁（不是老板时才有）——见上面那段【跟你说话的是谁】。 */
-    const mate = fromOther ? (await memberOf(speaker).catch(() => undefined)) ?? blankMember(speaker) : undefined
+    const mate = fromOther ? (await memberForName(speaker, guestsNow)) ?? blankMember(speaker) : undefined
     const coordText = mate !== undefined
       ? `【跟你说话的是谁】\n${memberLine(mate)}`
       : (coordPrompt(selfData.coord) === ''
@@ -5847,10 +5887,20 @@ export function apply(ctx: Context, rawConfig: Config): void {
      *
      * 所以先数一眼：`presence` 里还有谁在这间屋。没有就是没有。
      */
-    const roomPresence = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+    const roomPresence = withGuestPresence(
+      await readPresence(COMPANION_LIFE_ROOT).catch(() => ({} as Record<string, Presence>)),
+      guestsNow,
+      now,
+    )
+    const guestNamesHere = new Set(guestsNow.map(row => row.name))
     const othersHere = Object.keys(roomPresence)
       .filter(who => who !== OWNER && who !== entityId)
       .filter(who => presenceOf(roomPresence, who, now).place === placeId)
+    /**
+     * **碰上了就算初识**：此刻同处一屋的人（含她、含老板）跟外客碰一面。
+     * 外客自己不当"去碰别人的人"传进去——他们各有自己的日子。
+     */
+    await meetGuestsHere(now, [OWNER, entityId, ...othersHere.filter(who => !guestNamesHere.has(who))])
     /**
      * **在场的人是谁——按名录查，不按印象猜。**
      *
@@ -5864,11 +5914,26 @@ export function apply(ctx: Context, rawConfig: Config): void {
      */
     const presentMembers = await (async (): Promise<Member[]> => {
       const list = await membersOf(othersHere).catch(() => [] as Member[])
-      /** **"她倒在地上"是此刻的事实，要能传到别人眼里**——不然没人知道她需要扶。 */
+      /** 她跟谁有过来往（`world/edges.json`）——没有边 = 还没跟这人打过交道。 */
+      const edgeRows = await readEdges(COMPANION_LIFE_ROOT).catch(() => [] as Awaited<ReturnType<typeof readEdges>>)
+      const touched = new Set(
+        edgeRows
+          .filter(row => row.a === entityId || row.b === entityId)
+          .map(row => otherEnd(row, entityId)),
+      )
       const out: Member[] = []
       for (const m of list) {
-        const life = await readLife(COMPANION_LIFE_ROOT, m.name, now).catch(() => undefined)
-        out.push(life?.fall === undefined ? m : { ...m, fallen: true })
+        const guest = guestsNow.find(row => row.name === m.name)
+        const base = guest === undefined ? m : guestMember(guest)
+        /** **"她倒在地上"是此刻的事实，要能传到别人眼里**——不然没人知道她需要扶。 */
+        const life = guest !== undefined
+          ? undefined
+          : await readLife(COMPANION_LIFE_ROOT, m.name, now).catch(() => undefined)
+        out.push({
+          ...base,
+          ...(life?.fall === undefined ? {} : { fallen: true }),
+          ...(touched.has(m.name) ? {} : { unmet: true }),
+        })
       }
       return out
     })()
@@ -6610,6 +6675,11 @@ export function apply(ctx: Context, rawConfig: Config): void {
       const now = Date.now()
       /** 今天城里的事：谁先醒谁写，一天只写一条（幂等）。 */
       await ensureCommonEvent(COMPANION_LIFE_ROOT, now).catch(() => undefined)
+      /**
+       * **第四步 · 陌生人**：这一拍里她要是跟外客同处一处，就算初识
+       * （记一条客观的边 + 她心里那一份"还生"档）。不调模型。
+       */
+      await meetGuestsHere(now, [entityId])
       /**
        * 0·0) **她自己说出口的事，往下推一步。**
        *
@@ -14916,18 +14986,23 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
          */
         const hereMembers: Member[] = []
         const othersHereLine = await (async (): Promise<string> => {
-          const rowsAll = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+          const at = Date.now()
+          const { presence: rowsAll, guests } = await presenceWithGuestsAt(at)
           const names = Object.entries(rowsAll)
             .filter(([who]) => who !== expert.name && who !== OWNER
-              && presenceOf(rowsAll, who, Date.now()).place === myPresence.place)
+              && presenceOf(rowsAll, who, at).place === myPresence.place)
             .map(([who]) => who)
           if (names.length === 0) return ''
+          const guestNames = new Set(guests.map(row => row.name))
           /**
            * 记一条边：**见过面就是见过面**，这是账不是看法。
            * 只写一次（noteEdge 自己会叠次数），所以这里直接调。
+           * 外客只记"见过一面"（初识）——还没说过话，不能记成'说了话'。
            */
+          await meetGuestsHere(at, [expert.name])
           for (const who of names) {
-            await noteEdge(COMPANION_LIFE_ROOT, expert.name, who, 'talk', Date.now()).catch(() => undefined)
+            if (guestNames.has(who)) continue
+            await noteEdge(COMPANION_LIFE_ROOT, expert.name, who, 'talk', at).catch(() => undefined)
           }
           /**
            * **"这儿还有：黄蓉、李师师。" 不够。**
@@ -14939,8 +15014,12 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           const hereRaw = await membersOf(names).catch(() => [] as Member[])
           const here: Member[] = []
           for (const m of hereRaw) {
-            const life = await readLife(COMPANION_LIFE_ROOT, m.name, Date.now()).catch(() => undefined)
-            here.push(life?.fall === undefined ? m : { ...m, fallen: true })
+            const guest = guests.find(row => row.name === m.name)
+            const base = guest === undefined ? m : guestMember(guest)
+            const life = guest !== undefined
+              ? undefined
+              : await readLife(COMPANION_LIFE_ROOT, m.name, at).catch(() => undefined)
+            here.push({ ...base, ...(life?.fall === undefined ? {} : { fallen: true }) })
           }
           hereMembers.push(...here)
           return peoplePrompt(here, '这儿还有谁')
@@ -19577,7 +19656,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
       const place = url.searchParams.get('place') ?? ''
       if (place === '') { sendJson(res, 400, { ok: false, error: 'place-required' }); return }
       const now = Date.now()
-      const all = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+      const { presence: all, guests } = await presenceWithGuestsAt(now)
       const places = await seedPlacesIfEmpty(COMPANION_LIFE_ROOT).catch(() => [])
       const target = findPlace(places, place)
       if (target === undefined) { sendJson(res, 404, { ok: false, error: 'no-such-place' }); return }
@@ -19612,6 +19691,10 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           return ownerOfThisHome !== undefined && row.place === HOME_PLACE && ownerOfThisHome === who
         })
         .map(([who]) => who)
+      {
+        const guestNames = new Set(guests.map(row => row.name))
+        await meetGuestsHere(now, [OWNER, ...present.filter(who => !guestNames.has(who))])
+      }
       const me = await ownerPlace()
       /**
        * **她此刻在做什么**（2026-11-29 补，给分镜用）。
@@ -19758,7 +19841,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
      * 五轮够一段真的谈起来（问 → 答 → 追问 → 认 → 收），再多就是在硬撑。
      */
     if (depth >= 5) return []
-    const all = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+    const { presence: all, guests: guestsHere } = await presenceWithGuestsAt(now)
     const places = await seedPlacesIfEmpty(COMPANION_LIFE_ROOT).catch(() => [])
     const target = findPlace(places, place)
     const name = target?.name ?? '这儿'
@@ -19778,6 +19861,9 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         return ownerOfThisHome !== undefined && row.place === HOME_PLACE && ownerOfThisHome === who
       })
       .map(([who]) => who)
+    const guestNamesHere = new Set(guestsHere.map(row => row.name))
+    /** 第四步 · 陌生人：这一句所在的屋里，同处的人跟外客碰上了就算初识。 */
+    await meetGuestsHere(now, [speaker, ...here.filter(who => !guestNamesHere.has(who))])
     /**
      * **流言：这一句里提到了谁**（2026-12-15 13:44）。
      * 听见的人 = 这里的 `here`（在场、且不是说话人自己）。
@@ -19793,6 +19879,8 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     })().catch(() => undefined)
     const replies: { who: string; text: string }[] = []
     for (const who of here) {
+      /** 外客不在陪伴型名册上（不是 agent）——听见了、被看见，但不由这条去应话。 */
+      if (guestNamesHere.has(who)) continue
       /**
        * **她的话由 `speakInPlace` 自己落盘，这里不许再写一遍。**
        *
@@ -19908,7 +19996,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
        * 从此"老板说话"和"某个人说话"是同一条路，不再各写一份。
        */
       const replies = await sayAs(place, OWNER, text, { now })
-      const all = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+      const { presence: all } = await presenceWithGuestsAt(now)
       /**
        * **私宅映射**（2026-11-29）。
        *
@@ -19959,7 +20047,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     handler: async (_req, res) => {
       const now = Date.now()
       const places = await seedPlacesIfEmpty(COMPANION_LIFE_ROOT).catch(() => [])
-      const all = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+      const { presence: all } = await presenceWithGuestsAt(now)
       /** 此刻谁在哪儿；时间到了的人算已经回来（不能挂着一个永久的"在外面"）。 */
       /**
        * **有记录的人 + 名册里的陪伴型**（2026-11-29 统一口径，与 `/copilot/world/room` 同一处）。

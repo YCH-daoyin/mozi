@@ -6,6 +6,20 @@
 
 ## Unreleased
 
+### 第四步 · 陌生人（鲁班做，2026-12-16）：外客 + 初识 → 还生档
+
+- `world/guests.json`（`Guest`：名字 / 性别 / 岁数 / 手艺 / 从哪儿来 / **自己的事（errand）** / 此刻在哪儿 / 来走窗口）；
+  `seedGuests` 首批两位（柳三 跑单帮·街、沈姑 绣活·茶楼），`ensureGuests` 只在账空时放一次。
+- `withGuestPresence`：读时把还在这儿的外客并进 presence（**不写回** presence.json）；屋里 / 离家 / 房间接口 / places 都看得见，过窗口就不在。
+- `noteMeet`（`companion-edges.ts`）：初识记一条 `count: 0` 的边（见过一面、还没说过话）；
+  `meetGuests` 同处一屋即初识 → 往她的 `life.relations[外客]` 落 `stranger`（还生档），只此一次、幂等；接在
+  `companionTick` / `speakInPlace` / `sayAs` / 房间接口 / 离家路上。
+- 提示词：`now.people` 外客带档案 + `unmet`（还没打过交道）；`past.acquaintances` 只见面没说话写「见过一面，还没说过话」；
+  `edgeLine` 同样不再写「来往 0 次」。
+- 顺手修 `dashboard.ts` 的 `rank`：`localeCompare` → 码点排序（跟随机器语言环境会飘）。
+- 测试：`companion-members.test.mjs` +5、`companion-invariants.test.mjs` I-15（初识必须挂在 tick 与屋里两条主路 + 外客不许写进 presence.json）；
+  ui-copilot 1215 → **1221**；README/quickstart/G3 基线同步；`social`/世界页展示仍"还差"（照实记在 `社会状态与计划.md`）。
+
 ### 修「饿倒起不来」的死锁（2026-12-16，2026-12-14「会疼」埋的）
 
 实测：8 位陪伴型里 4 位（妲己 / 金镶玉 / 阿箬 / 黄蓉，12-16 11:54 倒下）躺到 18 点还起不来。三条路一起堵：

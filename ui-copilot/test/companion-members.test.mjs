@@ -18,17 +18,29 @@ import test from 'node:test'
 
 import {
   acquaintanceLine,
+  activeGuests,
   ageWord,
   blankMember,
+  ensureGuests,
   groupPronoun,
+  guestMember,
+  guestsAt,
   knownPrompt,
+  meetGuests,
   memberLine,
   memberOf,
   membersOf,
   peoplePrompt,
   pronounOf,
+  readGuests,
+  seedGuests,
+  withGuestPresence,
+  writeGuests,
 } from '../lib/companion-members.js'
 import { buildSelf, loadSelfData } from '../lib/companion-self.js'
+import { readEdges } from '../lib/companion-edges.js'
+import { readLife } from '../lib/companion-life.js'
+import { readPresence, writePresence } from '../lib/companion-place.js'
 
 const NOW = new Date('2026-12-14T16:00:00+08:00').getTime()
 
@@ -396,3 +408,130 @@ async function memberFor() {
   assert.ok(member !== undefined)
   return member
 }
+
+/* ------------------------------------------------------------------ *
+ * 第四步 · 陌生人（外客 / 初识，2026-12-16）
+ * ------------------------------------------------------------------ */
+
+test('第四步·陌生人：外客真的存在——有名有姓有去处，有自己的事，窗口一过就不在', async () => {
+  const seeded = seedGuests(NOW)
+  assert.ok(seeded.length >= 1, '世界里得有真的外客，不能只有一条规则')
+  for (const guest of seeded) {
+    assert.ok(guest.name !== '' && guest.place !== '', '外客要有名字、有去处')
+    assert.ok(guest.from !== '' && guest.errand !== '', '外客有自己的来处和要办的事（操心的判据）')
+  }
+  const root = await mkdtemp(join(tmpdir(), 'guests-'))
+  try {
+    const first = await ensureGuests(root, NOW)
+    assert.equal(first.length, seeded.length)
+    const again = await readGuests(root)
+    assert.deepEqual(again, first, '头一回放进去以后，再读不许重放')
+    const here = guestsAt(again, 'teahouse', NOW)
+    assert.ok(here.length >= 1, '此刻茶楼里该有位外客')
+    assert.ok(activeGuests(again, NOW + 60_000).length >= 1)
+    assert.equal(activeGuests(again, NOW + 100 * 24 * 3_600_000).length, 0, '窗口过了就不在场所里了')
+    /** 手写一份空账时要能读回来（坏行跳过，不编）。 */
+    await writeGuests(root, [{ id: 'x', name: '某人', gender: '男', age: 30, hand: '', from: '', errand: '', place: 'street', since: NOW, until: 0 }])
+    const simple = await readGuests(root)
+    assert.equal(simple.length, 1)
+    assert.equal(simple[0].name, '某人')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('外客并进 presence：同处的人才看得见，走了就不在；不写回原表', () => {
+  const guests = seedGuests(NOW)
+  const resident = { 黄蓉: { place: 'teahouse', since: NOW, why: '', until: 0, from: 'room' } }
+  const merged = withGuestPresence(resident, guests, NOW)
+  assert.equal(merged['黄蓉'].place, 'teahouse')
+  const shen = guests.find(guest => guest.name === '沈姑')
+  assert.ok(shen !== undefined)
+  assert.equal(merged[shen.name]?.place, shen.place)
+  const later = withGuestPresence(resident, guests, NOW + 100 * 24 * 3_600_000)
+  assert.equal(later[shen.name], undefined, '走了就不在')
+  assert.deepEqual(Object.keys(resident), ['黄蓉'], '不许改原来那份 presence')
+})
+
+test('初识变成一段关系：同处一屋就记一条"见过一面"的边，她心里落"还生"档', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'guests-meet-'))
+  try {
+    const guests = seedGuests(NOW)
+    const shen = guests.find(guest => guest.place === 'teahouse')
+    assert.ok(shen !== undefined)
+    await writePresence(root, { 黄蓉: { place: shen.place, since: NOW, why: '', until: 0, from: 'room' } })
+    const met = await meetGuests(root, guests, ['黄蓉'], NOW)
+    assert.ok(met.some(row => row.who === '黄蓉' && row.guest === shen.name && row.first === true))
+    const edges = await readEdges(root)
+    const edge = edges.find(row => (row.a === '黄蓉' && row.b === shen.name) || (row.a === shen.name && row.b === '黄蓉'))
+    assert.ok(edge !== undefined, '初识要在客观账上有一条边')
+    assert.equal(edge.firstAt, NOW)
+    assert.equal(edge.count, 0, '还没说过话')
+    assert.equal(edge.talks, 0)
+    assert.equal(edge.letters, 0)
+    const life = await readLife(root, '黄蓉', NOW)
+    assert.equal(life.relations[shen.name]?.stage, 'stranger', '心里那一份落在还生档')
+    assert.equal(life.relations[shen.name]?.since, NOW)
+    /** 第二回不再改（初识只有一次），账上也只有这一条边。 */
+    const again = await meetGuests(root, guests, ['黄蓉'], NOW + 60_000)
+    assert.ok(!again.some(row => row.first))
+    assert.equal((await readEdges(root)).length, 1)
+    /** 没同处的人不算见过。 */
+    const other = await meetGuests(root, guests, ['李师师'], NOW)
+    assert.ok(!other.some(row => row.who === '李师师' && row.first))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('只见面没说话：账上不写"0 回"，写"见过一面，还没说过话"', () => {
+  const shen = seedGuests(NOW).find(guest => guest.place === 'teahouse')
+  assert.ok(shen !== undefined)
+  const member = guestMember(shen)
+  const line = acquaintanceLine({
+    member, firstAt: NOW - 5 * 60_000, lastAt: NOW - 5 * 60_000,
+    count: 0, letters: 0, talks: 0, lastFrom: '',
+  }, NOW, '黄蓉')
+  assert.match(line, /见过一面，还没说过话/)
+  assert.doesNotMatch(line, /来往过 0 回|上回是/)
+  assert.match(line, /沈姑/)
+  assert.match(line, /从府城来/)
+  const people = peoplePrompt([{ ...member, unmet: true }])
+  assert.match(people, /从府城来/)
+  assert.match(people, /来办的事/)
+  assert.match(people, /你还没跟这人打过交道/)
+})
+
+test('她的提示词里真的看见外客：在场名单有档案，认得的人那张账有初识', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'guests-prompt-'))
+  try {
+    const guests = seedGuests(NOW)
+    const shen = guests.find(guest => guest.place === 'teahouse')
+    assert.ok(shen !== undefined)
+    const data = await loadSelfData(root, '李师师', NOW)
+    const member = guestMember(shen)
+    const parts = buildSelf({
+      name: '李师师', now: NOW, mode: 'room',
+      place: { id: 'teahouse', name: '茶楼' },
+      present: [member],
+      acquaintances: [{
+        member, firstAt: NOW - 60_000, lastAt: NOW - 60_000,
+        count: 0, letters: 0, talks: 0, lastFrom: '',
+      }],
+      heard: '这位是？', coordText: '', officerBlock: '', nowBlock: '', atHome: false,
+    }, data)
+    const people = parts.find(row => row.id === 'now.people')
+    assert.ok(people !== undefined, 'now.people 段该在')
+    assert.match(people.text, /沈姑/)
+    assert.match(people.text, /从府城来/)
+    const acq = parts.find(row => row.id === 'past.acquaintances')
+    assert.ok(acq !== undefined, 'past.acquaintances 段该在')
+    assert.match(acq.text, /见过一面，还没说过话/)
+    /** 账只摆到这个人的来处与事，不替她下"算什么"的结论。 */
+    assert.doesNotMatch(acq.text, /你们算「亲近」|你们算「熟了」/)
+    /** presence 没被这次 buildSelf 改动（它只读）。 */
+    assert.deepEqual(await readPresence(root), {})
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

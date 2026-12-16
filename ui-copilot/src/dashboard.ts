@@ -104,11 +104,16 @@ export interface DashboardFacts {
   }[]
 }
 
-/** Count occurrences into a descending list. */
+/**
+ * Count occurrences into a descending list.
+ *
+ * 并列的按键按码点排，**不用 `localeCompare`**：它会跟着机器的语言环境变，
+ * 同一份数据在不同机器上排出来的顺序不一样（测试与榜都会飘）。
+ */
 function rank(map: Map<string, number>): { key: string; count: number }[] {
   return [...map.entries()]
     .map(([key, count]) => ({ key, count }))
-    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key))
+    .sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
 }
 
 /**

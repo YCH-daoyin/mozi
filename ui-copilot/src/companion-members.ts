@@ -33,8 +33,15 @@
  * @module ui-copilot/companion-members
  */
 
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { loadPack } from './companion-pack.js'
 import { packDirOf } from './companion-selfimage.js'
+import { noteMeet } from './companion-edges.js'
+import { presenceOf, readPresence } from './companion-place.js'
+import type { Presence } from './companion-place.js'
+import { readLife, withRelation, writeLife } from './companion-life.js'
+import type { LifeState } from './companion-life.js'
 
 /**
  * 一份成员档案。
@@ -66,6 +73,24 @@ export interface Member {
    * 给旁人看的那一行写出来：**她倒着，别人要能看见，才谈得上扶。**
    */
   readonly fallen?: boolean
+  /**
+   * **外客**（第四步 · 陌生人）：从哪儿来、来办什么事。
+   *
+   * 只有外客才有——名录上的人不写这两样。它摆的是**他自己的事**
+   * （基座 §2.2：共此在的判据是"有没有它自己会为之操心的事"），
+   * 不是给他加的台词。
+   */
+  readonly guest?: {
+    readonly from: string
+    readonly errand: string
+  }
+  /**
+   * **你还没跟这人打过交道**（`world/edges.json` 里没有你这一条）。
+   *
+   * 这是账上的事实，不是评价——由调用方按边表算好传进来。
+   * **初识之后**这条边就有了（`count: 0`），这一栏就不再写着"没打过交道"。
+   */
+  readonly unmet?: boolean
 }
 
 /** 性别 → 代词。没登记就是空串（不猜）。 */
@@ -177,6 +202,13 @@ export const memberLine = (member: Member): string => {
   const tail: string[] = []
   if (member.called !== '') tail.push(`旁人叫${member.pronoun === '' ? '' : member.pronoun}「${member.called}」`)
   if (member.pronoun !== '') tail.push(`说到${member.pronoun}用「${member.pronoun}」`)
+  if (member.guest !== undefined) {
+    const from = member.guest.from.trim()
+    const errand = member.guest.errand.trim()
+    if (from !== '') tail.push(`从${from}来`)
+    if (errand !== '') tail.push(`来办的事：${errand}`)
+  }
+  if (member.unmet === true) tail.push('你还没跟这人打过交道')
   if (member.fallen === true) tail.push('这会儿倒在地上，起不来')
   return tail.length === 0 ? head : `${head}：${tail.join('；')}。`
 }
@@ -309,6 +341,10 @@ export const acquaintanceLine = (row: Acquaintance, now: number, self: string): 
   const age = ageWord(row.member.age)
   if (age !== '') facts.push(age)
   if (row.member.hand !== '') facts.push(row.member.hand)
+  if (row.member.guest !== undefined) {
+    if (row.member.guest.from.trim() !== '') facts.push(`从${row.member.guest.from.trim()}来`)
+    if (row.member.guest.errand.trim() !== '') facts.push(`来办的事：${row.member.guest.errand.trim()}`)
+  }
   const head = facts.length === 0 ? `- ${row.member.name}` : `- ${row.member.name}（${facts.join('，')}）`
   const ways: string[] = []
   /** **当面**和**留话**分开说：一个是在场说的，一个是隔着日子递过去的。 */
@@ -317,6 +353,14 @@ export const acquaintanceLine = (row: Acquaintance, now: number, self: string): 
   if (ways.length === 0) ways.push(`来往过 ${String(row.count)} 回`)
   const who = row.lastFrom === self ? '你' : (row.member.pronoun === '' ? '对方' : row.member.pronoun)
   const called = row.member.called === '' ? '' : `，旁人叫她「${row.member.called}」`
+  /**
+   * **只见了一面、还没说过话**（第四步 · 陌生人，`noteMeet` 记的那条边）。
+   *
+   * 不许写成"来往过 0 回；上回是 先开的口"——那是机器拼出来的话。
+   */
+  if (row.count === 0 && row.talks === 0 && row.letters === 0) {
+    return `${head}${called}：见过一面，还没说过话；头一回碰见：${timeAgo(row.firstAt, now)}。`
+  }
   /**
    * **用冒号，不用"是"。**
    *
@@ -407,4 +451,236 @@ export const knownPrompt = (
       : '心里空、想找谁说一句的时候——这会儿你们在一处，说不说，你定。')
   }
   return lines.join('\n')
+}
+
+/* ------------------------------------------------------------------ *
+ * 外客 / 陌生人（第四步 · 2026-12-16）
+ *
+ * 判据（哲学基座 §18）：原来 36 条边 = 完全图——九个人互相全连上了，没有一对
+ * 没往来过，于是没有初识、没有试探、没有提防。
+ *
+ * 这里放进来的不是"街上的人"（那是常人，只在她问的时候存在），
+ * 是**真的人**：有名字、有性别岁数、有自己的事（`errand`），
+ * 从哪儿来、什么时候来、什么时候走都记在世界账上（`world/guests.json`），
+ * 在场所里和谁同处一屋就真的碰得上。
+ *
+ * 两条界线：
+ * 一、**外客的存在与去处由世界数据说话，不由模型现编**；
+ * 二、**"初识"是客观的**（`noteMeet` 记一条 count=0 的边），
+ *    她心里那一份（`life.relations` 里"还生"档）从初识这一刻起有账可记——
+ *    往后变成什么关系，还是她自己的事。
+ * ------------------------------------------------------------------ */
+
+/**
+ * 一位外客。
+ *
+ * 字段全是**世界账上登记过的事实**，不是给她加的台词。
+ * `errand` 是这个人自己的操心（基座 §2.2 拿来判"是不是共此在"的那一条）。
+ */
+export interface Guest {
+  readonly id: string
+  readonly name: string
+  readonly gender: string
+  readonly age: number
+  readonly hand: string
+  readonly called?: string
+  /** 从哪儿来（一句事实）。 */
+  readonly from: string
+  /** 他自己要办的事。 */
+  readonly errand: string
+  /** 此刻在哪个地方（地点 id）。 */
+  readonly place: string
+  /** 什么时候到的；到点之前不算在场。 */
+  readonly since: number
+  /** 待到什么时候；0 = 没定。到点之后就不在场所里了。 */
+  readonly until: number
+}
+
+/** 外客账放在世界目录下（不属于任何一个人）。 */
+export const guestsFile = (root: string): string => join(root, 'world', 'guests.json')
+
+const guestText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+const guestNum = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
+
+/** 读外客账；坏了、没建过都当空（**不编一个出来**）。 */
+export async function readGuests(root: string): Promise<Guest[]> {
+  try {
+    const raw = JSON.parse(await readFile(guestsFile(root), 'utf8')) as unknown
+    if (!Array.isArray(raw)) return []
+    const out: Guest[] = []
+    for (const item of raw) {
+      if (item === null || typeof item !== 'object') continue
+      const row = item as Record<string, unknown>
+      const name = guestText(row['name'])
+      const place = guestText(row['place'])
+      const since = guestNum(row['since'])
+      const until = guestNum(row['until'])
+      if (name === '' || place === '' || since <= 0) continue
+      out.push({
+        id: guestText(row['id']) || name,
+        name,
+        gender: guestText(row['gender']),
+        age: guestNum(row['age']),
+        hand: guestText(row['hand']),
+        ...(guestText(row['called']) === '' ? {} : { called: guestText(row['called']) }),
+        from: guestText(row['from']),
+        errand: guestText(row['errand']),
+        place,
+        since,
+        until,
+      })
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
+/** 写外客账（原子写）。 */
+export async function writeGuests(root: string, rows: readonly Guest[]): Promise<void> {
+  const file = guestsFile(root)
+  await mkdir(dirname(file), { recursive: true })
+  const temp = `${file}.${process.pid}.tmp`
+  await writeFile(temp, JSON.stringify(rows, null, 2), 'utf8')
+  await rename(temp, file)
+}
+
+/**
+ * 世界的第一批外客（只在账还空着时放进去一次）。
+ *
+ * 两个人，各办各的事：一个赶路收菌子，一个来寻活计、打听失散的妹子。
+ * 他们不是为谁来的——**外客有自己的日子，顺路才撞得上**。
+ */
+export function seedGuests(now: number): Guest[] {
+  const hour = 3_600_000
+  return [
+    {
+      id: 'waike-liu',
+      name: '柳三',
+      gender: '男',
+      age: 36,
+      hand: '跑单帮',
+      from: '南边渡口',
+      errand: '把一担干菌子送到布庄，落雪前搭船回去',
+      place: 'street',
+      since: now,
+      until: now + 48 * hour,
+    },
+    {
+      id: 'waike-shen',
+      name: '沈姑',
+      gender: '女',
+      age: 27,
+      hand: '绣活',
+      called: '沈姑娘',
+      from: '府城',
+      errand: '寻绣庄的活计，顺道打听失散的妹子',
+      place: 'teahouse',
+      since: now,
+      until: now + 72 * hour,
+    },
+  ]
+}
+
+/** 读外客账；头一回（空着）就放第一批进去，之后只读不补。 */
+export async function ensureGuests(root: string, now: number): Promise<Guest[]> {
+  const rows = await readGuests(root)
+  if (rows.length > 0) return rows
+  const seeded = seedGuests(now)
+  await writeGuests(root, seeded).catch(() => undefined)
+  return seeded
+}
+
+/** 此刻还在这儿的外客（`since ≤ now < until`；until=0 算一直待到另有交代）。 */
+export const activeGuests = (rows: readonly Guest[], now: number): Guest[] =>
+  rows.filter(row => row.since <= now && (row.until === 0 || now < row.until))
+
+/** 此刻在某个地方的外客。 */
+export const guestsAt = (rows: readonly Guest[], place: string, now: number): Guest[] =>
+  activeGuests(rows, now).filter(row => row.place === place)
+
+/** 外客的档案（给在场名单看：性别、岁数、手艺、称谓 + 他从哪儿来、要办什么）。 */
+export const guestMember = (guest: Guest): Member => ({
+  name: guest.name,
+  gender: guest.gender,
+  pronoun: pronounOf(guest.gender),
+  called: guest.called ?? '',
+  hand: guest.hand,
+  age: guest.age,
+  guest: { from: guest.from, errand: guest.errand },
+})
+
+/**
+ * 把还在这儿的外客并进 `presence`（读的时候合，**不写回** presence.json）。
+ *
+ * 为什么要合：屋里/场子里的"还有谁"全从 presence 读；不合进来，
+ * 外客就算站在茶楼里，她也看不到——那等于"存在但不被遇上"。
+ */
+export function withGuestPresence(
+  all: Readonly<Record<string, Presence>>,
+  guests: readonly Guest[],
+  now: number,
+): Record<string, Presence> {
+  const out: Record<string, Presence> = { ...all }
+  for (const guest of activeGuests(guests, now)) {
+    out[guest.name] = {
+      place: guest.place,
+      since: guest.since,
+      why: guest.errand,
+      until: guest.until,
+      from: '',
+    }
+  }
+  return out
+}
+
+/** 一次初识：谁跟哪位外客碰上了。 */
+export interface Meeting {
+  readonly guest: string
+  readonly who: string
+  /** 是不是头一回碰见（边是这一下才建起来的）。 */
+  readonly first: boolean
+}
+
+/**
+ * **碰上了就算初识。**
+ *
+ * 只对"此刻在同一处"的人生效（位置读的是同一个 presence）。
+ * 头一回见：
+ * - 客观账 `world/edges.json` 建一条 `count: 0` 的边（还没说话，但已照过面）；
+ * - 她心里那一份 `life.relations[外客]` 落下"还生"档（`since` = 碰面时刻）。
+ * 第二次再碰上什么也不改——**初识只有一次**。
+ *
+ * @param root - 陪伴型根目录。
+ * @param guests - 外客账。
+ * @param people - 可能在场的人（传陪伴型的名字与 `owner`；外客自己会跳过）。
+ * @param now - 现在。
+ * @returns 这一下发生的碰面（含不是头一回的）。
+ */
+export async function meetGuests(
+  root: string,
+  guests: readonly Guest[],
+  people: readonly string[],
+  now: number,
+): Promise<readonly Meeting[]> {
+  const active = activeGuests(guests, now)
+  if (active.length === 0) return []
+  const presence = await readPresence(root).catch(() => ({} as Record<string, Presence>))
+  const out: Meeting[] = []
+  for (const guest of active) {
+    for (const raw of people) {
+      const who = raw.trim()
+      if (who === '' || who === guest.name) continue
+      if (presenceOf(presence, who, now).place !== guest.place) continue
+      const met = await noteMeet(root, who, guest.name, now).catch(() => undefined)
+      if (met === undefined) continue
+      out.push({ guest: guest.name, who, first: met.fresh })
+      if (!met.fresh || who === 'owner') continue
+      const life = await readLife(root, who, now).catch(() => undefined as LifeState | undefined)
+      if (life === undefined || life.relations[guest.name] !== undefined) continue
+      await writeLife(root, withRelation(life, guest.name, { stage: 'stranger', since: now, evidence: 0 }))
+        .catch(() => undefined)
+    }
+  }
+  return out
 }
