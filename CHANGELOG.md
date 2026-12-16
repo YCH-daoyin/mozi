@@ -26,6 +26,9 @@
 - `ui-copilot/src/graph-hub.ts` 多 `writingApi()`；`writing-store.ts` 门面改为经它转调
   （原来 `export * from '@mozhi/mem-graph'`）。
 - 测试：ui-copilot 1201 → 1202；mem-graph 9 → 10；guardrails G3 基线同步。
+- `mem-graph/plugin` 的 `apply` 修复：**空配置不擦** ui-copilot 已注入的连接参数
+  （`configureGraphStores` 是整块替换不是合并）；有非空值才覆盖。补 `plugin.test.mjs` 3 条
+  （name/inject/注册、空配置不擦、带配置生效）→ mem-graph 10 → 13。
 
 ### R2 第四步：ui-copilot 从 `memoryProviders` 取图记忆（没挂就回退本地库）
 

@@ -29,7 +29,13 @@ export function apply(
   },
   config: GraphStoreConfig = {},
 ): void {
-  configureGraphStores(config)
+  /**
+   * 空配置**不擦**现有连接设置：ui-copilot 的 `apply()` 可能已经把 profile 的 `stores`
+   * 注入进来了（`configureGraphStores` 是整块替换，不是合并）。
+   */
+  const hasAny = Object.values(config).some(value =>
+    typeof value === 'string' ? value.trim() !== '' : value === true)
+  if (hasAny) configureGraphStores(config)
   const hub = ctx.memoryProviders
   if (hub === undefined) {
     throw new Error('mem-graph: ctx.memoryProviders is not mounted')
