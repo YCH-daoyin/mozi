@@ -110,3 +110,33 @@ test('动作表里有"扶人一把"', () => {
   assert.equal(hit.name, '扶人一把')
   assert.ok(hit.say.includes('扶一把'))
 })
+
+
+test('吃一口就起得来（阈值 0.65）：1.0 吃 0.4 → 0.6 < 0.65', () => {
+  const base = EMPTY_LIFE('测', NOW)
+  const fallen = { ...base, desires: { ...base.desires, hunger: 1, thirst: 0.2 }, updatedAt: NOW, fall: { since: NOW, why: 'hunger' } }
+  const s1 = satisfy(fallen, 'hunger', 0.4)
+  assert.ok(Math.abs((s1.desires.hunger ?? 0) - 0.6) < 1e-9)
+  const out = advance({ ...s1, updatedAt: NOW }, NOW + 60_000)
+  assert.equal(out.state.fall, undefined, '吃了一口（降到 0.6）就该站起来')
+})
+
+test('没人扶的出口：躺够 8 小时自己缓过来（不是满血）', () => {
+  const base = EMPTY_LIFE('测', NOW)
+  /** updatedAt 要早于 now，不然 advance() 的 `hours <= 0` 直接原样返回。 */
+  const fallen = { ...base, desires: { ...base.desires, hunger: 0.99, thirst: 0.99 }, updatedAt: NOW - 60_000, fall: { since: NOW - 9 * 3_600_000, why: 'hunger' } }
+  const out = advance(fallen, NOW)
+  assert.equal(out.state.fall, undefined, '躺够 8 小时该自己起来')
+  assert.ok((out.state.desires.hunger ?? 1) <= 0.5 + 1e-9)
+  assert.ok((out.state.desires.thirst ?? 1) <= 0.5 + 1e-9)
+  /** 没到 8 小时：还倒着。 */
+  const early = advance({ ...fallen, fall: { since: NOW - 1 * 3_600_000, why: 'hunger' } }, NOW)
+  assert.ok(early.state.fall !== undefined)
+})
+
+test('`where: home` 要映射到地点表的 room（否则倒在外面的人走不回家）', async () => {
+  const { placeIdOf } = await import('../lib/companion-place.js')
+  assert.equal(placeIdOf('home'), 'room')
+  assert.equal(placeIdOf('well'), 'well')
+  assert.ok(spec('eat').where.includes('home'))
+})

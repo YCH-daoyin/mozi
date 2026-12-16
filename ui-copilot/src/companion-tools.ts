@@ -64,6 +64,7 @@ import { changeSilver, owe, pay, readPurse, repay, writePurse } from './companio
 import {
   HOME_OWNER,
   HOME_PLACE,
+  placeIdOf,
   closedLookOf,
   findPlace,
   happeningsOf,
@@ -459,7 +460,9 @@ export function registerCompanionTools(
       let walked: string | undefined
       if (!spec.where.includes(placeKey)) {
         const wantKey = spec.where.length === 1 ? spec.where[0] : undefined
-        const targetPlace = wantKey === undefined ? undefined : places.find(row => row.id === wantKey)
+        /** `where: ['home']` = 她自己的屋子；地点表里的 id 是 HOME_PLACE（'room'）。不换就永远找不到 → 倒在外面的人走不回家吃。 */
+        const wantId = wantKey === undefined ? undefined : placeIdOf(wantKey)
+        const targetPlace = wantId === undefined ? undefined : places.find(row => row.id === wantId)
         if (wantKey === undefined || targetPlace === undefined) {
           /**
            * **不许只说"得在别处做"。**

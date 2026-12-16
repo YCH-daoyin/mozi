@@ -208,6 +208,12 @@ export interface Presence {
 export const HOME_PLACE = 'room'
 
 /**
+ * 动作表里 `where: ['home']` 说的是**她自己的屋子**；地点表里的 id 是 `HOME_PLACE`（'room'）。
+ * 不换，`places.find(row => row.id === 'home')` 永远找不到 → 倒在外面的人"走回家吃"的分支直接报错。
+ */
+export const placeIdOf = (where: string): string => (where === 'home' ? HOME_PLACE : where)
+
+/**
  * **一开始就有的那一整个世界。**
  *
  * 不是"三个能去的地方"：门外一级台阶、楼道、水房、门厅、街，

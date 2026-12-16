@@ -91,9 +91,19 @@ export const DESIRES: Record<DesireKey, DesireSpec> = {
 export const COLLAPSE_HUNGER = 0.96
 /** 渴到这条线也倒下。 */
 export const COLLAPSE_THIRST = 0.96
-/** 两样都退到这条线以下，才自己起得来。 */
-export const REVIVE_HUNGER = 0.55
-export const REVIVE_THIRST = 0.55
+/** 两样都退到这条线以下，才自己起得来。（2026-12-16：0.55 → 0.65 —— 吃一口 0.4 从 1.0 只到 0.6，原来起不来） */
+export const REVIVE_HUNGER = 0.65
+export const REVIVE_THIRST = 0.65
+
+/**
+ * **没人扶时的出口**（2026-12-16 修）。
+ *
+ * 原来：倒下 → 只能吃/喝、不能出门、cook 也不许；阈值对不上（0.55 vs 吃一口剩 0.6）→
+ * 实测 4 位陪伴型（妲己/金镶玉/阿箬/黄蓉，12-16 11:54 倒下）躺到 18 点还起不来：
+ * 活着的死。加一条：躺够这么久，自己缓过来——**饥渴压到 0.5，人还虚着**，不是满血。
+ */
+export const FALL_SELF_REVIVE_MS = 8 * 3_600_000
+export const FALL_SELF_REVIVE_TO = 0.5
 
 /**
  * **倒下的状态**（`life.fall`）。
@@ -1274,6 +1284,11 @@ export function advance(state: LifeState, now: number): AdvanceResult {
   if (fall === undefined && (starved || parched)) {
     fall = { since: now, why: starved ? 'hunger' : 'thirst' }
   } else if (fall !== undefined && next.hunger < REVIVE_HUNGER && next.thirst < REVIVE_THIRST) {
+    fall = undefined
+  } else if (fall !== undefined && now - fall.since >= FALL_SELF_REVIVE_MS) {
+    /** 没人扶、也吃不上时自己缓过来（只缓到能起身，饥渴还在）。 */
+    next.hunger = Math.min(next.hunger, FALL_SELF_REVIVE_TO)
+    next.thirst = Math.min(next.thirst, FALL_SELF_REVIVE_TO)
     fall = undefined
   }
   return {
