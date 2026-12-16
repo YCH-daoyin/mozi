@@ -6,6 +6,13 @@
 
 ## Unreleased
 
+### 修：关系网页面（/copilot/social）白屏停在"正在打开……"（2026-12-16 21:1x）
+
+- 病根：`social-page.ts` 内联脚本里 `showHome()` 在 `pull()` **之前**先跑一次（首屏提示），此时 `data` 还是 `null`；外客那段（12-16 18:58 加）直接读 `data.guests` → 抛 `Cannot read properties of null (reading 'guests')`，整段脚本断在那里，`pull()` 没跑到，页面停在「正在打开……」。
+- 修：`showHome()` 里外客改 `(data !== null && data.guests) || []`；加 `homeOpen` 记首页开着 → 数据到了 `load()` 再刷一遍首页（原 `!detail.firstChild` 才刷，首屏字在了就永远不刷），外客块才出得来。
+- 测试：`social-page.test.mjs` 新增 1 条——用假 DOM + 假 fetch 把内联脚本真跑一遍（首屏不崩 / 外客块出来 / 图画出来）。ui-copilot 1249 → **1250**；README/quickstart/G3 基线同步。
+- 验证：无头浏览器打开页面 → `svg#graph children=41`、`sub` 尾部「外客 2 位在城里」、0 pageerror；截图 `outputs/social-page.png`。
+
 ### 提示词 §45 世界规则按需加载（试点两块；鲁班做，红队复核，2026-12-16）
 
 - **`context-blocks.json` 兼容 v2**：`{ id, summary, text, when }`；旧字符串当 `always`；summary 压一行、≤40 字；id 对不上不收（`context-blocks.id-mismatch`）；缺块照旧喊（`context-blocks.absent`）。

@@ -137,10 +137,25 @@ const JS = `
     return null;
   }
 
-  function clear() { while (detail.firstChild) detail.removeChild(detail.firstChild); }
+  /**
+   * 详情栏此刻是不是停在"首页"（点的不是某个人、也不是某条线）。
+   *
+   * 2026-12-16 21:1x 老板：「web 上关系网那个页面被她搞坏了」——
+   * 实情：showHome() 在 pull() **之前**先跑一次（那是首屏提示），
+   * 那时 data 还是 null；外客那段直接读 data.guests → 抛
+   * Cannot read properties of null (reading guests) → 整段脚本在这里断了，
+   * 后面的 pull() 根本没跑到，页面就停在「正在打开……」。
+   * 修法两条：① 读 data 先判空（首页首屏不许崩）；② 记住首页开着——
+   * 数据到了再刷一遍首页，外客那段才出得来（原来是 !detail.firstChild 才刷，首屏字已经在了就永远不刷）。
+   * （注释里不许用反引号——整个脚本是模板字符串，会被吃掉。）
+   */
+  var homeOpen = false;
+
+  function clear() { while (detail.firstChild) detail.removeChild(detail.firstChild); homeOpen = false; }
 
   function showHome() {
     clear();
+    homeOpen = true;
     detail.appendChild(div("hint", "点某个人 → 以他为中心看远近；点中心以外的人 → 换过去；点一条线 → 看两人的账和各自的说法。"));
     detail.appendChild(document.createElement("hr"));
     var ul = document.createElement("ul");
@@ -157,7 +172,7 @@ const JS = `
      * **此刻在城里的外客**（第四步 · 陌生人，2026-12-16）。
      * 摆的是账上的事实：从哪儿来、来办什么、在哪、谁已经照过面。不评价、不打分。
      */
-    var gs = data.guests || [];
+    var gs = (data !== null && data.guests) || [];
     if (gs.length > 0) {
       detail.appendChild(document.createElement("hr"));
       detail.appendChild(div("k", "此刻在城里的外客（" + gs.length + " 位）"));
@@ -392,7 +407,7 @@ const JS = `
       if (!found) center = data.user.id;
     }
     render();
-    if (!detail.firstChild) showHome();
+    if (homeOpen || !detail.firstChild) showHome();
   }
 
   function pull() {
