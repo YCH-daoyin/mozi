@@ -118,6 +118,17 @@
   有本机生产状态时 3 条挂（capacity / decay / manifest）；现在全部纯内存。
 - README / quickstart 改「六个包」并补两包的构建顺序；roadmap 条目 2 → 已做。
 
+### Quickstart §3 在新环境实跑了一遍（并修好了缺的那一步）
+
+- 2006-12-16：空 `HOME=/tmp/qs-fresh/home` + 干净 `git clone`：§1 六个包 build 全过 → §2 1206/1206 →
+  按 quickstart 建 profile（`mozi`）→ `pnpm install` → `dsh --profile mozi --no-open --port 3199` 起来。
+- 启动日志五条全在：`[mem-graph] registered` / `[mem-sqlite] registered` / `[mem-neural] registered` /
+  `[rbac-guard] active: 75 rule(s)` / `[ui-copilot] active: ...`；`http://127.0.0.1:3199/` → 401（要 token）。
+- **发现 quickstart §3 缺了关键一步**：profile 目录要 `pnpm install`；不跑 → `dsh: warning: 6 entries did not activate`
+  + `Cannot find package '@mozi/dsh-ui-copilot'`。§3 已补 ③④ 两步（装依赖、起服务）+ 期望日志 + 验证记录。
+- `cordis.yml`（profile 根）不存在时 DSH 自己补；首次启动 `司墨通道 pg=off graph=off` 属正常（没配 DB）。
+- §5 踩坑表加一行（profile 没装依赖）；roadmap 条目 1 → 已做。
+
 ## v0.1.0 — 2026-12-16 · 第一次公开
 
 第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。

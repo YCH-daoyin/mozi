@@ -82,7 +82,7 @@ cd ../mem-graph && node --test test/*.test.mjs      # 13
 
 ## 3. 挂进 DeepSeek Harness（DSH）
 
-本仓库是 **DSH 的插件包**，不是独立服务。挂载点在 **DSH 的 profile** 里（`~/.dsh/profiles/<名字>/`）：
+本仓库是 **DSH 的插件包**，不是独立服务。挂载点在 **DSH 的 profile** 里（`~/.dsh/profiles/<名字>/`；名字自己起，别用 DSH 自带的那几个，比如 `web`）。
 
 **① profile 的 `package.json`**：用 `link:` 指到本地 clone 的路径。
 
@@ -94,6 +94,8 @@ cd ../mem-graph && node --test test/*.test.mjs      # 13
     "@mozi/dsh-ui-copilot": "link:/path/to/mozi/ui-copilot",
     "@mozi/dsh-rbac-guard": "link:/path/to/mozi/rbac-guard",
     "@mozhi/mem-provider": "link:/path/to/mozi/mem-provider",
+    "@mozhi/mem-sqlite": "link:/path/to/mozi/mem-sqlite",
+    "@mozhi/mem-neural": "link:/path/to/mozi/mem-neural",
     "@mozhi/mem-graph": "link:/path/to/mozi/mem-graph"
   },
   "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"] } }
@@ -116,15 +118,56 @@ cd ../mem-graph && node --test test/*.test.mjs      # 13
       name: "@mozhi/mem-graph/plugin"
 
 - insert:
+    - id: mem-sqlite
+      name: "@mozhi/mem-sqlite/plugin"
+      config:
+        filePath: /path/to/your/mem-sqlite/records.jsonl
+
+- insert:
+    - id: mem-neural
+      name: "@mozhi/mem-neural/plugin"
+
+- insert:
     - id: rbac-guard
       name: "@mozi/dsh-rbac-guard"
       config:
-        rulesFile: /path/to/your/rbac.yaml
+        rulesFile: /path/to/mozi/policies/rbac.dev.yaml
         onConfigError: deny-all
 ```
 
-> 上面这两段是从一个**已经在跑的 profile** 抄下来再脱敏的；**我没有在新机器上从头跑过一整套 DSH 装机**（见 §5 的"没验证"）。
-> 具体装配口径以 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 文档为准。
+**③ 给 profile 装依赖**（不能省）：
+
+```sh
+cd ~/.dsh/profiles/<名字> && pnpm install
+```
+
+> 不跑这一步，起服务时会出现 `ui-copilot (@mozi/dsh-ui-copilot): failed to import: ModuleNotFoundError: Cannot find package '@mozi/dsh-ui-copilot'`，
+> 顶部是 `dsh: warning: 6 entries did not activate`。
+
+**④ 起服务**：
+
+```sh
+dsh --profile <名字> --no-open --port 3080
+```
+
+正常启动日志应有（顺序不一定）：
+
+```
+[mem-graph] registered provider name=mem-graph
+[mem-sqlite] registered provider name=mem-sqlite durable=true store=file:...   # 没配 filePath 时是 store=memory
+[mem-neural] registered provider name=mem-neural associative=true
+[rbac-guard] active: 75 rule(s) from .../policies/rbac.dev.yaml
+[ui-copilot] active: ... shopkeeperMemory=mem-sqlite ...
+dsh web: http://127.0.0.1:3080/?token=...
+```
+
+> 首次启动看到 `[ui-copilot] 司墨通道 pg=off graph=off` 是**正常**的：没有 PG / Neo4j 的连接配置（`~/.dsh/ui-copilot/{pg,neo4j}.env` 或 profile config 的 `stores`），只是通道关着，不是报错。
+> `cordis.yml`（profile 根，内容是 `[]`）如果不存在，DSH 会自己补，不用手写。
+
+**验证记录（2026-12-16）**：空 `HOME` + 干净 `git clone` → §1 六个包 build 全过 → §2 `1206/1206` →
+§3 上面 ①②③④ → 五条启动日志（mem-graph / mem-sqlite / mem-neural / rbac-guard / ui-copilot）都在，
+`http://127.0.0.1:3199/` 回 401（要 token，符合预期）。
+DSH 宿主用的是本机已装好的 worktree；**没验证的是"连 DSH 自己也在新机器上从零装一遍"**（那是 DeepSeek Harness 仓库的事）。
 
 ---
 
@@ -154,9 +197,10 @@ cd ../mem-graph && node --test test/*.test.mjs      # 13
 | 测试挂 8 条：`spawn ffmpeg ENOENT` | 测试真跑 ffmpeg | `apt-get install ffmpeg` |
 | 测试挂 4 条：`blockOf()` 返回空串 | 读 `~/.dsh/ui-copilot/world/context-blocks.json`（运行期数据，仓库里没有） | 拷夹具：`test/fixtures/context-blocks.json` |
 | 测试挂 4 条（按时辰的） | runner 是 UTC | `TZ=Asia/Shanghai` |
+| 起服务时 `Cannot find package '@mozi/dsh-ui-copilot'`、`6 entries did not activate` | profile 目录没装依赖 | `cd ~/.dsh/profiles/<名字> && pnpm install`（§3 ③） |
 
-**没验证的**：在一台干净机器上从零跑一整套 DSH 装机 + 起服务，我没有做过；上面 §3 是结构抄写不是实跑记录。
-**已验证的**：干净克隆 → §1 构建 → §2 测试 1206/1206（本地 + GitHub Actions 都过）。
+**已验证的**（2026-12-16）：空 `HOME` + 干净 clone → §1 六个包构建 → §2 测试 1206/1206 → §3 建 profile → `pnpm install` → 起服务，五个插件全注册、HTTP 3199 端口能访问（401 要 token）。本地 + GitHub Actions 都过。
+**没验证的**：在另一台**没装过 DSH 的**机器上，把 DSH 自己也从零装一遍（那是 DeepSeek Harness 仓库的事，本仓库只负责插件包）。
 
 ---
 
