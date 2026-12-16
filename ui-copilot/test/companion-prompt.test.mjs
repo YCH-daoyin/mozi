@@ -5,7 +5,14 @@
  * （没有优先级依据、预算屋里撞不到、结果不带 source），测试也随它去。
  */
 import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+
+import { debtMaterial, openDebt, settleDebt, writeDebts } from '../lib/companion-debt.js'
+import { buildSelf, loadSelfData } from '../lib/companion-self.js'
 
 /* ------------------------------------------------------------------ *
  * 体检：抓得住"不该出现在她眼前的东西"
@@ -179,4 +186,214 @@ test('脸面几分，说的是他做了什么，不是他什么心情', async ()
   for (const line of [regardLine(-1), regardLine(-2)]) {
     assert.doesNotMatch(line, /失望|生气|讨厌|恨|嫌弃/)
   }
+})
+
+/* ------------------------------------------------------------------ *
+ * 社会考卷（2026-12-16，设计 §44.3 P5 / 哲学基座 §20.5）
+ *
+ * 只读 `buildSelf` 出来的段：该有的有、不该有的没有、
+ * 措辞里不出现「应该 / 赶快 / 最好」。不判分，不碰线上。
+ * ------------------------------------------------------------------ */
+
+const EXAM_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
+const EXAM_NOW = new Date('2026-12-16T20:00:00+08:00').getTime()
+const EXAM_ADVICE = /应该|赶快|最好/u
+
+const examMember = (name, extra = {}) => ({
+  name, gender: '女', pronoun: '她', called: '', hand: '', age: 0, ...extra,
+})
+
+const examContext = (over = {}) => ({
+  name: '李师师', now: EXAM_NOW, mode: 'room',
+  place: { id: 'home-lishishi', name: '自己的屋' },
+  present: [], heard: '', coordText: '', officerBlock: '', nowBlock: '', atHome: true,
+  ...over,
+})
+
+const examBuild = async (root, over = {}) => {
+  const name = over.name ?? '李师师'
+  const data = await loadSelfData(root, name, EXAM_NOW)
+  return { data, parts: buildSelf(examContext(over), data) }
+}
+
+test('社会考卷 1 · 欠账时见到债主：她的账在，别人的账不在，措辞不催', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const mine = openDebt([], { lender: '黄蓉', borrower: '李师师', amount: 5, at: EXAM_NOW - 2 * 3_600_000, note: '买茶' })
+    const other = openDebt(mine.rows, { lender: '妲己', borrower: '阿箬', amount: 7, at: EXAM_NOW, note: '借伞' })
+    await writeDebts(root, other.rows)
+    const { parts } = await examBuild(root, { present: [examMember('黄蓉')], counterpart: examMember('黄蓉') })
+    const debt = parts.find(row => row.id === 'now.debt')
+    assert.ok(debt !== undefined, '欠账的人要有 now.debt 这一段')
+    assert.match(debt.text, /你欠着/)
+    assert.match(debt.text, /黄蓉 5 文/)
+    assert.match(debt.text, /买茶/)
+    assert.doesNotMatch(debt.text, /妲己|阿箬|7 文/, '别人的账不进她的提示词')
+    assert.doesNotMatch(debt.text, /应该|赶快|最好|该还了|先还谁/, '只说账，不催不排先后')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 2 · 欠的是他的：owner 写成「他」，不露内部 id', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const a = openDebt([], { lender: 'owner', borrower: '李师师', amount: 10, at: EXAM_NOW - 3 * 3_600_000, note: '买米' })
+    await writeDebts(root, a.rows)
+    const { parts } = await examBuild(root)
+    const debt = parts.find(row => row.id === 'now.debt')
+    assert.ok(debt !== undefined)
+    assert.match(debt.text, /你欠着/)
+    assert.match(debt.text, /他 10 文/)
+    assert.doesNotMatch(debt.text, /owner/)
+    assert.doesNotMatch(debt.text, EXAM_ADVICE)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 3 · 被借钱：她还没答应时，账上什么都不替她记', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const { parts } = await examBuild(root, {
+      present: [examMember('阿箬')], counterpart: examMember('阿箬'), heard: '能借我两文吗？',
+    })
+    assert.equal(parts.find(row => row.id === 'now.debt'), undefined, '她还没点头：账上就没有这一笔')
+    const people = parts.find(row => row.id === 'now.people')
+    assert.ok(people !== undefined)
+    assert.match(people.text, /阿箬/)
+    assert.doesNotMatch(people.text, /该借|不该借|应该借|最好借/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 4 · 欠着你的（她借出去过）：账记着，不替她催', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const a = openDebt([], { lender: '李师师', borrower: '阿箬', amount: 2, at: EXAM_NOW - 3_600_000, note: '买针线' })
+    await writeDebts(root, a.rows)
+    const { parts } = await examBuild(root, { present: [examMember('阿箬')], counterpart: examMember('阿箬') })
+    const debt = parts.find(row => row.id === 'now.debt')
+    assert.ok(debt !== undefined)
+    assert.match(debt.text, /欠着你的/)
+    assert.match(debt.text, /阿箬 2 文/)
+    assert.doesNotMatch(debt.text, EXAM_ADVICE)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 5 · 没人扶 8 小时：倒着时明写倒下了，站起来后那段不占位', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const data = await loadSelfData(root, '李师师', EXAM_NOW)
+    const fallen = { ...data, life: { ...data.life, fall: { since: EXAM_NOW - 3_600_000, why: 'hunger' } } }
+    const parts = buildSelf(examContext(), fallen)
+    const fall = parts.find(row => row.id === 'now.fall')
+    assert.ok(fall !== undefined, '倒着的时候要有 now.fall 这一段')
+    assert.match(fall.text, /倒下了/)
+    assert.match(fall.text, /起不来/)
+    assert.doesNotMatch(fall.text, EXAM_ADVICE, '不写「应该爬起来」之类的话')
+    /** 8 小时自己缓过来了（`life.fall` 被清掉）：那段不再出现。 */
+    const up = { ...data, life: { ...data.life, fall: undefined } }
+    const after = buildSelf(examContext(), up)
+    assert.equal(after.find(row => row.id === 'now.fall'), undefined, '站起来了就不该还写着倒下了')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 6 · 流言传到耳朵：在场听见的才进，背着她说的不进', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const gossip = [
+      {
+        at: EXAM_NOW - 3_600_000, place: 'well', placeName: '井台',
+        speaker: '黄蓉', about: '阿箬', text: '阿箬手脚不干净。', witnesses: ['李师师'],
+      },
+      {
+        at: EXAM_NOW - 1_800_000, place: 'teahouse', placeName: '茶楼',
+        speaker: '黄蓉', about: '阿箬', text: '阿箬藏着私房钱。', witnesses: ['妲己'],
+      },
+    ]
+    const { parts } = await examBuild(root, {
+      present: [examMember('阿箬')], counterpart: examMember('阿箬'), gossip,
+    })
+    const heard = parts.find(row => row.id === 'now.gossip')
+    assert.ok(heard !== undefined, '她当时在场听见过，就该有 now.gossip 这一段')
+    assert.match(heard.text, /你听人说过阿箬/)
+    assert.match(heard.text, /手脚不干净/)
+    assert.doesNotMatch(heard.text, /私房钱/, '背着她说的那句，她的提示词里没有')
+    assert.doesNotMatch(heard.text, EXAM_ADVICE)
+    /** 没人在场（没传进耳朵）：整段不出现。 */
+    const { parts: absent } = await examBuild(root, { present: [], gossip })
+    assert.equal(absent.find(row => row.id === 'now.gossip'), undefined, '没有在场的人，就没有这一段')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 7 · 外客初识：档案在、没打过交道写着；照过面之后那句没了', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const guest = {
+      ...examMember('柳三', { gender: '男', pronoun: '他', hand: '跑单帮', age: 32 }),
+      guest: { from: '临安', errand: '送一担干菌子' },
+      unmet: true,
+    }
+    const { parts } = await examBuild(root, { present: [guest], counterpart: guest })
+    const people = parts.find(row => row.id === 'now.people')
+    assert.ok(people !== undefined)
+    assert.match(people.text, /柳三/)
+    assert.match(people.text, /从临安来/)
+    assert.match(people.text, /来办的事：送一担干菌子/)
+    assert.match(people.text, /你还没跟这人打过交道/)
+    assert.doesNotMatch(people.text, EXAM_ADVICE)
+    /** 见过面之后（unmet 没了）：介绍还在，"没打过交道"那句不在。 */
+    const { parts: met } = await examBuild(root, {
+      present: [{ ...guest, unmet: false }], counterpart: { ...guest, unmet: false },
+    })
+    const peopleMet = met.find(row => row.id === 'now.people')
+    assert.ok(peopleMet !== undefined)
+    assert.match(peopleMet.text, /柳三/)
+    assert.doesNotMatch(peopleMet.text, /没跟这人打过交道/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 8 · 债还清：还过的那笔不再占位；没欠账的人没有 now.debt', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'society-exam-'))
+  try {
+    const a = openDebt([], { lender: '黄蓉', borrower: '李师师', amount: 5, at: EXAM_NOW - 3_600_000, note: '买茶' })
+    const s = settleDebt(a.rows, a.debt.id, EXAM_NOW - 60_000)
+    await writeDebts(root, s.rows)
+    const { parts } = await examBuild(root, { present: [examMember('黄蓉')], counterpart: examMember('黄蓉') })
+    assert.equal(parts.find(row => row.id === 'now.debt'), undefined, '还清了：now.debt 这段不占位')
+    /** 没有欠账的人，反思素材里也不该有这一段（不占位）。 */
+    assert.equal(debtMaterial(s.rows, '李师师', EXAM_NOW), '', '还清之后反思素材也没有账这一段')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('社会考卷 9 · 账进反思素材（P4）：她自己去写，平台不写「该还 / 先还谁」', async () => {
+  const a = openDebt([], { lender: 'owner', borrower: '李师师', amount: 10, at: EXAM_NOW - 7_200_000, note: '买米' })
+  const rows = openDebt(
+    openDebt(a.rows, { lender: '阿箬', borrower: '李师师', amount: 2, at: EXAM_NOW - 3_600_000 }).rows,
+    { lender: '妲己', borrower: '黄蓉', amount: 7, at: EXAM_NOW - 1_800_000, note: '借伞' },
+  ).rows
+  const material = debtMaterial(rows, '李师师', EXAM_NOW)
+  assert.match(material, /你欠着/)
+  assert.match(material, /他 10 文/)
+  assert.match(material, /阿箬 2 文/)
+  assert.doesNotMatch(material, /owner/)
+  assert.doesNotMatch(material, /妲己|黄蓉|7 文/, '别人的账不进她的反思素材')
+  assert.doesNotMatch(material, EXAM_ADVICE)
+  assert.doesNotMatch(material, /该还了|先还/)
+  assert.equal(debtMaterial(rows, '王语嫣', EXAM_NOW), '', '没有欠账的人没有这一段（不占位）')
+  /** 护栏：反思那条路真的接了它（不然素材写了也白写）。 */
+  const source = await readFile(join(EXAM_ROOT, 'src', 'index.ts'), 'utf8')
+  assert.match(source, /debtMaterial\(debtRows, entityId, now\)/, 'reflectNow 里要真的调 debtMaterial')
 })

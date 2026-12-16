@@ -232,6 +232,7 @@ import {
   memberLine, memberOf, membersOf, peoplePrompt, readGuests, withGuestPresence,
 } from './companion-members.js'
 import type { Acquaintance, Guest, Member } from './companion-members.js'
+import { debtMaterial, readDebts } from './companion-debt.js'
 import { checkRules, readRules, rulePrompt, settleRules, writeRules } from './companion-rule.js'
 import {
   beliefAbout,
@@ -4233,6 +4234,20 @@ export function apply(ctx: Context, rawConfig: Config): void {
         text: `${stamp} ${pickedText}把「${DEBT_LABEL[debt.key] ?? debt.key}」搁下了；`
           + `到今天这会儿还没补上（欠了 ${hours >= 1 ? `${hours} 小时` : '不到一小时'}）。`,
       })
+    }
+    /**
+     * **人与人之间的债，进反思素材**（P4，2026-12-16，设计 §44.3）。
+     *
+     * 现在 `now.debt` 只是"此刻看见"——她知道自己欠着谁，夜里翻账却想不起来。
+     * 这里把「你欠着的 / 欠着你的」摆进素材，**写什么由她自己写**：
+     * 平台只说账，不写"该还了""先还谁"（基座 §14 只摆处境，不给策略）。
+     * 只取她自己的账（`debtMaterial` 走 `debtsOf`）；owner 写成「他」；
+     * 没有欠账就是空串，不占位。
+     */
+    {
+      const debtRows = await readDebts(COMPANION_LIFE_ROOT).catch(() => [])
+      const debtText = debtMaterial(debtRows, entityId, now)
+      if (debtText !== '') materials.push({ index: index++, at: now, text: debtText })
     }
     /**
      * **她自己身上怎么变的。**

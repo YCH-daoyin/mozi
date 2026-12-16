@@ -183,3 +183,15 @@ export function debtPrompt(rows: readonly DebtRecord[], who: string, now: number
   }
   return lines.join('\n')
 }
+
+/**
+ * 债 → 反思素材的一段（2026-12-16，P4 · 账 → 反思）。
+ *
+ * 与 `debtPrompt` 同一套说法：只说账、不催不评，owner 写成「他」；
+ * 只取她自己的账（`debtsOf`）；没有欠账就是空串（不占位）。
+ * 「该不该还 / 先还谁」是她自己写的事——平台不写。
+ */
+export function debtMaterial(rows: readonly DebtRecord[], who: string, now: number): string {
+  const text = debtPrompt(rows, who, now)
+  return text === '' ? '' : `**账**：\n${text}`
+}

@@ -6,6 +6,13 @@
 
 ## Unreleased
 
+### 提示词进化 P4 / P5（鲁班做，2026-12-16，按哲学基座 §20 / design §44）
+
+- **P4 账 → 反思**：`companion-debt.ts` 加 `debtMaterial`（与 `debtPrompt` 同一套说法：只取她自己的账、owner 写作「他」、没欠账空串不占位）；
+  `index.ts` 的 `reflectNow` 把它接进反思素材（**不新增提示词段**，段数不涨）。
+- **P5 社会考卷**：`test/companion-prompt.test.mjs` 末尾 9 道（欠账见债主 / 欠「他」/ 被借钱不替她记 / 欠着你的 / 没人扶 8h / 流言在场才进 / 外客初识 / 债还清不占位 / P4 素材护栏），只查 `buildSelf` 的段：该有的有、不该有的没有、措辞无「应该 / 赶快 / 最好」。
+- ui-copilot 1233 → **1242**；README/quickstart/G3 基线同步。
+
 ### 第五步 · 债（第二层）：借点钱 / 还钱 两个动作（2026-12-16）
 
 - `act` 新增两条：`borrow`（开口借点钱，10 文；同处一处、有人兜里够才借得到——钱转过来、`openDebt` 记一笔债）与 `repayDebt`（还钱：欠着、兜里够就还清，`settleDebt` + `repaidAt`，`text` 里写名字可指定还谁）。
