@@ -23,15 +23,15 @@
 | 1 | **Quickstart 的 §3（挂进 DSH）实跑验证一遍** | 那一节是照着一个在跑的 profile 抄的，**没在新机器上从零跑过**——新用户第一步就会撞它 | **已做**（2026-12-16：空 `HOME` + 干净 clone → §1 六包 build → §2 1206/1206 → §3 建 `mozi` profile → `pnpm install` → `dsh --profile mozi --no-open --port 3199`；五条启动日志全在、HTTP 401。**实测发现 §3 缺了「profile 目录里 pnpm install」那一步**（不装 → `6 entries did not activate` + `Cannot find package '@mozi/dsh-ui-copilot'`），已补写；`cordis.yml` 由 DSH 自动补；首启 `pg=off graph=off` 正常。未验证：DSH 自身在新机器从零装） |
 | 2 | **公开 `mem-sqlite` + `mem-neural`**（替换原来那条"写个参考实现"） | 契约 + hub + 插件 + 契约测试套件都在，但**仓库里没有任何一个 MemoryProvider 实现**（它们本来只在私有）；两个包各 565/465 行，只依赖 `mem-provider`，`test/provider.test.mjs` 已经在调 `contractSuite` | **已做**（2026-12-16：`mem-sqlite` 24 条、`mem-neural` 22 条，都过 `check-public`；CI 加两包 build/test；`mem-neural` 测试改成 `file: false` 纯内存——原来读到了本机生产 `state.json`） |
 | 3 | 文档里的数字自动校验 | README 写着 `1198`（测试条数）是硬编码的；下次加测试它就旧了。把"文档写的数 == 实跑的数"加进 `guardrails-bench` 当 G8 | **已做**（2026-12-16：G8「文档数字」，`doc-number` check 类型；README + quickstart 里 8 处数字对实跑；把数字改旧会 FAIL，实测过） |
-| 4 | 把上面几条拆成 GitHub issue 挂出来（`enhancement`） | 公开承诺比私下待办有用 | 未开始 |
+| 4 | 把上面几条拆成 GitHub issue 挂出来（`enhancement`） | 公开承诺比私下待办有用 | **已做**（2026-12-16：#1 七种样态 remember/recall 接入 · #2 公开 5 个企业档适配器 · #3 审计/复盘导出 · #4 角色包投稿模板 · #5 workshop-bench 造人题 · #6 DSH 自身从零装 + 干净容器实跑） |
 
 ## v0.3 —— 让别人能往上加东西
 
 | # | 做什么 | 为什么 |
 |---|---|---|
-| 1 | 审计/复盘导出（`audit.ts` 的"最近改了什么"可导出） | 文章 02 讲红蓝队与审计，但现在只有内部记录，没有能看的视图 |
-| 2 | 角色包生态：2–3 个社区可改的示例角色 + 造角色教程（**教程已有**：`docs/make-a-companion.md`；示例包已有 `docs/examples/companion-pack-minimal/`）→ 补**可投稿的模板** | 开源早期最缺的是"我能插一脚"的地方 |
-| 3 | `workshop-bench` 加更多造人题（`benchmarks/workshop-bench.json` 已有最小版） | 把"鲁班造人"的口径也钉成可跑的基准 |
+| 1 | 审计/复盘导出（`audit.ts` 的"最近改了什么"可导出）· issue **#3** | 文章 02 讲红蓝队与审计，但现在只有内部记录，没有能看的视图 |
+| 2 | 角色包生态：2–3 个社区可改的示例角色 + 造角色教程（**教程已有**：`docs/make-a-companion.md`；示例包已有 `docs/examples/companion-pack-minimal/`）→ 补**可投稿的模板** · issue **#4** | 开源早期最缺的是"我能插一脚"的地方 |
+| 3 | `workshop-bench` 加更多造人题（`benchmarks/workshop-bench.json` 已有最小版）· issue **#5** | 把"鲁班造人"的口径也钉成可跑的基准 |
 
 ---
 
