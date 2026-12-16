@@ -7,12 +7,23 @@
 
 ## v0.2 —— 让别人能真的跑起来
 
+### 重构（先做：分层已经被破了）
+
+| # | 做什么 | 为什么 | 状态 |
+|---|---|---|---|
+| **R1** | 存储连接从 profile config 下发：`ui-copilot.config.stores`（chromaUrl / embedUrl / embedModel / neo4j* / pg*） | 原来 chroma / neo4j / pg 的地址与凭据只认 `~/.dsh/ui-copilot/*.env`（路径按 `homedir()` 写死）+ 环境变量 → host 与数据库不在同一台机器就断。现在：**profile config → 环境变量 → 文件**，全空 = 行为不变 | **已做**（2026-12-16，`storage-config.test.mjs` 4 条） |
+| **R2** | 把直连收回 provider：`companion-graph.ts` / `writing-store.ts` 改成从 `memoryProviders` 取，删内联 `fetch`/Cypher | 现在同一套记忆有两条路：`mem-sqlite`/`mem-neural` 走注册表，**chroma/neo4j/pg 是 ui-copilot 直连**；`mem-chroma`/`mem-neo4j`/`mem-postgres` 5 个适配器写了没挂。**卡点：契约要先扩**（现在 `MemoryRecord` 只有 episode/preference/fact，装不下"原话/关系/世界"） | 未开始（等拍板契约） |
+| **R3** | `guardrails-bench` 加一条"分层门"（G7）：`ui-copilot/src`（除 `src/client`）出现 `:8000` / `:11434` / `neo4j.env` / `pg.env` / `tx/commit` → FAIL | 没有它，R2 修完还会再长回去。**注意：这条刚加会 FAIL，等 R2 完才转 PASS**（先红是诚实的） | 未开始 |
+| **R4** | 顺手清账：`mem-neural.decay()` / `mem-sqlite.decay()` 全仓无生产调用（衰减实际在 `recall()` 里按半衰期算） | 契约 3 个动词只有 2 个在跑 | 未开始 |
+
+### 让别人能真的跑起来
+
 | # | 做什么 | 为什么 | 状态 |
 |---|---|---|---|
 | 1 | **Quickstart 的 §3（挂进 DSH）实跑验证一遍** | 那一节是照着一个在跑的 profile 抄的，**没在新机器上从零跑过**——新用户第一步就会撞它 | 未开始 |
-| 2 | **`mem-provider` 参考实现**（内存版或 JSONL 版） | 仓库里现在只有 3 个文件的**契约**，想知道"记忆这块怎么落地"的人找不到可抄的 | 未开始 |
-| 3 | 文档里的数字自动校验 | README 里写着 `1194`（测试条数），是硬编码的；下次加测试它就旧了。把"文档写的数 == 实跑的数"加进 `guardrails-bench` 当 G7 | 未开始 |
-| 4 | 把上面三条拆成 GitHub issue 挂出来（`enhancement`） | 公开承诺比私下待办有用 | 未开始 |
+| 2 | **公开 `mem-sqlite` + `mem-neural`**（替换原来那条"写个参考实现"） | 契约 + hub + 插件 + 契约测试套件都在，但**仓库里没有任何一个 MemoryProvider 实现**（它们本来只在私有）；两个包各 565/465 行，只依赖 `mem-provider`，`test/provider.test.mjs` 已经在调 `contractSuite` | 未开始 |
+| 3 | 文档里的数字自动校验 | README 写着 `1198`（测试条数）是硬编码的；下次加测试它就旧了。把"文档写的数 == 实跑的数"加进 `guardrails-bench` 当 G8 | 未开始 |
+| 4 | 把上面几条拆成 GitHub issue 挂出来（`enhancement`） | 公开承诺比私下待办有用 | 未开始 |
 
 ## v0.3 —— 让别人能往上加东西
 

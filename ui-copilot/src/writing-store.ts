@@ -42,6 +42,35 @@ export interface GraphMissing {
   readonly why: string
 }
 
+/**
+ * profile config 下发的 PG / 图连接参数（2026-12-16 加）。
+ *
+ * 原来这两样只认 `~/.dsh/ui-copilot/{pg,neo4j}.env` —— 路径按 `homedir()` 写死，
+ * host 和数据库不在同一台机器（或容器里没这个 home）就断。
+ * 现在 profile config（`ui-copilot.config.stores`）在前，env 文件兜底；空串 = 没配。
+ */
+export interface WritingStoreConfig {
+  readonly pg?: Readonly<Record<string, string>>
+  readonly neo4j?: Readonly<Record<string, string>>
+}
+
+let injectedPg: Record<string, string> = {}
+let injectedNeo4j: Record<string, string> = {}
+
+const cleanEnvRecord = (raw: Readonly<Record<string, string>> | undefined): Record<string, string> => {
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(raw ?? {})) {
+    if (typeof value === 'string' && value.trim() !== '') out[key] = value.trim()
+  }
+  return out
+}
+
+/** `apply()` 启动时调一次。 */
+export function configureWritingStores(next: WritingStoreConfig): void {
+  injectedPg = cleanEnvRecord(next.pg)
+  injectedNeo4j = cleanEnvRecord(next.neo4j)
+}
+
 function readEnvFile(path: string): Record<string, string> {
   try {
     const out: Record<string, string> = {}
@@ -64,7 +93,7 @@ function readEnvFile(path: string): Record<string, string> {
  * 每次握手既慢又在日志里刷屏。
  */
 export async function openPg(): Promise<PgChannel | PgMissing> {
-  const cfg = readEnvFile(join(homedir(), '.dsh', 'ui-copilot', 'pg.env'))
+  const cfg = { ...readEnvFile(join(homedir(), '.dsh', 'ui-copilot', 'pg.env')), ...injectedPg }
   const missing = ['PGHOST', 'PGPORT', 'PGUSER', 'PGPASSWORD', 'PGDATABASE'].filter(key => (cfg[key] ?? '') === '')
   if (missing.length > 0) {
     return { ready: false, why: `pg.env 缺 ${missing.join('/')}（路径 ~/.dsh/ui-copilot/pg.env）` }
@@ -103,7 +132,7 @@ export async function openPg(): Promise<PgChannel | PgMissing> {
 
 /** 开图。走 HTTP，不多装一个驱动（与 `companion-graph.ts` 同一套理由）。 */
 export function openGraph(): GraphChannel | GraphMissing {
-  const cfg = readEnvFile(join(homedir(), '.dsh', 'ui-copilot', 'neo4j.env'))
+  const cfg = { ...readEnvFile(join(homedir(), '.dsh', 'ui-copilot', 'neo4j.env')), ...injectedNeo4j }
   const http = cfg.NEO4J_HTTP ?? ''
   const password = cfg.NEO4J_PASSWORD ?? ''
   if (http === '' || password === '') {

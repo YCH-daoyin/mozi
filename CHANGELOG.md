@@ -4,6 +4,18 @@
 
 ---
 
+## Unreleased
+
+### 改了什么
+
+- **R1 · 存储连接可从 profile config 下发**（`ui-copilot` 的 `stores` 块）：`chromaUrl` / `embedUrl` /
+  `embedModel` / `neo4jHttp|User|Password|Ns` / `pgHost|Port|User|Password|Database`。
+  以前 chroma / neo4j / pg 的地址与凭据只认 `~/.dsh/ui-copilot/{neo4j,pg}.env`（路径按 `homedir()` 写死）
+  和环境变量 —— host 与数据库不在同一台机器就断。现在优先级：**profile config → 环境变量 → 那个文件**；
+  全留空 = 行为完全不变（向后兼容）。
+- 新增 4 条回归测试 `ui-copilot/test/storage-config.test.mjs`（空 HOME 下不假装连上、config 注入后认得、空串不覆盖）。
+- ui-copilot 测试数 1194 → **1198**。
+
 ## v0.1.0 — 2026-12-16 · 第一次公开
 
 第一个公开版本：脱敏后的插件源码、三篇工程记录，以及能把它们跑起来的构建/测试。

@@ -245,6 +245,7 @@ import {
   recentWords,
   reconcileChroma,
   semanticRecall,
+  configureGraphStores,
 } from './companion-graph.js'
 import {
   clearOwed,
@@ -334,7 +335,7 @@ import { readTuneSync, setTune, TUNE_ALLOWED, TUNE_MANDATORY } from './workshop-
 import { recordRecipe, readRecipesSync, skillCandidates } from './workshop-recipes.js'
 import { readDrafts } from './workshop-drafts.js'
 import { readMemosSync } from './shop-memo.js'
-import { openGraph, openPg } from './writing-store.js'
+import { configureWritingStores, openGraph, openPg } from './writing-store.js'
 import { registerWritingTools } from './writing-tools.js'
 import { WRITING_BRIEF } from './writing-brief.js'
 import { commitPatch, decideProposal } from './writing-commit.js'
@@ -526,6 +527,27 @@ export interface Config {
   /** Poll interval while waiting for that reload. */
   reloadPollMs: number
   /**
+   * 存储连接（2026-12-16 加）：chroma / embed / neo4j / pg 的地址与凭据。
+   *
+   * 为什么加：它们原来只认 `~/.dsh/ui-copilot/{neo4j,pg}.env`（路径按 homedir() 写死）
+   * 和环境变量 —— host 与数据库不在同一台机器（或容器里没这个 home）就断。
+   * 留空 = 没配，回退到环境变量再回退到那个文件（向后兼容，行为不变）。
+   */
+  stores: {
+    chromaUrl: string
+    embedUrl: string
+    embedModel: string
+    neo4jHttp: string
+    neo4jUser: string
+    neo4jPassword: string
+    neo4jNs: string
+    pgHost: string
+    pgPort: string
+    pgUser: string
+    pgPassword: string
+    pgDatabase: string
+  }
+  /**
    * Recall tunables (see `recall.ts` and §37).
    *
    * Every value is a starting point chosen for a shopkeeper: episodes fade in days,
@@ -592,6 +614,21 @@ export const Config: Schema<Config> = Schema.object({
    * does not.
    */
   reapTtlDays: Schema.number().min(0).default(0),
+  /** 存储连接：空串 = 没配 → 回退 env / ~/.dsh 下的 *.env（行为不变）。 */
+  stores: Schema.object({
+    chromaUrl: Schema.string().default(''),
+    embedUrl: Schema.string().default(''),
+    embedModel: Schema.string().default(''),
+    neo4jHttp: Schema.string().default(''),
+    neo4jUser: Schema.string().default(''),
+    neo4jPassword: Schema.string().default(''),
+    neo4jNs: Schema.string().default(''),
+    pgHost: Schema.string().default(''),
+    pgPort: Schema.string().default(''),
+    pgUser: Schema.string().default(''),
+    pgPassword: Schema.string().default(''),
+    pgDatabase: Schema.string().default(''),
+  }).default({}),
   /**
    * Recall tunables. Every number is a starting value, not a truth — see §37 for what
    * each one means in business terms and what breaks when it is shortened.
@@ -785,6 +822,22 @@ async function writeAtomic(target: string, text: string): Promise<number> {
 export function apply(ctx: Context, rawConfig: Config): void {
   const config = resolveConfig(rawConfig)
   if (!config.enabled) return
+  // 存储连接从 profile config 下发（2026-12-16）：空串 = 没配 → 回退 env / ~/.dsh 文件。
+  configureGraphStores({
+    chromaUrl: config.stores.chromaUrl,
+    embedUrl: config.stores.embedUrl,
+    embedModel: config.stores.embedModel,
+    http: config.stores.neo4jHttp,
+    user: config.stores.neo4jUser,
+    password: config.stores.neo4jPassword,
+    ns: config.stores.neo4jNs,
+  })
+  configureWritingStores({
+    pg: { PGHOST: config.stores.pgHost, PGPORT: config.stores.pgPort, PGUSER: config.stores.pgUser,
+          PGPASSWORD: config.stores.pgPassword, PGDATABASE: config.stores.pgDatabase },
+    neo4j: { NEO4J_HTTP: config.stores.neo4jHttp, NEO4J_USER: config.stores.neo4jUser,
+             NEO4J_PASSWORD: config.stores.neo4jPassword, NEO4J_NS: config.stores.neo4jNs },
+  })
   /** 运行时模型通道（2026-12-15 16:30）：可随时改 provider/model，不必重启。 */
   const currentModel = (): { provider: string; model: string } => {
     const o = readRuntimeModelSync()

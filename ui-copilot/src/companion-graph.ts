@@ -20,7 +20,37 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-/** 连接参数：优先环境变量，其次 ~/.dsh/ui-copilot/neo4j.env。 */
+/**
+ * 连接参数：**profile config → 环境变量 → ~/.dsh/ui-copilot/neo4j.env**。
+ *
+ * 2026-12-16 加了第一级：原来只认环境变量和那个 env 文件，而文件路径按
+ * `homedir()` 写死 —— host 和数据库不在同一台机器（容器/别的用户）就断。
+ * 现在 profile 的 `cordis.patch.yml` 里 `ui-copilot` 的 `config.stores` 缺省空串 = 不覆盖。
+ */
+export interface GraphStoreConfig {
+  readonly http?: string
+  readonly user?: string
+  readonly password?: string
+  readonly ns?: string
+  readonly chromaUrl?: string
+  readonly chromaDisabled?: boolean
+  readonly embedUrl?: string
+  readonly embedModel?: string
+}
+
+let storeConfig: GraphStoreConfig = {}
+
+/** `apply()` 启动时调一次。空串/未给 = 不覆盖（向后兼容老读法）。 */
+export function configureGraphStores(next: GraphStoreConfig): void {
+  const clean: Record<string, string | boolean> = {}
+  for (const [key, value] of Object.entries(next)) {
+    if (typeof value === 'boolean') { clean[key] = value; continue }
+    if (typeof value === 'string' && value.trim() !== '') clean[key] = value.trim()
+  }
+  storeConfig = clean as GraphStoreConfig
+  cached = undefined
+}
+
 interface GraphConfig {
   readonly http: string
   readonly user: string
@@ -33,10 +63,10 @@ let cached: GraphConfig | null | undefined
 function config(): GraphConfig | null {
   if (cached !== undefined) return cached
   const env = process.env
-  let http = env.NEO4J_HTTP ?? ''
-  let user = env.NEO4J_USER ?? 'neo4j'
-  let password = env.NEO4J_PASSWORD ?? ''
-  let ns = env.NEO4J_NS ?? 'mozhi'
+  let http = storeConfig.http ?? env.NEO4J_HTTP ?? ''
+  let user = storeConfig.user ?? env.NEO4J_USER ?? 'neo4j'
+  let password = storeConfig.password ?? env.NEO4J_PASSWORD ?? ''
+  let ns = storeConfig.ns ?? env.NEO4J_NS ?? 'mozhi'
   if (http === '' || password === '') {
     try {
       const raw = readFileSync(join(homedir(), '.dsh', 'ui-copilot', 'neo4j.env'), 'utf8')
@@ -103,8 +133,8 @@ async function run(statement: string, params: Record<string, unknown> = {}): Pro
  *
  * **这才是"上次那个事"能找回来的原因**——字面一个字都不重合，余弦也能把它们拉到一起。
  */
-const EMBED_URL = process.env.OLLAMA_EMBED_URL ?? 'http://127.0.0.1:11434/api/embeddings'
-const EMBED_MODEL = process.env.OLLAMA_EMBED_MODEL ?? 'bge-m3:latest'
+const embedUrl = (): string => storeConfig.embedUrl ?? process.env.OLLAMA_EMBED_URL ?? 'http://127.0.0.1:11434/api/embeddings'
+const embedModel = (): string => storeConfig.embedModel ?? process.env.OLLAMA_EMBED_MODEL ?? 'bge-m3:latest'
 /** 向量索引名（跟 `companion-graph` 一起在本机建好，维度写死 1024）。 */
 const VECTOR_INDEX = 'mozhi_utterance_vec'
 
@@ -117,10 +147,10 @@ export async function embed(text: string): Promise<number[] | null> {
   const clean = text.trim().slice(0, 1000)
   if (clean === '') return null
   try {
-    const response = await fetch(EMBED_URL, {
+    const response = await fetch(embedUrl(), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model: EMBED_MODEL, prompt: clean }),
+      body: JSON.stringify({ model: embedModel(), prompt: clean }),
       signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) return null
@@ -144,7 +174,7 @@ export async function embed(text: string): Promise<number[] | null> {
  *
  * 两边用**同一个 embedding**（bge-m3），否则向量空间不一致，距离没有意义。
  */
-const CHROMA_BASE = process.env.CHROMA_URL ?? 'http://127.0.0.1:8000/api/v2'
+const chromaBase = (): string => storeConfig.chromaUrl ?? process.env.CHROMA_URL ?? 'http://127.0.0.1:8000/api/v2'
 const CHROMA_TENANT = 'default_tenant'
 const CHROMA_DB = 'default_database'
 const CHROMA_COLLECTION = 'mozhi_utterance'
@@ -152,6 +182,7 @@ let chromaCollectionId: string | null | undefined
 
 /** Chroma 现在能不能用。 */
 export function chromaReady(): boolean {
+  if (storeConfig.chromaDisabled === true) return false
   return process.env.CHROMA_DISABLED !== '1'
 }
 
@@ -177,7 +208,7 @@ async function chromaCollection(): Promise<string | null> {
    */
   try {
     const response = await fetch(
-      `${CHROMA_BASE}/tenants/${CHROMA_TENANT}/databases/${CHROMA_DB}/collections/${CHROMA_COLLECTION}`,
+      `${chromaBase()}/tenants/${CHROMA_TENANT}/databases/${CHROMA_DB}/collections/${CHROMA_COLLECTION}`,
       { signal: AbortSignal.timeout(4000) },
     )
     if (!response.ok) {
@@ -222,7 +253,7 @@ async function chromaUpsert(
   const collection = await chromaCollection()
   if (collection === null) return false
   try {
-    const response = await fetch(`${CHROMA_BASE}/tenants/${CHROMA_TENANT}/databases/${CHROMA_DB}/collections/${collection}/upsert`, {
+    const response = await fetch(`${chromaBase()}/tenants/${CHROMA_TENANT}/databases/${CHROMA_DB}/collections/${collection}/upsert`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -360,7 +391,7 @@ export async function semanticRecall(
   const collection = await chromaCollection()
   if (collection !== null) {
     try {
-      const response = await fetch(`${CHROMA_BASE}/tenants/${CHROMA_TENANT}/databases/${CHROMA_DB}/collections/${collection}/query`, {
+      const response = await fetch(`${chromaBase()}/tenants/${CHROMA_TENANT}/databases/${CHROMA_DB}/collections/${collection}/query`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

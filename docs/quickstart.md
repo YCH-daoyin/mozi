@@ -1,6 +1,6 @@
 # Quickstart —— 从 clone 到跑起来
 
-这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好三个包 → 跑过 1194 条测试 → 知道东西该放到哪。
+这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好三个包 → 跑过 1198 条测试 → 知道东西该放到哪。
 
 > 环境：Node.js **22**、pnpm **11**、Linux/macOS（Windows 未验证）。
 
@@ -35,7 +35,7 @@ cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 
 ---
 
-## 2. 跑测试（1194 条）
+## 2. 跑测试（1198 条）
 
 ```sh
 cd ui-copilot
@@ -53,8 +53,8 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 期望最后几行：
 
 ```
-# tests 1194
-# pass 1194
+# tests 1198
+# pass 1198
 # fail 0
 ```
 
@@ -138,7 +138,7 @@ cd ../mem-provider && node --test test/*.test.mjs   # 11
 | 测试挂 4 条（按时辰的） | runner 是 UTC | `TZ=Asia/Shanghai` |
 
 **没验证的**：在一台干净机器上从零跑一整套 DSH 装机 + 起服务，我没有做过；上面 §3 是结构抄写不是实跑记录。
-**已验证的**：干净克隆 → §1 构建 → §2 测试 1194/1194（本地 + GitHub Actions 都过）。
+**已验证的**：干净克隆 → §1 构建 → §2 测试 1198/1198（本地 + GitHub Actions 都过）。
 
 ---
 

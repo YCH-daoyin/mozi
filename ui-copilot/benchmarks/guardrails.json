@@ -41,7 +41,7 @@
       "title": "测试基线固定：新增可以加数字，旧数字不能平白减少",
       "why": "「--test-force-exit 把几十条异步用例悄悄砍掉，数字看着还是全绿」——那种事只有基线能抓。",
       "checks": [
-        { "type": "test-count", "pkg": "ui-copilot", "min": 1194 },
+        { "type": "test-count", "pkg": "ui-copilot", "min": 1198 },
         { "type": "test-count", "pkg": "rbac-guard", "min": 110 },
         { "type": "test-count", "pkg": "mem-provider", "min": 11 }
       ]
