@@ -1,7 +1,7 @@
 # Roadmap
 
 > 对外以 `CHANGELOG.md` 的版本为准；这里只写「下一版要做什么、为什么」。
-> 当前已发布：**v0.1.0**（2026-12-16）
+> 当前已发布：**v0.2.0**（2026-12-16）
 
 ---
 
@@ -41,7 +41,7 @@
 |---|---|
 | 每次 push/PR | CI 自动：`check-public` → 四个包 build → 1206 + 110 + 12 + 13 条测试 → `guardrails-bench`（8 条护栏） |
 | 每周 | 跑一次 `~/文档/mozi-stats/snapshot.py` 看仓库流量（只保留 14 天，必须定期落盘）；看 issue |
-| 每次发版 | 改 `CHANGELOG.md` → `git tag -a vX.Y.Z` → GitHub Release（v0.1.0 的流程就是模板） |
+| 每次发版 | 改 `CHANGELOG.md` → `git tag -a vX.Y.Z` → GitHub Release（v0.1.0 / v0.2.0 的流程就是模板） |
 | 每月 | 依赖有没有要升的（**zod 不能升**：4.6.7 会让 `mempalace.ts` 的 `domainTable()` 类型实例化爆炸，`tsc` OOM） |
 
 ---

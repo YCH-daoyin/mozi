@@ -4,7 +4,30 @@
 
 ---
 
-## Unreleased
+## v0.2.0 — 2026-12-16 · 记忆层收敛 + 让别人能跑起来
+
+一句话：**同一套记忆只有一条路**（七个样态的契约 + `mem-graph` 包 + 从 `memoryProviders` 取），
+仓库从四个包变六个包（补公开 `mem-sqlite` + `mem-neural`），Quickstart §3 第一次在空 `HOME` 里实跑过。
+
+### 这一版的包
+
+| 包 | 版本 | 这一版的变化 |
+|---|---|---|
+| `ui-copilot` | 1.13.3 | `companion-graph` / `writing-store` 成门面（`graphApi()` / `writingApi()` 从 hub 取）；`decay` 每 6h；recall 半衰期加四种 |
+| `@mozhi/mem-provider` | 0.2.0 | `MEMORY_KINDS` 3→7；`speaker` / `about` / `confidence`；`DEFAULT_HALF_LIFE_DAYS` |
+| `@mozhi/mem-graph` | 0.1.0 | **新包**：图记忆 / 写作通道的连接层 + `MemoryProvider` 实现 + `./plugin` |
+| `@mozhi/mem-sqlite` | 0.3.0 | **新公开**（原来只在私有） |
+| `@mozhi/mem-neural` | 0.2.0 | **新公开**（原来只在私有） |
+| `@mozi/dsh-rbac-guard` | 1.1.1 | 没变 |
+
+### 摘要
+
+- **R1** 存储连接可从 profile config 下发（`stores`）；**R2** 七种样态 + `mem-graph` 包 + provider/plugin + ui-copilot 从 hub 取；
+  **R3** G7 分层门（债务棘轮，基线 13→**0**）；**R4** `decay()` 每 6 小时扫一遍注册表。
+- 公开 `mem-sqlite`（24 条测试）+ `mem-neural`（22 条测试）；CI 加两包 build/test。
+- **G8** 护栏：文档里的数字 == 实跑的数字（README + quickstart 10 处）。
+- Quickstart §3 实跑：抓到少了一步「`cd ~/.dsh/profiles/<名字> && pnpm install`」，补上并记了验证记录。
+- 测试总数：ui-copilot 1198 → **1206**；mem-provider 11 → 12；mem-graph 0 → 13；mem-sqlite 24；mem-neural 22；rbac-guard 110。
 
 ### 改了什么
 
