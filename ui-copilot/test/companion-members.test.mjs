@@ -44,6 +44,7 @@ import { buildSelf, loadSelfData } from '../lib/companion-self.js'
 import { readEdges } from '../lib/companion-edges.js'
 import { readLife } from '../lib/companion-life.js'
 import { readPresence, writePresence } from '../lib/companion-place.js'
+import { readWorldEvents } from '../lib/companion-world-log.js'
 
 const NOW = new Date('2026-12-14T16:00:00+08:00').getTime()
 
@@ -564,6 +565,22 @@ test('外客自己走动：按 plan 走 → 到点走 → 隔 12h 再来（再�
     assert.equal(after.place, 'street', '下一趟从第一站开始')
     assert.ok(activeGuests(rows, until + 1000).every(guest => guest.name !== '柳三'), '刚走，不在场')
     assert.ok(activeGuests(rows, until + GUEST_REVISIT_GAP_MS + 1000).some(guest => guest.name === '柳三'), '到点儿再访')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+
+test('外客到站做自己的事：到布庄那一刻记一条 deal（他自己的那件事）', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'guests-deal-'))
+  try {
+    await writeGuests(root, seedGuests(NOW))
+    /** 柳三 25 分后从街到布庄 */
+    await advanceGuests(root, NOW + 30 * 60_000)
+    const events = await readWorldEvents(root)
+    assert.ok(events.some(row => row.kind === 'deal' && row.who === '柳三' && row.place === 'cloth' && /交割/.test(row.what)),
+      '到布庄该记一条 deal：柳三把干菌子交割了')
+    assert.ok(!events.some(row => row.kind === 'deal' && row.who === '沈姑'), '沈姑 30 分时还没到布庄（40 分后才走）')
   } finally {
     await rm(root, { recursive: true, force: true })
   }

@@ -485,6 +485,8 @@ export const knownPrompt = (
 export interface GuestStop {
   readonly place: string
   readonly stayMin: number
+  /** 到站时自己做的那件事（一句人话；写进 `events.jsonl` 的 `deal`）。缺省 = 只是到了。 */
+  readonly what?: string
 }
 
 export interface Guest {
@@ -538,8 +540,9 @@ export async function readGuests(root: string): Promise<Guest[]> {
           if (step === null || typeof step !== 'object') continue
           const stopPlace = guestText((step as Record<string, unknown>)['place'])
           const stayMin = guestNum((step as Record<string, unknown>)['stayMin'])
+          const stopWhat = guestText((step as Record<string, unknown>)['what'])
           if (stopPlace === '' || stayMin <= 0) continue
-          plan.push({ place: stopPlace, stayMin })
+          plan.push({ place: stopPlace, stayMin, ...(stopWhat === '' ? {} : { what: stopWhat }) })
         }
       }
       out.push({
@@ -595,7 +598,7 @@ export function seedGuests(now: number): Guest[] {
       /** 自己的路：街 → 布庄（交货）→ 街 → 渡口（等船）。 */
       plan: [
         { place: 'street', stayMin: 25 },
-        { place: 'cloth', stayMin: 90 },
+        { place: 'cloth', stayMin: 90, what: '柳三把一担干菌子交割给了布庄' },
         { place: 'street', stayMin: 30 },
         { place: 'ferry', stayMin: 240 },
       ],
@@ -615,7 +618,7 @@ export function seedGuests(now: number): Guest[] {
       /** 自己的路：茶楼（歇脚打听）→ 布庄（问活计）→ 茶楼。 */
       plan: [
         { place: 'teahouse', stayMin: 40 },
-        { place: 'cloth', stayMin: 60 },
+        { place: 'cloth', stayMin: 60, what: '沈姑问过绣庄的活计，人家说再看看' },
         { place: 'teahouse', stayMin: 90 },
       ],
     },
@@ -702,10 +705,18 @@ export async function advanceGuests(
     } else if (guest.since <= now && (guest.until === 0 || now < guest.until)) {
       const stop = guestStopAt(guest, now)
       if (stop !== undefined && stop.place !== guest.place) {
-        await appendWorldEvent(root, {
-          at: now, place: stop.place, who: guest.name, kind: 'visit',
-          what: `${guest.name}从${labelOf(guest.place)}走到${labelOf(stop.place)}（${guest.errand}）`,
-        }).catch(() => false)
+        /**
+         * 到站：这一站有 `what`（外客自己的那件事，例如柳三去布庄交货）就记一条 `deal`；
+         * 没有就只记一条 `visit`（"从哪儿走到哪儿"）。
+         */
+        const stopWhat = guest.plan?.[stop.index]?.what
+        await appendWorldEvent(root, stopWhat === undefined
+          ? {
+              at: now, place: stop.place, who: guest.name, kind: 'visit',
+              what: `${guest.name}从${labelOf(guest.place)}走到${labelOf(stop.place)}（${guest.errand}）`,
+            }
+          : { at: now, place: stop.place, who: guest.name, kind: 'deal', what: stopWhat },
+        ).catch(() => false)
         guest = { ...guest, place: stop.place }
         changed = true
       }
