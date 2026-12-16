@@ -1,0 +1,4 @@
+# pnpm 11 的构建批准（新家在这里，package.json 的 pnpm 字段已不再被读取）。
+# 不写它：CI 里 pnpm install 会以 [ERR_PNPM_IGNORED_BUILDS] esbuild 退出码 1。
+allowBuilds:
+  esbuild: true
