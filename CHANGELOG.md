@@ -6,6 +6,13 @@
 
 ## Unreleased
 
+### 第五步 · 债（第二层）：借点钱 / 还钱 两个动作（2026-12-16）
+
+- `act` 新增两条：`borrow`（开口借点钱，10 文；同处一处、有人兜里够才借得到——钱转过来、`openDebt` 记一笔债）与 `repayDebt`（还钱：欠着、兜里够就还清，`settleDebt` + `repaidAt`，`text` 里写名字可指定还谁）。
+- `BODY_EFFECT` 补两条（`borrow` 紧一下 / `repayDebt` 松一口气）——不然「每个动作都要在身体上留痕」那条会红。
+- 借不到 / 不欠着 / 不够还：直说，不编。
+- 测试：`companion-debt-tool.test.mjs` 3 条（真调 `act` 那只手）；ui-copilot 1230 → **1233**；README/quickstart/G3 基线同步。
+
 ### 第五步 · 债（第一层）：人与人之间的借还账（2026-12-16）
 
 - 新模块 `ui-copilot/src/companion-debt.ts`：`world/debts.json`（`DebtRecord`：lender / borrower / amount / at / repaidAt / note）

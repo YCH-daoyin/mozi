@@ -73,6 +73,10 @@ export const BODY_EFFECT: Readonly<Record<string, BodyEffect>> = {
   drink: { cortisol: -0.03, strength: 0.02 },
   /** 扶人一把：弯一次腰、沉一下。 */
   helpUp: { strength: -0.02, hr: 3 },
+  /** 开口借点钱（2026-12-16，第五步·债）：话到嘴边，紧一下。 */
+  borrow: { cortisol: 0.02, hr: 2 },
+  /** 还了钱：心里那块石头放下来。 */
+  repayDebt: { cortisol: -0.02 },
   /**
    * 做一顿饭：站在灶前半个钟头。
    * 热、累、但是**吃到东西本身就是最大的安慰**（opioid）。

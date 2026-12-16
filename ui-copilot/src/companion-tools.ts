@@ -37,6 +37,7 @@ import { claimGate } from './companion-claim.js'
 import { PLAIN_TRAITS, type Traits } from './companion-traits.js'
 import { EMPTY_PROGRESS, visitedOnce, visible } from './companion-unlock.js'
 import { noteEdge } from './companion-edges.js'
+import { debtsOf, openDebt, readDebts, settleDebt, writeDebts } from './companion-debt.js'
 import { readBody, writeBody } from './companion-body.js'
 import { keepWord } from './companion-lingo.js'
 import { makeRule } from './companion-rule.js'
@@ -439,6 +440,68 @@ export function registerCompanionTools(
         }).catch(() => undefined)
         const line = `你把${target}扶起来${fed === '' ? '' : '，' + fed}${recovered ? '。她缓过来了，自己能站住。' : '。她还是站不稳。'}`
         return { ok: true, line, did: spec.name }
+      }
+      /**
+       * **开口借点钱**（2026-12-16，第五步 · 债）。借 10 文：同处一处、有人兜里够 → 钱转过来、记一笔债。
+       * 没人可借就直说（不编一个"借到了"）。
+       */
+      if (spec.id === 'borrow') {
+        const at = Date.now()
+        const amount = 10
+        const presNow = await readPresence(root).catch(() => ({}))
+        const shown = here.place
+        const names = await deps.roster()
+        let lender: string | undefined
+        for (const who of names) {
+          if (who === entityId) continue
+          if (presenceOf(presNow, who, at).place !== shown) continue
+          const other = await readPurse(root, who, at).catch(() => undefined)
+          if (other === undefined || other.coins < amount) continue
+          lender = who
+          break
+        }
+        if (lender === undefined) throw new Error('开口借了，没人应——这儿没人手上有闲钱。')
+        const mine = await readPurse(root, entityId, at)
+        const theirs = await readPurse(root, lender, at)
+        const op = openDebt(await readDebts(root), { lender, borrower: entityId, amount, at, ...(input.note === undefined ? {} : { note: input.note }) })
+        await writeDebts(root, op.rows)
+        await writePurse(root, entityId, { ...mine, coins: mine.coins + amount, updatedAt: at })
+        await writePurse(root, lender, { ...theirs, coins: theirs.coins - amount, updatedAt: at })
+        await appendTrace(root, entityId, {
+          at, kind: 'act_done', summary: `跟${lender}借了 ${amount} 文`,
+          payload: { id: 'borrow', lender, amount },
+        }).catch(() => undefined)
+        return { ok: true, line: `跟${lender}开口，借了 ${amount} 文。这笔记在账上。`, did: spec.name }
+      }
+      /**
+       * **还钱**（2026-12-16，第五步 · 债）：欠着谁的钱、兜里够 → 还清那一笔。
+       * `text` 里写名字就还那个人的；没写就还最早欠的那一笔。
+       */
+      if (spec.id === 'repayDebt') {
+        const at = Date.now()
+        const debts = await readDebts(root)
+        const owe = debtsOf(debts, entityId).owe
+        if (owe.length === 0) throw new Error('你没欠着谁的钱——用不着还。')
+        const wanted = (input.text ?? '').trim()
+        const target = (wanted === '' ? undefined : owe.find(row => wanted.includes(row.lender))) ?? owe[0]
+        if (target === undefined) throw new Error('没找到要还的那一笔。')
+        const mine = await readPurse(root, entityId, at)
+        if (mine.coins < target.amount) {
+          throw new Error(`你欠${target.lender} ${target.amount} 文，兜里只有 ${mine.coins} 文——不够还。`)
+        }
+        const settled = settleDebt(debts, target.id, at)
+        if (settled.debt === undefined) throw new Error('这笔债没找着（是不是已经还过了）。')
+        await writeDebts(root, settled.rows)
+        await writePurse(root, entityId, { ...mine, coins: mine.coins - target.amount, updatedAt: at })
+        const theirs = await readPurse(root, target.lender, at).catch(() => undefined)
+        if (theirs !== undefined) {
+          await writePurse(root, target.lender, { ...theirs, coins: theirs.coins + target.amount, updatedAt: at })
+        }
+        await appendTrace(root, entityId, {
+          at, kind: 'act_done', summary: `还了欠${target.lender}的 ${target.amount} 文`,
+          payload: { id: 'repayDebt', to: target.lender, amount: target.amount },
+        }).catch(() => undefined)
+        return { ok: true, line: `把欠${target.lender}的 ${target.amount} 文还了。`, did: spec.name }
       }
       /**
        * **不在那儿，就自己走过去——一件事一次调用。**

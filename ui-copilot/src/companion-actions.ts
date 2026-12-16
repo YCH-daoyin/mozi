@@ -443,6 +443,33 @@ const HOME_ACTIONS: readonly ActionSpec[] = [
     say: ['扶一把', '扶起来', '扶她起来', '扶他起来', '扶人', '拉一把', '拉她起来', '拉他起来', '喂她', '喂他'],
     line: '把人扶起来，喂了口热的。',
   },
+  {
+    /**
+     * **开口借点钱**（2026-12-16，第五步 · 债）。
+     *
+     * 同处一处、有人手上有闲钱 → 借 10 文（记进 `world/debts.json`，钱从对方钱袋转进她的钱袋）。
+     * 跟 `helpUp` 一样是特判分支（后果由 `act` 里的分支落地，不走 `doAction` 的统一结算）。
+     * **借不借、还不还由人**——平台只摆「这儿谁能借」，不替人答应。
+     */
+    id: 'borrow', name: '开口借点钱', group: '买卖',
+    where: ['home', 'street', 'teahouse', 'market', 'well', 'foodstall'],
+    minutes: 5,
+    say: ['借点钱', '借钱', '借十文', '开口借'],
+    line: '开口借了十文钱。',
+  },
+  {
+    /**
+     * **还钱**（2026-12-16，第五步 · 债）。
+     *
+     * 欠着谁的钱、兜里够 → 还清那一笔（`repaidAt` 记上；钱转回对方钱袋）。
+     * 想在多人里指定一个：`text` 里写那个人的名字。
+     */
+    id: 'repayDebt', name: '还钱', group: '买卖',
+    where: ['home', 'street', 'teahouse', 'market', 'well', 'foodstall'],
+    minutes: 5,
+    say: ['还钱', '把钱还了', '还债', '还欠'],
+    line: '把钱还了。',
+  },
 ]
 
 /**
