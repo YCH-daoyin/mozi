@@ -228,7 +228,7 @@ import {
 } from './companion-proactive.js'
 import { lingoPrompt, noteUsed, readLingo } from './companion-lingo.js'
 import {
-  activeGuests, blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
+  activeGuests, advanceGuests, blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
   memberLine, memberOf, membersOf, peoplePrompt, readGuests, withGuestPresence,
 } from './companion-members.js'
 import type { Acquaintance, Guest, Member } from './companion-members.js'
@@ -4799,7 +4799,11 @@ export function apply(ctx: Context, rawConfig: Config): void {
    */
   const presenceWithGuestsAt = async (now: number): Promise<{ readonly presence: Record<string, Presence>; readonly guests: readonly Guest[] }> => {
     const raw = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({} as Record<string, Presence>))
-    const guests = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
+    const seeded = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
+    /** 外客自己走动（按 plan；到点走、排下一趟再来）——读之前先推一步。 */
+    const places = await seedPlacesIfEmpty(COMPANION_LIFE_ROOT).catch(() => [])
+    const labelOf = (id: string): string => places.find(row => row.id === id)?.name ?? id
+    const guests = await advanceGuests(COMPANION_LIFE_ROOT, now, labelOf).catch(() => seeded)
     return { presence: withGuestPresence(raw, guests, now), guests }
   }
 
@@ -4815,7 +4819,10 @@ export function apply(ctx: Context, rawConfig: Config): void {
    * 不调模型、不改别人的位置，只记客观的边 + 她心里那一份"还生"档。
    */
   const meetGuestsHere = async (now: number, people: readonly string[]): Promise<void> => {
-    const guests = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
+    const seeded = await ensureGuests(COMPANION_LIFE_ROOT, now).catch(() => [] as Guest[])
+    const places = await seedPlacesIfEmpty(COMPANION_LIFE_ROOT).catch(() => [])
+    const labelOf = (id: string): string => places.find(row => row.id === id)?.name ?? id
+    const guests = await advanceGuests(COMPANION_LIFE_ROOT, now, labelOf).catch(() => seeded)
     if (guests.length === 0) return
     const met = await meetGuests(COMPANION_LIFE_ROOT, guests, people, now).catch(() => [])
     for (const row of met) {

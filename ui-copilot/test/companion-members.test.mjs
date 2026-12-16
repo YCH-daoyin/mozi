@@ -19,12 +19,14 @@ import test from 'node:test'
 import {
   acquaintanceLine,
   activeGuests,
+  advanceGuests,
   ageWord,
   blankMember,
   ensureGuests,
   groupPronoun,
   guestMember,
   guestsAt,
+  guestStopAt,
   knownPrompt,
   meetGuests,
   memberLine,
@@ -34,6 +36,7 @@ import {
   pronounOf,
   readGuests,
   seedGuests,
+  GUEST_REVISIT_GAP_MS,
   withGuestPresence,
   writeGuests,
 } from '../lib/companion-members.js'
@@ -531,6 +534,36 @@ test('她的提示词里真的看见外客：在场名单有档案，认得的�
     assert.doesNotMatch(acq.text, /你们算「亲近」|你们算「熟了」/)
     /** presence 没被这次 buildSelf 改动（它只读）。 */
     assert.deepEqual(await readPresence(root), {})
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+
+test('外客自己走动：按 plan 走 → 到点走 → 隔 12h 再来（再访）', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'guests-walk-'))
+  try {
+    const guests = seedGuests(NOW)
+    const liu = guests.find(guest => guest.name === '柳三')
+    assert.ok(liu?.plan !== undefined && liu.plan.length > 0, '柳三这一趟有走法')
+    /** 街 25 → 布庄 90 → 街 30 → 渡口 240（分钟） */
+    assert.equal(guestStopAt(liu, NOW + 10 * 60_000)?.place, 'street')
+    assert.equal(guestStopAt(liu, NOW + 30 * 60_000)?.place, 'cloth')
+    assert.equal(guestStopAt(liu, NOW + 130 * 60_000)?.place, 'street')
+    assert.equal(guestStopAt(liu, NOW + 200 * 60_000)?.place, 'ferry')
+
+    await writeGuests(root, guests)
+    let rows = await advanceGuests(root, NOW + 40 * 60_000)
+    assert.equal(rows.find(guest => guest.name === '柳三').place, 'cloth', '走到布庄就该在布庄')
+
+    /** 到 until：走（并排下一趟）。 */
+    const until = liu.until
+    rows = await advanceGuests(root, until + 1000)
+    const after = rows.find(guest => guest.name === '柳三')
+    assert.equal(after.since, until + GUEST_REVISIT_GAP_MS, '下一趟 since = until + 12h')
+    assert.equal(after.place, 'street', '下一趟从第一站开始')
+    assert.ok(activeGuests(rows, until + 1000).every(guest => guest.name !== '柳三'), '刚走，不在场')
+    assert.ok(activeGuests(rows, until + GUEST_REVISIT_GAP_MS + 1000).some(guest => guest.name === '柳三'), '到点儿再访')
   } finally {
     await rm(root, { recursive: true, force: true })
   }

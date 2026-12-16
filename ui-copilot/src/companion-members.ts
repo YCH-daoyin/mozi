@@ -38,6 +38,7 @@ import { dirname, join } from 'node:path'
 import { loadPack } from './companion-pack.js'
 import { packDirOf } from './companion-selfimage.js'
 import { noteMeet } from './companion-edges.js'
+import { appendWorldEvent } from './companion-world-log.js'
 import { presenceOf, readPresence } from './companion-place.js'
 import type { Presence } from './companion-place.js'
 import { readLife, withRelation, writeLife } from './companion-life.js'
@@ -477,6 +478,15 @@ export const knownPrompt = (
  * 字段全是**世界账上登记过的事实**，不是给她加的台词。
  * `errand` 是这个人自己的操心（基座 §2.2 拿来判"是不是共此在"的那一条）。
  */
+/**
+ * 外客这一趟的一段路：在哪个地方待多久（分钟）。
+ * 第四步 `陌生人` 的尾巴（2026-12-16）：让他们**自己走动**——按 `since` 起算走完。
+ */
+export interface GuestStop {
+  readonly place: string
+  readonly stayMin: number
+}
+
 export interface Guest {
   readonly id: string
   readonly name: string
@@ -494,6 +504,11 @@ export interface Guest {
   readonly since: number
   /** 待到什么时候；0 = 没定。到点之后就不在场所里了。 */
   readonly until: number
+  /**
+   * 这一趟的走法（`since` 起按顺序，每处待 `stayMin` 分钟）。
+   * 缺省 = 不动（待在 `place`）；走完了就停在最后一站。
+   */
+  readonly plan?: readonly GuestStop[]
 }
 
 /** 外客账放在世界目录下（不属于任何一个人）。 */
@@ -516,6 +531,17 @@ export async function readGuests(root: string): Promise<Guest[]> {
       const since = guestNum(row['since'])
       const until = guestNum(row['until'])
       if (name === '' || place === '' || since <= 0) continue
+      const rawPlan = row['plan']
+      const plan: GuestStop[] = []
+      if (Array.isArray(rawPlan)) {
+        for (const step of rawPlan) {
+          if (step === null || typeof step !== 'object') continue
+          const stopPlace = guestText((step as Record<string, unknown>)['place'])
+          const stayMin = guestNum((step as Record<string, unknown>)['stayMin'])
+          if (stopPlace === '' || stayMin <= 0) continue
+          plan.push({ place: stopPlace, stayMin })
+        }
+      }
       out.push({
         id: guestText(row['id']) || name,
         name,
@@ -528,6 +554,7 @@ export async function readGuests(root: string): Promise<Guest[]> {
         place,
         since,
         until,
+        ...(plan.length === 0 ? {} : { plan }),
       })
     }
     return out
@@ -565,6 +592,13 @@ export function seedGuests(now: number): Guest[] {
       place: 'street',
       since: now,
       until: now + 48 * hour,
+      /** 自己的路：街 → 布庄（交货）→ 街 → 渡口（等船）。 */
+      plan: [
+        { place: 'street', stayMin: 25 },
+        { place: 'cloth', stayMin: 90 },
+        { place: 'street', stayMin: 30 },
+        { place: 'ferry', stayMin: 240 },
+      ],
     },
     {
       id: 'waike-shen',
@@ -578,6 +612,12 @@ export function seedGuests(now: number): Guest[] {
       place: 'teahouse',
       since: now,
       until: now + 72 * hour,
+      /** 自己的路：茶楼（歇脚打听）→ 布庄（问活计）→ 茶楼。 */
+      plan: [
+        { place: 'teahouse', stayMin: 40 },
+        { place: 'cloth', stayMin: 60 },
+        { place: 'teahouse', stayMin: 90 },
+      ],
     },
   ]
 }
@@ -594,6 +634,87 @@ export async function ensureGuests(root: string, now: number): Promise<Guest[]> 
 /** 此刻还在这儿的外客（`since ≤ now < until`；until=0 算一直待到另有交代）。 */
 export const activeGuests = (rows: readonly Guest[], now: number): Guest[] =>
   rows.filter(row => row.since <= now && (row.until === 0 || now < row.until))
+
+/**
+ * 这一刻外客该在哪儿：从 `since` 起按 `plan` 走；plan 走完就停在最后一站。
+ * 没有 plan → `undefined`（待在 `place` 不动）。
+ */
+export function guestStopAt(guest: Guest, now: number): { readonly place: string; readonly index: number } | undefined {
+  if (guest.plan === undefined || guest.plan.length === 0) return undefined
+  let elapsed = Math.max(0, (now - guest.since) / 60_000)
+  for (let index = 0; index < guest.plan.length; index += 1) {
+    const stop = guest.plan[index]
+    if (stop === undefined) continue
+    if (elapsed < stop.stayMin) return { place: stop.place, index }
+    elapsed -= stop.stayMin
+  }
+  const last = guest.plan[guest.plan.length - 1]
+  return last === undefined ? undefined : { place: last.place, index: guest.plan.length - 1 }
+}
+
+/** 外客离场之后隔多久再来（再访）。 */
+export const GUEST_REVISIT_GAP_MS = 12 * 3_600_000
+
+/** 一次外客的走动：`moved` 换了地方；`left` 走了（并排好下一趟再来）。 */
+export interface GuestStep {
+  readonly guest: string
+  readonly what: 'moved' | 'left'
+  readonly place: string
+}
+
+/**
+ * **让外客自己走动**（第四步 · 陌生人尾巴，2026-12-16）。
+ *
+ * 原来：外客只有一块 `place`，从头待到 `until`——站着不动。
+ * 现在：按 `plan` 在城里走（街 → 布庄 → 渡口），到 `until` 就走（并排好下一趟：
+ * `since = until + GUEST_REVISIT_GAP_MS`，`until = since + 原窗口`，回到第一站——**再访**）。
+ * 每次走动 / 离场都往 `world/events.jsonl` 记一条 `visit` 事件（`who` 是外客，`what` 是人话）。
+ *
+ * 只改变化了的那几位（没变不写盘）。
+ *
+ * @param root - 陪伴型根目录。
+ * @param now - 现在。
+ * @param labelOf - 地点 id → 人话名字（给事件用；缺省就用 id）。
+ * @returns 最新的外客账。
+ */
+export async function advanceGuests(
+  root: string,
+  now: number,
+  labelOf: (placeId: string) => string = id => id,
+): Promise<readonly Guest[]> {
+  const rows = await readGuests(root)
+  if (rows.length === 0) return rows
+  let changed = false
+  const next: Guest[] = []
+  for (const row of rows) {
+    let guest = row
+    if (guest.until > 0 && now >= guest.until) {
+      /** 到点：走（记一条），并排下一趟再来。 */
+      const windowMs = Math.max(0, guest.until - guest.since)
+      const nextSince = guest.until + GUEST_REVISIT_GAP_MS
+      const firstPlace = guest.plan?.[0]?.place ?? guest.place
+      await appendWorldEvent(root, {
+        at: now, place: guest.place, who: guest.name, kind: 'visit',
+        what: `${guest.name}走了（${guest.errand}）`,
+      }).catch(() => false)
+      guest = { ...guest, place: firstPlace, since: nextSince, until: nextSince + windowMs }
+      changed = true
+    } else if (guest.since <= now && (guest.until === 0 || now < guest.until)) {
+      const stop = guestStopAt(guest, now)
+      if (stop !== undefined && stop.place !== guest.place) {
+        await appendWorldEvent(root, {
+          at: now, place: stop.place, who: guest.name, kind: 'visit',
+          what: `${guest.name}从${labelOf(guest.place)}走到${labelOf(stop.place)}（${guest.errand}）`,
+        }).catch(() => false)
+        guest = { ...guest, place: stop.place }
+        changed = true
+      }
+    }
+    next.push(guest)
+  }
+  if (changed) await writeGuests(root, next).catch(() => undefined)
+  return next
+}
 
 /** 此刻在某个地方的外客。 */
 export const guestsAt = (rows: readonly Guest[], place: string, now: number): Guest[] =>

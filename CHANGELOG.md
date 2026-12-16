@@ -6,6 +6,16 @@
 
 ## Unreleased
 
+### 第四步尾巴 · 外客自己走动 / 离场 / 再访（2026-12-16）
+
+- `Guest.plan`（`{place, stayMin}` 序列）：柳三 街→布庄→街→渡口；沈姑 茶楼→布庄→茶楼。
+- `guestStopAt(guest, now)` 算此刻该在哪；`advanceGuests(root, now, labelOf)` 推一步：
+  按 plan 换地方（变了才写盘）→ 到 `until` 离场（写 `world/events.jsonl` `kind:'visit'`）并排下一趟
+  （`since = until + GUEST_REVISIT_GAP_MS`（12h），回到第一站 = **再访**）。
+- 接在 `presenceWithGuestsAt` 与 `meetGuestsHere`（读前/心跳前先推进），所以走到哪儿就在哪儿被看见、被碰上。
+- 测试：`companion-members.test.mjs` +1（plan 走位、到点走、12h 后再访）；ui-copilot 1222 → **1223**；
+  README/quickstart/G3 基线同步。
+
 ### 第四步 · 尾巴：关系网页把外客画出来（2026-12-16）
 
 - `/copilot/world/social` 返回 `guests`：此刻在城里的外客（名字/性别/岁数/手艺/从哪来/来办什么/在哪/谁照过面 `metBy`——按 `edges` 里那条 `count:0` 的边算，不猜）。
