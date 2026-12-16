@@ -13,6 +13,7 @@
 import { DEFAULT_HALF_LIFE_DAYS, rankByPolicy } from '@mozhi/mem-provider'
 import type { MemoryKind, MemoryProvider, MemoryRecord, RecallHit, RecallQuery } from '@mozhi/mem-provider'
 import * as graph from './graph.js'
+import * as writing from './writing-store.js'
 import type { GraphSnapshot } from './graph.js'
 
 /** 这张图管得着的四种样态。 */
@@ -40,6 +41,8 @@ const worldKindOf = (raw: string | undefined): 'can_do' | 'has' | 'is_a' | 'rule
  */
 export interface GraphMemoryProvider extends MemoryProvider {
   readonly graph: typeof graph
+  /** 写作通道（PG 档案 + 图真相）：`configureWritingStores` / `openPg` / `openGraph`。 */
+  readonly writing: typeof writing
 }
 
 /** 把图上读出来的四类样态翻成 `MemoryRecord`（一条一个样态）。 */
@@ -91,6 +94,8 @@ export function createGraphProvider(): GraphMemoryProvider {
   return {
     /** 图面：具名查询（门面/诊断用）。与上面的契约动词是同一套实现。 */
     graph,
+    /** 写作面：PG 档案 + 图真值的通道。 */
+    writing,
 
     manifest: {
       name: 'mem-graph',

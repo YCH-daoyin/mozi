@@ -86,7 +86,7 @@
         {
           "type": "test-count",
           "pkg": "ui-copilot",
-          "min": 1201
+          "min": 1202
         },
         {
           "type": "test-count",
@@ -101,7 +101,7 @@
         {
           "type": "test-count",
           "pkg": "mem-graph",
-          "min": 9
+          "min": 10
         }
       ]
     },

@@ -71,3 +71,11 @@ test('provider 带 graph 图面：与库是同一套 namespace（门面从注册
   assert.equal(typeof provider.graph.noteUtterance, 'function')
   assert.equal(provider.graph, lib.graph)
 })
+
+test('provider 带 writing 写作面：与库是同一套 namespace', async () => {
+  const lib = await import('../lib/index.js')
+  const provider = createGraphProvider()
+  assert.equal(typeof provider.writing.openPg, 'function')
+  assert.equal(typeof provider.writing.openGraph, 'function')
+  assert.equal(provider.writing, lib.writing)
+})

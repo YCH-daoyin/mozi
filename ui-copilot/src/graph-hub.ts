@@ -37,3 +37,8 @@ export function graphProvider(): GraphMemoryProvider | undefined {
 export function graphApi(): typeof direct.graph {
   return graphProvider()?.graph ?? direct.graph
 }
+
+/** 写作面（PG 档案 + 图真值）：注册表里 provider 的 `writing`，没挂回退本地库。 */
+export function writingApi(): typeof direct.writing {
+  return graphProvider()?.writing ?? direct.writing
+}

@@ -3,6 +3,8 @@ import { test } from 'node:test'
 
 import { attachGraphHub, graphApi, graphProvider } from '../lib/graph-hub.js'
 import { worldOf } from '../lib/companion-graph.js'
+import { openGraph } from '../lib/writing-store.js'
+import { writingApi } from '../lib/graph-hub.js'
 
 /**
  * R2 第四步：图记忆从 `memoryProviders` 取（`mem-graph` provider 的 `graph` 图面），
@@ -50,4 +52,17 @@ test('挂了 mem-graph provider：门面走注册表里的那一个（不再直�
 
   attachGraphHub(undefined)
   assert.equal(graphProvider(), undefined)
+})
+
+test('写作通道走同一座桥：挂了 provider 用它的 writing 面，没挂回退库', () => {
+  attachGraphHub(undefined)
+  assert.equal(typeof writingApi().openGraph, 'function')
+
+  const fakeWriting = { openGraph: () => ({ ready: false, why: '来自注册表' }) }
+  attachGraphHub({ get: () => ({ manifest, graph: {}, writing: fakeWriting }) })
+  assert.equal(writingApi(), fakeWriting)
+  assert.deepEqual(openGraph(), { ready: false, why: '来自注册表' })
+
+  attachGraphHub(undefined)
+  assert.equal(typeof openGraph().ready, 'boolean')
 })
