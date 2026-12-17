@@ -18,6 +18,15 @@
 
 ## Unreleased
 
+### 召回影子评测对齐线上真路（2026-12-17）
+
+- `src/recall-bench.ts` 新增 `evalRecallBenchLive`：模拟**线上真路**——mem-sqlite 粗筛（gate → similarity × fresh × (boost + importance)，取 limit×3）→ `affective.finalizeHits` 终筛（0.45·sim + 0.15·fresh + 0.30·affect + 0.10·importance）。
+  `scripts/recall-bench.mjs` 现在两条路都打：`recall.ts 那条路` 与 `线上真路`。
+- 实测：两条路在 20 题上**都是 13/20（65%）**；`--gate 0.45` 两条都 → **15/20（75%）**；`--limit 8` / `--boost 0.8` 不变。
+- **要说清**：线上真路里 gate/boost 是 **mem-sqlite provider 的 `policy`**（profile 里配），不是 ui-copilot 的 `config.recall`（那只管宫殿回退那条）；
+  要改线上，要动 profile 的 mem-sqlite `policy`。
+- 测试：`recall-bench.test.mjs` +1（线上真路模拟）；ui-copilot 1269 → **1270**；README/quickstart/G3 基线同步。
+
 ### 记忆召回影子评测（设计 §48 第 0 刀，2026-12-17）
 
 - `benchmarks/recall-bench.json`：**20 道问答**（王语嫣/黄蓉/李师师 真事里出，每题写明 expect 关键词；已脱敏，不含真名）。

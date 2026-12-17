@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { DEFAULT_RECALL } from '../lib/recall.js'
-import { evalRecallBench } from '../lib/recall-bench.js'
+import { evalRecallBench, evalRecallBenchLive } from '../lib/recall-bench.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const argOf = (name, fallback) => {
@@ -41,10 +41,13 @@ const config = {
   limit: numOf('limit', DEFAULT_RECALL.limit),
   importanceBoost: numOf('boost', DEFAULT_RECALL.importanceBoost),
 }
-const result = evalRecallBench({ cases: bench.cases, records, now: Date.now(), config })
+const now = Date.now()
+const result = evalRecallBench({ cases: bench.cases, records, now, config })
+const live = evalRecallBenchLive({ cases: bench.cases, records, now, config })
 console.log(`[recall-bench] 记录 ${records.length} 条 · 题 ${result.total} · 配置 gate=${config.gate} limit=${config.limit} boost=${config.importanceBoost}`)
 for (const c of result.cases) {
   const topText = c.top.length === 0 ? '(没捞到)' : c.top[0].text.slice(0, 60).replace(/\n/g, ' ')
   console.log(`${c.hit ? 'HIT ' : 'MISS'}  ${c.id}  →  ${topText}`)
 }
-console.log(`[recall-bench] 命中 ${result.hits}/${result.total}（${(result.rate * 100).toFixed(0)}%）`)
+console.log(`[recall-bench] recall.ts 那条路（宫殿回退） 命中 ${result.hits}/${result.total}（${(result.rate * 100).toFixed(0)}%）`)
+console.log(`[recall-bench] 线上真路（mem-sqlite 粗筛 → affective 终筛） 命中 ${live.hits}/${live.total}（${(live.rate * 100).toFixed(0)}%）`)
