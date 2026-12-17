@@ -358,6 +358,7 @@ import type { InitiativeConfig } from './initiative.js'
 import { pulsePageHtml } from './pulse-page.js'
 import { socialPageHtml } from './social-page.js'
 import { readSelfView, selfPageHtml } from './self-page.js'
+import { maybeRunSelfBench, readBenchLog } from './self-auto-bench.js'
 import { noteGossipFrom, readGossip } from './companion-gossip.js'
 import {
   inspect as pulseInspect,
@@ -19593,12 +19594,30 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     kind: 'exact',
     path: '/copilot/self',
     handler: async (_req, res) => {
-      const view = await readSelfView('self:main').catch(() => null)
+      const view = await readSelfView('self:鲁班').catch(() => null)
+      const benchLog = await readBenchLog().catch(() => ({ runs: [] }))
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
-      res.end(selfPageHtml(view))
+      res.end(selfPageHtml(view, benchLog.runs))
     },
   })
   ctx.effect(() => () => offSelfPage())
+
+  /**
+   * **自改后自动跑卷子**（2026-12-17，老板 15:28「可以」）：每 60s 看一眼 `self:鲁班` 的 revision；
+   * 第一次见只记数；变了就起子进程跑 `scripts/self-bench.mjs`（21 题），数字落到 `~/.dsh/ui-copilot/self-bench-runs.json`，/copilot/self 页上看。
+   */
+  ctx.effect(() => {
+    const tick = (): void => {
+      void readSelfView('self:鲁班').then(view => {
+        if (view === null) return undefined
+        return maybeRunSelfBench(view.revision, view.heuristics.length)
+      }).catch(() => undefined)
+    }
+    tick()
+    const timer = setInterval(tick, 60_000)
+    timer.unref?.()
+    return () => clearInterval(timer)
+  })
 
   const offThreads = ctx.webServer.register({
     kind: 'exact',

@@ -18,6 +18,12 @@
 
 ## Unreleased
 
+### 自改后自动跑卷子（2026-12-17）
+
+- `ui-copilot/src/self-auto-bench.ts`：每 60s 看一眼 `~/.dsh/storages/self_state.json` 的 `self:鲁班` revision；**第一次只记数**、变了才跑；起子进程跑 `scripts/self-bench.mjs`（21 题），结果落 `~/.dsh/ui-copilot/self-bench-runs.json`（留最近 30 次）；同一时间只跑一轮，失败只记 log、并把 lastSeen 推到当前（不每分钟重试）。
+- `/copilot/self` 新增一节「自改后自动跑的卷子」：每行 `r<revision> · 规矩 N 条 · passed/total`，看得到改一次之后的分数（r3 · 21/21）。
+- 测试：`self-auto-bench.test.mjs` 2 条（首次只记数/变了跑/失败不炸；账本坏了当空）+ `self-page.test.mjs` +1；ui-copilot 1264 → **1267**；README/quickstart/G3 基线同步。
+
 ### 自我卷子扩到 21 题 + count-char 题面消歧义（2026-12-17）
 
 - `benchmarks/self-bench.json` 9 → **21 题**（新加 json-array / len-limit-20 / sum-10 / pow-2-10 / banana-a / sort-123 / upper-abc / reverse-word / ask-back2 / list-five / no-extra / one-line-eq）；

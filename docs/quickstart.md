@@ -1,6 +1,6 @@
 # Quickstart —— 从 clone 到跑起来
 
-这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好十一个包 → 跑过 1264 条测试 → 知道东西该放到哪。
+这份是给**第一次拿到这个仓库**的人写的。读完你应该能：装好十一个包 → 跑过 1267 条测试 → 知道东西该放到哪。
 
 > 环境：Node.js **22**、pnpm **11**、Linux/macOS（Windows 未验证）。
 
@@ -55,7 +55,7 @@ cd ui-copilot && pnpm install --frozen-lockfile && pnpm run build
 
 ---
 
-## 2. 跑测试（1264 条）
+## 2. 跑测试（1267 条）
 
 ```sh
 cd ui-copilot
@@ -73,8 +73,8 @@ TZ=Asia/Shanghai node --test test/*.test.mjs
 期望最后几行：
 
 ```
-# tests 1264
-# pass 1264
+# tests 1267
+# pass 1267
 # fail 0
 ```
 
@@ -179,7 +179,7 @@ dsh web: http://127.0.0.1:3080/?token=...
 > 首次启动看到 `[ui-copilot] 司墨通道 pg=off graph=off` 是**正常**的：没有 PG / Neo4j 的连接配置（`~/.dsh/ui-copilot/{pg,neo4j}.env` 或 profile config 的 `stores`），只是通道关着，不是报错。
 > `cordis.yml`（profile 根，内容是 `[]`）如果不存在，DSH 会自己补，不用手写。
 
-**验证记录（2026-12-16）**：空 `HOME` + 干净 `git clone` → §1 六个包 build 全过 → §2 `1264/1264` →
+**验证记录（2026-12-16）**：空 `HOME` + 干净 `git clone` → §1 六个包 build 全过 → §2 `1267/1267` →
 §3 上面 ①②③④ → 五条启动日志（mem-graph / mem-sqlite / mem-neural / rbac-guard / ui-copilot）都在，
 `http://127.0.0.1:3199/` 回 401（要 token，符合预期）。
 **容器复验（2026-12-16，issue #6）**：`node:24-bookworm-slim`（Debian 12 + Node v24.22.3）里
@@ -216,7 +216,7 @@ dsh web: http://127.0.0.1:3080/?token=...
 | 测试挂 4 条（按时辰的） | runner 是 UTC | `TZ=Asia/Shanghai` |
 | 起服务时 `Cannot find package '@mozi/dsh-ui-copilot'`、`6 entries did not activate` | profile 目录没装依赖 | `cd ~/.dsh/profiles/<名字> && pnpm install`（§3 ③） |
 
-**已验证的**（2026-12-16）：空 `HOME` + 干净 clone → §1 六个包构建 → §2 测试 1264/1264 → §3 建 profile → `pnpm install` → 起服务，五个插件全注册、HTTP 3199 端口能访问（401 要 token）。本地 + GitHub Actions 都过。
+**已验证的**（2026-12-16）：空 `HOME` + 干净 clone → §1 六个包构建 → §2 测试 1267/1267 → §3 建 profile → `pnpm install` → 起服务，五个插件全注册、HTTP 3199 端口能访问（401 要 token）。本地 + GitHub Actions 都过。
 **没验证的**：在另一台**没装过 DSH 的**机器上，把 DSH 自己也从零装一遍（那是 DeepSeek Harness 仓库的事，本仓库只负责插件包）。
 
 ---

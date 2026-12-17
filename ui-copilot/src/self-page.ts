@@ -14,6 +14,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import type { SelfBenchRun } from './self-auto-bench.js'
+
 export interface SelfViewHeuristic {
   readonly id: string
   readonly text: string
@@ -128,7 +130,7 @@ const clock = (at: number): string => {
 const KIND_LABEL: Record<string, string> = { action: '动作', decision: '判断', change: '改', denied: '被拦' }
 
 /** 页面本体（服务端渲染，不要 JS）。 */
-export function selfPageHtml(view: SelfView | null): string {
+export function selfPageHtml(view: SelfView | null, runs: readonly SelfBenchRun[] = []): string {
   const head = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>自我 · 墨子</title>
 <style>
@@ -170,6 +172,10 @@ h2 { font-size:14px; margin:22px 0 8px; }
     ? '<div class="hint">还没有任何记录。</div>'
     : '<div class="card">' + view.events.slice(-40).reverse().map(e =>
       `<div class="row"><span class="time">${clock(e.at)}</span><div><span class="tag${e.kind === 'denied' ? ' denied' : ''}">${esc(KIND_LABEL[e.kind] ?? e.kind)}</span>${esc(e.summary)}</div></div>`).join('') + '</div>'
+  const runsBlock = runs.length === 0
+    ? '<div class="hint">还没跑过（改一次规矩，它就自动跑一轮）。</div>'
+    : '<div class="card">' + runs.slice(-10).reverse().map(r =>
+      `<div class="row"><span class="time">${clock(r.at)}</span><div><b>r${r.revision}</b> · 规矩 ${r.heuristics} 条 · <b>${r.passed}/${r.total}</b></div></div>`).join('') + '</div>'
   return `${head}
 <div class="card">
   <div><b>${esc(view.selfId)}</b> · revision <b>${view.revision}</b></div>
@@ -178,6 +184,7 @@ h2 { font-size:14px; margin:22px 0 8px; }
 <h2>现在守着的规矩（只许改这里：最多 8 条 × 80 字）</h2>${hs}
 <h2>变过几次（每次改都留 why、hash 前→后、patch）</h2>${rs}
 <h2>时间线（最近 40 条：动作 / 判断 / 改 / 被拦）</h2>${evs}
+<h2>自改后自动跑的卷子（21 题；每次 revision 变了自动跑一轮）</h2>${runsBlock}
 <p class="hint">改它的唯一入口：它自己调 <code>self_update</code>（只许 heuristics，要 why + 已有 event 当证据，旧 revision 复核会拒）。
 被拦的那条会记下「denied」并在下一轮卡片上带一句。这页只读。</p>
 </main></body></html>`

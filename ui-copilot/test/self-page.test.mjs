@@ -50,3 +50,14 @@ test('自我页：readSelfView 读不到文件 → null（不炸）', async () =
   const v = await readSelfView('self:main', '/nonexistent/self_state.json')
   assert.equal(v, null)
 })
+
+test('自我页：自动卷子的前后数字要摆出来', () => {
+  const html = selfPageHtml(selfViewFrom(sample), [
+    { at: 1797484000000, revision: 3, heuristics: 1, passed: 21, total: 21 },
+    { at: 1797483000000, revision: 2, heuristics: 0, passed: 19, total: 21 },
+  ])
+  assert.match(html, /自动跑的卷子/)
+  assert.match(html, /21\/21/)
+  assert.match(html, /19\/21/)
+  assert.match(selfPageHtml(selfViewFrom(sample)), /还没跑过/)
+})
