@@ -25,6 +25,7 @@
 - `world-page.ts`：屋里说话条加 🎁（`#room-gift`）＋清单；屋里一人直接送他，多人先让老板点「送给谁」；送成/失败原话一行。
 - `EntityChat.jsx`：`composerLeft` 加 🎁（`active !== 'shopkeeper'` 时），走同一对函数。
 - 测试：`gift-entry.test.mjs` 4 条；ui-copilot 1273 → **1277**；README/quickstart/G3 同步。
+- **补一处（更正）**：老板真正聊天的屋子页是主应用的 `src/client/RoomChat.jsx`（不是旧 HTML 世界页，也不是 EntityChat）——它的 composer 也加上 🎁（`room-gift-toggle`/`room-gift-panel`）：一人直接出清单、多人先问「送给谁？」、没人不发请求、15 秒刷新目标离场即关；`gift-entry.test.mjs` 加 G-05 → 5 条，1277 → **1278**。
 - 鲁班报的 build OOM = 老问题（`tsc` 默认 4G 堆，`NODE_OPTIONS=--max-old-space-size=8192` 可过）；加大堆编译后 `lib/world-page.js` 含 `room-gift`，全量 1275/1275，生产世界页已挂上 🎁。
 
 ### 提示词补「她此刻在做什么」+ 便桶进屋里清单 + 记忆官 now 不许越位（鲁班做，红队复核，2026-12-17）

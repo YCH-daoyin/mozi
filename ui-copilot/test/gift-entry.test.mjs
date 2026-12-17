@@ -83,3 +83,22 @@ test('G-04 两个界面都接上了：world-page 屋里说话条 + EntityChat co
   assert.match(chat, /loadGoods\(\)/, '走同一个 loadGoods')
 })
 
+/**
+ * **老板真正聊天的屋子页是 RoomChat**（2026-12-17 红队更正）。
+ * 上一轮把入口接去了 world-page（旧 HTML 世界页）与 EntityChat；
+ * 主应用里 `room !== ''` 整页渲染的是这个组件——它的 composer 原来只有 input + 「说」。
+ */
+test('G-05 RoomChat 的 composer 也接了礼物：同一对 loadGoods/sendGift、多人先问送给谁、没人不发请求', async () => {
+  const room = await readFile(join(ROOT, 'src', 'client', 'RoomChat.jsx'), 'utf8')
+  assert.match(room, /import \{ loadGoods, sendGift \} from '\.\/gift\.js'/, '要共用 gift.js 那一对，不自己再造')
+  assert.match(room, /data-ui-copilot="room-gift-toggle"/, 'composer 里要有 🎁 按钮')
+  assert.match(room, /data-ui-copilot="room-gift-item"/, '清单上每样货是一个能点的按钮（名字 + 价，title 放 line）')
+  assert.match(room, /giftOthers\.length === 1 \? giftOthers\[0\] : ''/, '一人直接送、多人不默认第一个')
+  assert.match(room, /送给谁？/, '多人时先问「送给谁？」')
+  assert.match(room, /屋里没别人，没得送。/, '没人时一行话，不发请求')
+  assert.match(room, /filter\(who => who !== 'owner'\)/, '只把非 owner 的在场者当可送对象')
+  assert.match(room, /sendGift\(giftTarget, goodsId\)/, '真的送：expertId 用点中的那个人，goods 用货的 id')
+  assert.match(room, /loadGoods\(\)/, '真的拿清单：走 loadGoods')
+  assert.match(room, /!giftOthers\.includes\(giftTarget\)/, '15 秒刷新后目标已不在场 → 清掉关面板')
+})
+

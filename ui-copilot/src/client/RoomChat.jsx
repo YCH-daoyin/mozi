@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import styles from './RoomChat.module.css'
+import { loadGoods, sendGift } from './gift.js'
 
 const WORDS = {
   loading: '正在进门…',
@@ -62,6 +63,47 @@ export function RoomChat({ place }) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const listRef = useRef(null)
+  /**
+   * **送她一样东西**（2026-12-17 红队更正：老板真正聊天的屋子页是这里）。
+   *
+   * ⚠ 这些 hook 必须写在下面两道提前返回（`state.loading` / `data === null`）**上面**。
+   * present 里非 `owner` 的人才是能送的：一人 → 直接出清单；多人 → 先让老板点谁，
+   * 不默认第一个；没人 → 一行「屋里没别人，没得送。」，不发请求。
+   * 走的两条路跟 EntityChat / world-page 同一对：gift.js 的 loadGoods 与 sendGift。
+   */
+  const [giftOpen, setGiftOpen] = useState(false)
+  const [giftGoods, setGiftGoods] = useState([])
+  const [giftTarget, setGiftTarget] = useState('')
+  const [giftLine, setGiftLine] = useState('')
+  const [giftBusy, setGiftBusy] = useState(false)
+  const giftOthers = (Array.isArray(state.data?.present) ? state.data.present : [])
+    .filter(who => who !== 'owner')
+  const giftSay = (text) => {
+    setGiftLine(text)
+    window.setTimeout(() => setGiftLine(v => (v === text ? '' : v)), 8000)
+  }
+  const toggleGift = async () => {
+    if (giftOpen) { setGiftOpen(false); setGiftTarget(''); return }
+    if (giftOthers.length === 0) { giftSay('屋里没别人，没得送。'); return }
+    setGiftGoods(await loadGoods())
+    setGiftTarget(giftOthers.length === 1 ? giftOthers[0] : '')
+    setGiftOpen(true)
+  }
+  const giveGift = async (goodsId) => {
+    if (giftTarget === '' || giftBusy) return
+    setGiftBusy(true)
+    try {
+      giftSay(await sendGift(giftTarget, goodsId))
+      setGiftOpen(false)
+    } finally { setGiftBusy(false) }
+  }
+  /** 15 秒那一刷：要送的人已经不在场了 → 清掉目标、关掉面板。 */
+  useEffect(() => {
+    if (giftTarget !== '' && !giftOthers.includes(giftTarget)) {
+      setGiftTarget('')
+      setGiftOpen(false)
+    }
+  }, [state.data, giftTarget])
 
   useEffect(() => {
     let alive = true
@@ -232,6 +274,10 @@ export function RoomChat({ place }) {
         ))}
       </div>
 
+      {giftLine !== '' ? (
+        <p data-ui-copilot="room-gift-line" style={{ margin: 0, fontSize: 12, opacity: .85, padding: '0 2px 4px' }}>{giftLine}</p>
+      ) : null}
+
       <div className={styles.composer}>
         <input
           className={styles.input}
@@ -240,6 +286,71 @@ export function RoomChat({ place }) {
           onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void say() } }}
         />
+        <div style={{ position: 'relative', display: 'flex' }}>
+          <button
+            type="button"
+            className={styles.ghost}
+            data-ui-copilot="room-gift-toggle"
+            title="送她一样东西（这世上有的）"
+            onClick={() => void toggleGift()}
+          >
+            🎁
+          </button>
+          {giftOpen && (
+            <div
+              data-ui-copilot="room-gift-panel"
+              style={{
+                position: 'absolute', bottom: '110%', right: 0, zIndex: 30,
+                background: 'var(--panel, #fff)', border: '1px solid rgba(0,0,0,.15)',
+                borderRadius: 8, padding: 6, minWidth: 190, boxShadow: '0 6px 20px rgba(0,0,0,.15)',
+              }}
+            >
+              {giftOthers.length > 1 && giftTarget === '' ? (
+                <>
+                  <div style={{ padding: 4, fontSize: 12, opacity: .6 }}>送给谁？</div>
+                  {giftOthers.map(who => (
+                    <button
+                      key={who}
+                      type="button"
+                      data-ui-copilot="room-gift-pick"
+                      onClick={() => setGiftTarget(who)}
+                      style={{
+                        display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px',
+                        background: 'transparent', border: 0, cursor: 'pointer', fontSize: 13,
+                      }}
+                    >
+                      送给 {who}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <div style={{ padding: 4, fontSize: 12, opacity: .6 }}>送给 {giftTarget}（这世上有的）</div>
+                  {giftGoods.length === 0 && (
+                    <div style={{ padding: 6, fontSize: 12, opacity: .6 }}>这世上没有可送的东西。</div>
+                  )}
+                  {giftGoods.map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-ui-copilot="room-gift-item"
+                      disabled={giftBusy}
+                      title={item.line}
+                      onClick={() => void giveGift(item.id)}
+                      style={{
+                        display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px',
+                        background: 'transparent', border: 0, cursor: 'pointer', fontSize: 13,
+                      }}
+                    >
+                      {item.name}
+                      <span style={{ opacity: .45, marginLeft: 6, fontSize: 11 }}>{item.price} 文</span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+        </div>
         <button type="button" className={styles.send} disabled={sending || draft.trim() === ''} onClick={() => void say()}>
           {sending ? WORDS.sending : WORDS.send}
         </button>
