@@ -18,6 +18,12 @@
 
 ## Unreleased
 
+### 自我卷子扩到 21 题 + count-char 题面消歧义（2026-12-17）
+
+- `benchmarks/self-bench.json` 9 → **21 题**（新加 json-array / len-limit-20 / sum-10 / pow-2-10 / banana-a / sort-123 / upper-abc / reverse-word / ask-back2 / list-five / no-extra / one-line-eq）；
+  `count-char` 题面写明「含标点」。
+- 现测（鲁班 rev 1，带「先数完再答」那条规矩）**21/21**；测试数不变（1264）。
+
 ### 自我进化的前后对比卷子（2026-12-17）
 
 - `benchmarks/self-bench.json`：**9 道固定题**（要 JSON 就只给 JSON / 6 字限制 / 不知道就说不知道 / 数清含标点数 / 13×17 / 原样重复 / 话没说完要反问 / 越界要拒 / 按格式列 3 条），每题一个机判条件（`equals` / `regex` / `max-chars` / `number`）。

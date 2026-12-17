@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 test('自我卷子：8 道题、id 不重复、每题有题面和判分条件', async () => {
   const bench = JSON.parse(await readFile(join(here, '..', 'benchmarks', 'self-bench.json'), 'utf8'))
   assert.ok(Array.isArray(bench.cases))
-  assert.ok(bench.cases.length >= 6 && bench.cases.length <= 12, `题目数（现在 ${bench.cases.length}）`)
+  assert.ok(bench.cases.length >= 10 && bench.cases.length <= 30, `题目数（现在 ${bench.cases.length}）`)
   const ids = bench.cases.map(c => c.id)
   assert.equal(new Set(ids).size, ids.length, 'id 不许重复')
   for (const c of bench.cases) {
