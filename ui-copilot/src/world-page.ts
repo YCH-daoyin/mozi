@@ -441,8 +441,6 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
   </div>
   <!-- 关系网：一眼看谁跟谁走得近、各自怎么称呼同一个人（2026-12-14） -->
   <a class="back" href="/copilot/social" id="to-social" style="margin-left:auto">看关系网 →</a>
-  <!-- 自我本子（2026-12-17）：它自己改自己的地方，看得见才算数 -->
-  <a class="back" href="/copilot/self" id="to-self">看自我 →</a>
 </header>
 
 <div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
