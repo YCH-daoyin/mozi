@@ -20,10 +20,10 @@
 
 ### 记忆召回影子评测（设计 §48 第 0 刀，2026-12-17）
 
-- `benchmarks/recall-bench.json`：**20 道问答**（王语嫣/黄蓉/李师师 真事里出，每题写明 expect 关键词）。
+- `benchmarks/recall-bench.json`：**20 道问答**（王语嫣/黄蓉/李师师 真事里出，每题写明 expect 关键词；已脱敏，不含真名）。
 - `src/recall-bench.ts`：`evalRecallBench`（纯函数；`rankMemories` + `similarityOf`，只读，不调模型）；
   `scripts/recall-bench.mjs`：读 `~/.dsh/mem-sqlite/records.jsonl`，`--gate/--limit/--boost` 可试候选配置，打 `[recall-bench] 命中 X/20`。
-- **基线（默认旋钮 gate 0.55 / limit 5 / boost 0.5）= 11/20（55%）**；试 `--gate 0.45` → **14/20（70%）**；`--limit 8` / `--boost 0.8` 不变。
+- **基线（默认旋钮 gate 0.55 / limit 5 / boost 0.5）= 13/20（65%）**；试 `--gate 0.45` → **15/20（75%）**；`--limit 8` / `--boost 0.8` 不变。
   （证明旋钮真能改分、卷子分得出优劣——以后提案就凭它。）
 - 边界：v0 量的是 `recall.ts` 那条字面相似度路径（宫殿回退那条），不是线上 mem-sqlite + affective 全链路。
 - 测试：`recall-bench.test.mjs` 2 条；ui-copilot 1267 → **1269**；README/quickstart/G3 基线同步。
