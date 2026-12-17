@@ -18,6 +18,11 @@
 
 ## Unreleased
 
+### rbac：admin 角色加 self 四只手（2026-12-17）
+
+- `policies/rbac.dev.yaml`：`admin` 的规则里加 `self_get` / `self_note` / `self_update` / `self_log`（79 条规则；rbac-guard 热加载已生效）。
+  起因：13:54 鲁班伸手 `self_get` 被 `defaultDecision=deny` 拦（"no rule of role admin matched self_get"）；补上后调用回到 `ok: true`。
+
 ### 鲁班白名单加 self 四只手（2026-12-17；自我分身第二刀，绑 preset=鲁班）
 
 - `ui-copilot/src/entities.ts`：`shopkeeper`（鲁班）的 `tools` 白名单加 `self_get` / `self_note` / `self_update` / `self_log`（25 → 29 只）。

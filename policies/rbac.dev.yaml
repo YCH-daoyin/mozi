@@ -239,6 +239,15 @@ roles:
         decision: allow
       - tool: workshop_restart
         decision: allow
+      # 自我分身的四只手（2026-12-17）：看（self_get）/ 记（self_note）/ 改（self_update）/ 翻（self_log）
+      - tool: self_get
+        decision: allow
+      - tool: self_note
+        decision: allow
+      - tool: self_update
+        decision: allow
+      - tool: self_log
+        decision: allow
 
 sessions:
   "*": admin
