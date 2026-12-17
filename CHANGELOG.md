@@ -18,6 +18,13 @@
 
 ## Unreleased
 
+### 鲁班的手伸进 DSH（2026-12-17，老板选 A）
+
+- `workshop-code.ts`：`dshRoot()`（认 `DSH_ROOT` 或当前目录＝DSH 工作树：有 `pnpm-workspace.yaml` + `packages/`）；写手白名单外加两个根 **`packages/self`、`packages/context/self-context`**（老单三包），别处（core 等）仍拒；`patchSource` 支持**新建文件**（`oldText === ''` → 建，父目录自动建，已存在拒）；`packages/...` 只按 DSH 根解析（不再被拼成 `ui-copilot/src/packages/...`）。
+- `workshop-tools.ts`：读手白名单加 DSH 的 `packages/` 与 `docs/`（只读）。
+- `workshop-code-tool.ts`：`workshop_patch`/`workshop_run` 说明更新；`runAllowed` 加 **`dsh-test`**（`file` 写 `packages/self/...` 或 `packages/context/self-context/...` 的路径，cwd＝DSH 工作树，`npx vitest run`）。
+- 测试：`workshop-code.test.mjs` 新 2 道（DSH 根/新建/拒越界；dsh-test 只许两处）；ui-copilot 1256 → **1258**；README/quickstart/G3 基线同步。
+
 ### 信息视野闸门 `knownBy`（设计 §44.3 P1，2026-12-17）
 
 - 新模块 `ui-copilot/src/companion-known.ts`：**一条世界事实能不能进她眼前，先问「她凭什么知道」**。

@@ -6,9 +6,9 @@ export function registerWorkshopCodeTools(
 ): void {
   ctx.tools.register({
     name: 'workshop_patch',
-    description: '里间施工：改 ui-copilot 的 src/test/docs 里一段文本（oldText 必须唯一匹配，oldText/newText 原样替换）。改前自动备份到 workshop/backup/src/，可人工回滚。不能碰基座与数据。',
+    description: '里间施工：改 ui-copilot 的 src/test/docs 里一段文本（oldText 必须唯一匹配，oldText/newText 原样替换）；或改 DSH 的 packages/self、packages/context/self-context 里的文件（路径写 packages/self/...）。oldText 给空串 = 新建文件（父目录自动建；文件已存在会拒）。改前自动备份到 workshop/backup/src/，可人工回滚。不能碰别的 DSH 包、基座与数据。',
     parameters: {
-      path: { type: 'string', required: true, description: '相对 ui-copilot 的路径，如 src/companion-self.ts' },
+      path: { type: 'string', required: true, description: '相对 ui-copilot 的路径（如 src/companion-self.ts），或 DSH 的 packages/self/...（如 packages/self/self/package.json）' },
       oldText: { type: 'string', required: true, description: '要替换的原文本（唯一匹配）' },
       newText: { type: 'string', required: true, description: '替换后的文本' },
     },
@@ -28,10 +28,10 @@ export function registerWorkshopCodeTools(
 
   ctx.tools.register({
     name: 'workshop_run',
-    description: '里间施工验证：只跑白名单命令——build（tsc 后端构建）、client（重建前端 bundle lib/client.js）、test（可带文件名跑单测，不带跑全量）、bench（8 题基准）。出结果就把末尾输出拿回来，自己看红不红。',
+    description: '里间施工验证：只跑白名单命令——build（tsc 后端构建）、client（重建前端 bundle lib/client.js）、test（可带文件名跑 ui-copilot 单测，不带跑全量）、bench（workshop 基准）、dsh-test（跑 DSH 单测：file 写 packages/self/... 或 packages/context/self-context/... 下的路径，cwd 是 DSH 工作树根，npx vitest run）。出结果就把末尾输出拿回来，自己看红不红。',
     parameters: {
       kind: { type: 'string', required: true, description: 'build / client / test / bench' },
-      file: { type: 'string', description: 'kind=test 时可指定单测文件名（如 workshop-tune）' },
+      file: { type: 'string', description: 'kind=test 时可指定 ui-copilot 单测文件名（如 workshop-tune）；kind=dsh-test 时给 DSH 路径（如 packages/self/self/tests/self.spec.ts）' },
     },
     output: {
       schema: { type: 'object', additionalProperties: false, required: ['ok', 'code', 'out'], properties: { ok: { type: 'boolean' }, code: { type: 'number' }, out: { type: 'string' } } },

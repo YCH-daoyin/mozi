@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshRoot } from './workshop-code.js'
 
 export interface WorkshopDeps {
   /** 白名单根目录（绝对路径）。读/搜都只能落在这里面。 */
@@ -21,12 +22,20 @@ function pluginDir(): string {
   return resolve(dirname(fileURLToPath(import.meta.url)), '..')
 }
 
-/** 默认白名单：ui-copilot/docs、ui-copilot/src、dsh-plugins/docs。 */
+/**
+ * 默认白名单：ui-copilot/docs、ui-copilot/src、ui-copilot/test、dsh-plugins/docs、world。
+ *
+ * 2026-12-17（老板选 A：给鲁班一双能伸进 DSH 的手）：再加**DSH 的 packages 与 docs 只读**——
+ * 他要照着 DSH 现有包（time-context、storage-domain…）写三个新包，得先读得到它们。
+ * 写手（workshop-code.ts）只管 `packages/self` 与 `packages/context/self-context` 两个根；这里读给全 packages。
+ */
 export function defaultWorkshopRoots(): string[] {
   const p = pluginDir()
   const world = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'companions', 'world')
   /** 2026-12-15 17:30：老板要鲁班自己看世界数据（屋里对话/presence/edges/gossip）——只读，不给写。 */
-  return [join(p, 'docs'), join(p, 'src'), join(p, 'test'), join(p, '..', 'docs'), world]
+  const base = [join(p, 'docs'), join(p, 'src'), join(p, 'test'), join(p, '..', 'docs'), world]
+  const dsh = dshRoot()
+  return dsh === undefined ? base : [...base, join(dsh, 'packages'), join(dsh, 'docs')]
 }
 
 function inside(roots: readonly string[], target: string): string | undefined {
