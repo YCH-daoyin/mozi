@@ -18,6 +18,12 @@
 
 ## Unreleased
 
+### 鲁班白名单加 self 四只手（2026-12-17；自我分身第二刀，绑 preset=鲁班）
+
+- `ui-copilot/src/entities.ts`：`shopkeeper`（鲁班）的 `tools` 白名单加 `self_get` / `self_note` / `self_update` / `self_log`（25 → 29 只）。
+  其余实体不变。为什么：自我分身三包已挂进生产 `web` profile（`bindRootAgentPreset: 鲁班`），ui-copilot 的手面按实体白名单过滤，不加这四只，鲁班看不到自己的本子。
+- 测试：ui-copilot 1259 不变（没加测试）；README/quickstart 数字不动。
+
 ### workshop_run 加 `dsh-check`：DSH 单包类型检查（2026-12-17）
 
 - `workshop-code.ts`：`dsh-check`（`file` 写包目录如 `packages/self/self`，cwd＝DSH 工作树，`npx tsc -p <包>/tsconfig.json --noEmit`；只许 `packages/self/*` 与 `packages/context/self-context`）。

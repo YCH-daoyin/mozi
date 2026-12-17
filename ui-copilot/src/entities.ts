@@ -236,7 +236,7 @@ export const DEFAULT_ENTITIES: readonly Entity[] = [
      * 但一个只能靠嘴指路的掌柜是残废的，所以给他"店里的手"。
      * 这三样对别人不开放：律师的白名单里没有它们。
      */
-    tools: ['shop_point', 'shop_order', 'shop_order_list', 'shop_order_update', 'shop_quote', 'entity_handoff', 'staff_hire', 'staff_dismiss', 'workshop_list', 'workshop_read', 'workshop_search', 'workshop_capabilities', 'shop_memo', 'workshop_draft', 'workshop_stage', 'workshop_commit', 'workshop_rollback', 'workshop_recipe', 'workshop_tune', 'workshop_patch', 'workshop_run', 'workshop_log', 'workshop_probe', 'workshop_restart', 'tool_search'],
+    tools: ['shop_point', 'shop_order', 'shop_order_list', 'shop_order_update', 'shop_quote', 'entity_handoff', 'staff_hire', 'staff_dismiss', 'workshop_list', 'workshop_read', 'workshop_search', 'workshop_capabilities', 'shop_memo', 'workshop_draft', 'workshop_stage', 'workshop_commit', 'workshop_rollback', 'workshop_recipe', 'workshop_tune', 'workshop_patch', 'workshop_run', 'workshop_log', 'workshop_probe', 'workshop_restart', 'tool_search', 'self_get', 'self_note', 'self_update', 'self_log'],
   },
   {
     id: 'companion-huangrong',
