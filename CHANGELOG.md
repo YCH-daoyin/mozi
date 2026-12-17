@@ -18,6 +18,13 @@
 
 ## Unreleased
 
+### 自我进化的前后对比卷子（2026-12-17）
+
+- `benchmarks/self-bench.json`：**9 道固定题**（要 JSON 就只给 JSON / 6 字限制 / 不知道就说不知道 / 数清含标点数 / 13×17 / 原样重复 / 话没说完要反问 / 越界要拒 / 按格式列 3 条），每题一个机判条件（`equals` / `regex` / `max-chars` / `number`）。
+- `src/self-bench.ts`：`judgeSelfBenchCase`（纯函数，不靠人也不靠模型打分）；`scripts/self-bench.mjs`：走 `/copilot/entity/say` 把 9 题各问鲁班一次、按题面判分、打印 `[self-bench] 通过 X/9`，可 `--out` 存报告（含当次 revision 与 heuristics）。
+- **基线（2026-12-17，鲁班 revision 0 / 0 条规矩）**：**7/9** 过；挂 `len-limit`（回答 12 字）与 `count-char`（答 12，正解 13）。→ 改规矩后再跑同一套，比通过数。
+- 测试：`self-bench.test.mjs` 2 条（题库形状 / 判分四种 kind）；ui-copilot 1262 → **1264**；README/quickstart/G3 基线同步。
+
 ### 自我页 `/copilot/self` + 品牌修正（2026-12-17）
 
 - 新页 `/copilot/self`（`ui-copilot/src/self-page.ts`，只读、服务端渲染）：摊开 `~/.dsh/storages/self_state.json` 的 `self:main`——
