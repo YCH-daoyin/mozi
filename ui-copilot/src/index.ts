@@ -171,7 +171,7 @@ import { edgesOf, edgeLine, noteEdge, otherEnd, readEdges } from './companion-ed
 import { bareName, readWorld, seedThings, worldPrompt, writeWorld } from './companion-world.js'
 import { readRoom, roomPrompt, sayInRoom } from './companion-room.js'
 import { applyActToHome, homePrompt, readHome, seedHome, writeHome } from './companion-home.js'
-import { pay, pursePrompt, readPurse, seedPurse, writePurse } from './companion-money.js'
+import { changeAtShop, pay, pursePrompt, readPurse, seedPurse, writePurse } from './companion-money.js'
 import { applyBodyEffect, doAction } from './companion-do.js'
 import { ambientOf, coldOf, commonDayOf, commonPrompt, skyOf, skyPrompt, warmthOf } from './companion-season.js'
 import { etchOf } from './companion-etch.js'
@@ -185,7 +185,7 @@ import { objectsLine } from './companion-objects.js'
 import { HOMEOSTASIS } from './companion-body-model.js'
 import { auditOf } from './companion-sanity.js'
 import { vectorOf } from './companion-body-log.js'
-import { ACTIONS, actionNamed, actionOf, intentionsOf, intentPrompt } from './companion-actions.js'
+import { ACTIONS, actionNamed, actionOf, intentionsOf, intentPrompt, lackErrand } from './companion-actions.js'
 import { giftPrompt, giftTo, readGifts } from './companion-gift.js'
 import { neighboursOf, neighboursPrompt } from './companion-neighbours.js'
 import { GOODS } from './companion-goods.js'
@@ -6848,18 +6848,38 @@ export function apply(ctx: Context, rawConfig: Config): void {
         {
           const allHere = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
           const pos = presenceOf(allHere, entityId, now)
-          const away = pos.place === 'well' || pos.place === 'grain'
+          const away = pos.place === 'well' || pos.place === 'grain' || pos.place === 'goldsmith'
           const forLack = typeof pos.why === 'string' && pos.why.indexOf('去取') >= 0
           if (away && forLack) {
-            const act = pos.place === 'well'
-              ? 'draw'
-              : (pos.why.indexOf('米') >= 0 ? 'buyRice' : 'buyWood')
-            const ok = await performSelfAct(entityId, act).catch(() => false)
-            await writePresence(COMPANION_LIFE_ROOT, withPresence(allHere, entityId, {
-              place: HOME_PLACE, since: now, why: '', until: 0, from: pos.place,
-            })).catch(() => undefined)
-            console.log(`${config.prefix} companion.care-return entity=${entityId}`
-              + ` at=${pos.place} act=${act} ok=${String(ok)}`)
+            /**
+             * **到了金银铺，就把整银铰开**（2026-12-17 补）。
+             * 缺柴又没铜钱时，下一站是金银铺而不是粮铺；换成了就接着去粮铺买柴，
+             * 换不成（没整银）就回家——不再停在柜前听那句"找不开"。
+             */
+            if (pos.place === 'goldsmith') {
+              const cash = await changeAtShop(COMPANION_LIFE_ROOT, entityId, now).catch(() => ({ ok: false, line: '' }))
+              if (cash.ok) {
+                await appendTrace(COMPANION_LIFE_ROOT, entityId, {
+                  at: now, kind: 'act_done', summary: `换钱（自己起的头）：${cash.line.slice(0, 40)}`,
+                  payload: { id: 'exchange', via: 'care' },
+                }).catch(() => undefined)
+              }
+              await writePresence(COMPANION_LIFE_ROOT, withPresence(allHere, entityId, {
+                place: cash.ok ? 'grain' : HOME_PLACE, since: now, why: cash.ok ? '缺柴，去取' : '',
+                until: cash.ok ? now + 8 * 60_000 : 0, from: 'goldsmith',
+              })).catch(() => undefined)
+              console.log(`${config.prefix} companion.care-exchange entity=${entityId} ok=${String(cash.ok)}`)
+            } else {
+              const act = pos.place === 'well'
+                ? 'draw'
+                : (pos.why.indexOf('米') >= 0 ? 'buyRice' : 'buyWood')
+              const ok = await performSelfAct(entityId, act).catch(() => false)
+              await writePresence(COMPANION_LIFE_ROOT, withPresence(allHere, entityId, {
+                place: HOME_PLACE, since: now, why: '', until: 0, from: pos.place,
+              })).catch(() => undefined)
+              console.log(`${config.prefix} companion.care-return entity=${entityId}`
+                + ` at=${pos.place} act=${act} ok=${String(ok)}`)
+            }
           }
         }
         if (urgent !== undefined) {
@@ -6882,7 +6902,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
            * 慢，但每一步都是真的。
            */
           const careStock = await readHome(COMPANION_LIFE_ROOT, entityId, now).catch(() => undefined)
-          const lack: string | undefined = urgent === 'drink'
+          const lack: 'water' | 'rice' | 'firewood' | undefined = urgent === 'drink'
             ? ((careStock?.water ?? 0) < 1 ? 'water' : undefined)
             : urgent === 'cook'
               ? ((careStock?.water ?? 0) < 2 ? 'water'
@@ -6892,24 +6912,48 @@ export function apply(ctx: Context, rawConfig: Config): void {
               : undefined
           let done = false
           if (lack !== undefined) {
-            /** 缺料 → 去哪补。水在井台，米和柴在粮铺。 */
-            const target = lack === 'water' ? 'well' : 'grain'
+            /**
+             * **缺料 → 去哪补**（2026-12-17 补：缺柴又不够钱，先去金银铺换钱）。
+             * 水在井台，米在粮铺，柴在粮铺（十二文六把）；
+             * 兜里不够那十二文、身上有整银的，先去金银铺把银子铰开。
+             */
+            const mineNow = await readPurse(COMPANION_LIFE_ROOT, entityId, now).catch(() => seedPurse(now))
+            const errand = lackErrand(lack, mineNow)
+            const target = errand.place
             const allHere = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
             const here = presenceOf(allHere, entityId, now)
             if (here.place === target) {
-              /** 已经在那儿了：直接取。 */
-              done = await performSelfAct(entityId, lack === 'water' ? 'draw' : lack === 'rice' ? 'buyRice' : 'buyWood').catch(() => false)
+              /** 已经在那儿了：直接做这一趟的事。 */
+              if (errand.act === 'exchange') {
+                const cash = await changeAtShop(COMPANION_LIFE_ROOT, entityId, now).catch(() => ({ ok: false, line: '' }))
+                done = cash.ok
+                if (cash.ok) {
+                  await appendTrace(COMPANION_LIFE_ROOT, entityId, {
+                    at: now, kind: 'act_done', summary: `换钱（自己起的头）：${cash.line.slice(0, 40)}`,
+                    payload: { id: 'exchange', via: 'care' },
+                  }).catch(() => undefined)
+                  await writePresence(COMPANION_LIFE_ROOT, withPresence(allHere, entityId, {
+                    place: 'grain', since: now, why: '缺柴，去取', until: now + 8 * 60_000, from: 'goldsmith',
+                  })).catch(() => undefined)
+                } else {
+                  await writePresence(COMPANION_LIFE_ROOT, withPresence(allHere, entityId, {
+                    place: HOME_PLACE, since: now, why: '', until: 0, from: 'goldsmith',
+                  })).catch(() => undefined)
+                }
+              } else {
+                done = await performSelfAct(entityId, errand.act).catch(() => false)
+              }
             } else {
               /** 还没到：这一拍只做"过去"这一步。 */
               await writePresence(COMPANION_LIFE_ROOT, withPresence(allHere, entityId, {
-                place: target, since: now, why: `缺${lack === 'water' ? '水' : lack === 'rice' ? '米' : '柴'}，去取`,
+                place: target, since: now, why: errand.why,
                 /* 兜底：8 分钟后自动算回家，别再永久挂在一个地方。 */
                 until: now + 8 * 60_000, from: here.place,
               })).catch(() => undefined)
               done = true
             }
             console.log(`${config.prefix} companion.care-chain entity=${entityId} urgent=${urgent}`
-              + ` lack=${lack} at=${here.place} to=${target} done=${String(done)}`)
+              + ` lack=${lack} at=${here.place} to=${target} act=${errand.act} done=${String(done)}`)
           } else {
             done = await performSelfAct(entityId, urgent).catch(() => false)
           }

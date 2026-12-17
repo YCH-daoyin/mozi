@@ -18,6 +18,14 @@
 
 ## Unreleased
 
+### 隐缠序世界补闭环：抄书挣钱接通 + 买柴/拾柴有落点 + 缺柴缺钱先去换钱（鲁班做，红队复核，2026-12-17）
+
+- **挣钱路接通**：`ACTIONS` 补 `copy`（抄一段，书铺；walked the 已写好的 `spec.id==='copy'` 处理器）；`handInCopyWork` 的工钱改从书铺账上划（`shop:bookshop → her` `wage`，柜上不够就押稿，不凭空生钱）；`earned` 与 `paid` 分开（原来发 30 又扣 30，净落零）。
+- **柴有落点**：米铺/菜市 `does` 加「买柴（十二文六把）」，渡口 `does` 加「拾柴（两把）」+ 新动作 `pickWood`（20 分钟、2 把、不花钱）；`seedPlacesIfEmpty` 老世界也补 `does`（只加缺的）。
+- **缺柴缺钱先换钱**：`lackErrand` + `changeAtShop` + `index.ts` care-chain 认金银铺（缺柴且 coins<12 且有整银 → 先去金银铺铰一两 → 再去米铺）；`knowsRate` 移到 `companion-money` 只剩一份。
+- **红队复核补的三处**：`copy`/`pickWood` 补进 `BODY_EFFECT`（不变量「每个动作都在身上留痕」）；晚交台词按实际给的数（`晚了，${pay} 文`，原来写死二十文）；CW-06 预期改 700（`SILVER_RATE.market`；770 只是掌柜话里的短陌数）。
+- 测试：`companion-copywork-loop.test.mjs` 7 条（CW-01~CW-07）；1278 → **1285**；README/quickstart/G3 同步。
+
 ### 送礼物通道接回隐缠序世界（鲁班做，红队复核，2026-12-17）
 
 - 后端两条本就在（`GET /copilot/expert/goods` 8 样货、`POST /copilot/expert/gift` `{expertId, goods}`）；🎁 一直只长在旧专家页 `ExpertChat.jsx`，老板用的隐缠序世界没接上。

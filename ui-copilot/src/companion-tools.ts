@@ -61,7 +61,7 @@ import { commitPage, turnPage } from './companion-texts.js'
  * 是**知情**；它不该占一次动作的时间，也不该记成"做了什么"。
  */
 import { applyActToHome, doAtHome, isSpoiled, readHome, writeHome } from './companion-home.js'
-import { changeSilver, owe, pay, readPurse, repay, writePurse } from './companion-money.js'
+import { changeSilver, knowsRate, owe, pay, readPurse, repay, writePurse } from './companion-money.js'
 import {
   HOME_OWNER,
   HOME_PLACE,
@@ -116,17 +116,6 @@ function liangOf(text: string | undefined): number {
     if (raw.includes(word)) return value
   }
   return 1
-}
-
-/**
- * 她打听过银价没有。
- *
- * 判据只有一条：trace 里有没有那笔"问过价"。
- * **不许用"她应该知道"来替代**——她没问过，就是不知道，就该挨那一刀。
- */
-async function knowsRate(root: string, entityId: string, now: number): Promise<boolean> {
-  const rows = await readTrace(root, entityId, 60, now).catch(() => [])
-  return rows.some(row => (row.payload as { knows?: string } | undefined)?.knows === 'silver-rate')
 }
 
 
@@ -647,6 +636,8 @@ export function registerCompanionTools(
       /** 换钱与还账有专门的路（不是"扣一点"能说清的）。 */
       let didLine = ''
       let paid = 0
+      /** **进她兜里的钱**（抄稿的工钱）——跟 `paid`（她花出去的）分开记，不能混。 */
+      let earned = 0
       /**
        * **接活与交稿：这是她第一次欠世界一件事。**
        *
@@ -913,18 +904,40 @@ export function registerCompanionTools(
           const late = (open as { dueAt?: number }).dueAt !== undefined
             && (open as { dueAt?: number }).dueAt! > 0
             && now > (open as { dueAt?: number }).dueAt!
-          purse = { ...purse, coins: purse.coins + pay }
-          await writePurse(root, entityId, purse)
-          await writePromises(root, entityId, rows.map(row =>
-            row.id === open.id ? { ...row, doneAt: now } : row))
-          seenLine = late
-            ? `书铺老板翻完，把钱往柜上一推：「晚了，二十文。」`
-            : result.quality >= 0.8
-              ? '书铺老板翻完点点头，数了三十文推过来。'
-              : result.quality >= 0.6
-                ? '书铺老板翻完，指着一处：「这儿糊了。」给了二十五文。'
-                : '书铺老板翻了两页就放下：「抄成这样。」给了二十文。'
-          paid = pay
+          /**
+           * **工钱从书铺的账上划，不是凭空生的**（2026-12-17 补）。
+           *
+           * 原来只是 `purse.coins + pay`：她的钱袋多了，账本上一文没出
+           * （经济模型 §四）。而且这笔还记在 `paid` 里，后面"她花出去的钱"
+           * 那一步会再从她兜里扣一遍——发三十、扣三十，净落零。
+           *
+           * 现在：`shop:bookshop → her` 记一笔 `wage`，两边同时改；
+           * 铺子柜上凑不出这笔，就说凑不出，稿子先押着，钱不凭空生。
+           */
+          const wageShop = `shop:${place?.id ?? 'bookshop'}` as const
+          const ledger = await readLedger(root).catch(() => EMPTY_LEDGER)
+          const posted = transfer(ledger, {
+            from: wageShop, to: 'her', amount: pay, kind: 'wage',
+            memo: '抄书的工钱', at: now,
+          })
+          if (!posted.ok) {
+            console.log(`[ui-copilot] copywork.unpaid entity=${entityId} pay=${pay} why=${String(posted.why)}`)
+            seenLine = `书铺老板把稿子翻完，手按在柜上：「柜上这会儿凑不出 ${pay} 文，工钱先押着，过两天来拿。」`
+          } else {
+            await writeLedger(root, posted.ledger).catch(() => undefined)
+            purse = { ...purse, coins: purse.coins + pay, updatedAt: now }
+            await writePurse(root, entityId, purse)
+            await writePromises(root, entityId, rows.map(row =>
+              row.id === open.id ? { ...row, doneAt: now } : row))
+            seenLine = late
+              ? `书铺老板翻完，把钱往柜上一推：「晚了，${pay} 文。」`
+              : result.quality >= 0.8
+                ? '书铺老板翻完点点头，数了三十文推过来。'
+                : result.quality >= 0.6
+                  ? '书铺老板翻完，指着一处：「这儿糊了。」给了二十五文。'
+                  : '书铺老板翻了两页就放下：「抄成这样。」给了二十文。'
+            earned = pay
+          }
         }
       }
       if (result.ok && spec.id === 'lookMirror') {
@@ -1271,8 +1284,8 @@ export function registerCompanionTools(
       const note = (input.note ?? '').trim()
       await appendTrace(root, entityId, {
         at: now, kind: 'act_done',
-        summary: `${spec.name}${(result.paid + paid) > 0 ? `，花了 ${result.paid + paid} 文` : ''}${note === '' ? '' : `：${note}`}`,
-        payload: { id: spec.id, paid: result.paid + paid, place: placeKey },
+        summary: `${spec.name}${(result.paid + paid) > 0 ? `，花了 ${result.paid + paid} 文` : ''}${earned > 0 ? `，挣了 ${earned} 文` : ''}${note === '' ? '' : `：${note}`}`,
+        payload: { id: spec.id, paid: result.paid + paid, ...(earned > 0 ? { earned } : {}), place: placeKey },
       }).catch(() => undefined)
       console.log(`[ui-copilot] act entity=${entityId} id=${spec.id} place=${placeKey}`
         + ` paid=${result.paid + paid} water=${result.stock.water} rice=${result.stock.rice}`

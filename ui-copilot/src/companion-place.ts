@@ -412,7 +412,7 @@ export function seedPlaces(): Place[] {
       hours: [7, 18],
       layer: 5,
       unlock: { visits: { street: 1 } },
-      does: ["买米", "买面", "买油盐"],
+      does: ["买米", "买面", "买油盐", "买柴（十二文六把）"],
     },
     {
       id: "market",
@@ -426,7 +426,7 @@ export function seedPlaces(): Place[] {
       hours: [5, 12],
       layer: 5,
       unlock: { visits: { street: 1 } },
-      does: ["买菜", "买肉", "听人吆喝"],
+      does: ["买菜", "买肉", "听人吆喝", "买柴（十二文六把）"],
     },
     {
       id: "teahouse",
@@ -623,7 +623,7 @@ export function seedPlaces(): Place[] {
       glance: 20,
       layer: 6,
       unlock: { visits: { street: 3 }, heard: ["渡口"] },
-      does: ["坐船", "等船", "看河"],
+      does: ["坐船", "等船", "看河", "拾柴（两把）"],
     },
   ]
 }
@@ -727,6 +727,19 @@ export async function seedPlacesIfEmpty(root: string): Promise<Place[]> {
       for (const key of ['keeper', 'rules', 'hands', 'glance', 'hours'] as const) {
         if (merged[key] === undefined && fresh[key] !== undefined) {
           merged[key] = fresh[key]
+          changed = true
+        }
+      }
+      /**
+       * **地方上新添的那几样（`does`），老世界也要补上**（2026-12-17）。
+       * 米铺/菜市加了"买柴"、渡口加了"拾柴"——已有 places.json 里那几条不会自己长出来。
+       * 只往里加缺的，不删不改原有那几行。
+       */
+      if (Array.isArray(fresh.does)) {
+        const have = Array.isArray(merged.does) ? merged.does as string[] : []
+        const add = fresh.does.filter(one => !have.includes(one))
+        if (add.length > 0) {
+          merged.does = [...have, ...add]
           changed = true
         }
       }

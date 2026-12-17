@@ -496,6 +496,20 @@ const TRADE_ACTIONS: readonly ActionSpec[] = [
     line: '捆了六把柴，压得实。十二文。',
   },
   {
+    /**
+     * **拾柴**（2026-12-17 补）：不花钱的一条路——得走到城外渡口、费二十分钟、只落两把。
+     *
+     * 她站在屋里对着空柴垛说"城边上大概有枯枝"：世上没有这个动作，
+     * 也没有"城边"这个地方。渡口就是城外那块地，把拾柴落在它上面。
+     */
+    id: 'pickWood', name: '拾柴', group: '出门', where: ['ferry'],
+    skill: { kind: 'manual' },
+    minutes: 20,
+    say: ['拾柴', '捡柴', '捡枯枝', '拾些枯枝', '捡些柴'],
+    gain: { firewood: 2 },
+    line: '蹲在渡口边捡枯枝，捋齐了捆成两把，拎着回屋。',
+  },
+  {
     id: 'buyCharcoal', name: '买炭', group: '买卖', where: ['grain', 'market'],
     skill: { kind: 'cognitive' },
     minutes: 5,
@@ -639,6 +653,21 @@ const TRADE_ACTIONS: readonly ActionSpec[] = [
     line: '书铺老板把一叠纸推过来：「三天。三十文。抄坏了纸钱你赔。」',
   },
   {
+    /**
+     * **抄一段。**（2026-12-17 补）
+     *
+     * 接活与交稿之间必须有这一步：`companion-tools` 里 `spec.id === 'copy'` 的
+     * 处理早就写好了、书铺的 `does` 也写着"抄一段"，可动作总表 `ACTIONS` 里
+     * 一直没有这一条——她喊"抄一段"只会被认成"这儿做不出这个"，
+     * 交稿时 `copied` 永远是 0，那 20–30 文工钱一文也拿不到。
+     */
+    id: 'copy', name: '抄一段', group: '买卖', where: ['bookshop'],
+    skill: { kind: 'manual' },
+    minutes: 15,
+    say: ['抄一段', '抄一页', '接着抄', '把这段抄了'],
+    line: '蘸了墨，照着样纸一行一行往下抄。',
+  },
+  {
     /** 抄完交上去：手艺好不好决定拿多少（quality 在 act 里算）。 */
     id: 'handInCopyWork', name: '交抄稿', group: '买卖', where: ['bookshop'],
     skill: { kind: 'manual' },
@@ -702,6 +731,30 @@ export const ACTIONS: readonly ActionSpec[] = [...HOME_ACTIONS, ...TRADE_ACTIONS
 /** 按 id 找。 */
 export function actionOf(id: string): ActionSpec | undefined {
   return ACTIONS.find(row => row.id === id)
+}
+
+/**
+ * **缺料时下一站去哪**（2026-12-17 补）。
+ *
+ * 缺柴又兜里不够买柴的钱（12 文）时，先去金银铺把整银铰开——
+ * 原来这条链直接把人送到粮铺 `buyWood`，一句"找不开"就死在柜前。
+ * 没整银的人也不白跑金银铺：照旧去米铺，缺钱那句由掌柜的说。
+ *
+ * @param lack - 缺哪一样。
+ * @param purse - 她身上的钱（铜钱与整银）。
+ * @returns 去处、去取的说法、到了之后做哪件事。
+ */
+export function lackErrand(
+  lack: 'water' | 'rice' | 'firewood',
+  purse: { readonly coins: number; readonly silver: number },
+): { readonly place: string; readonly why: string; readonly act: string } {
+  if (lack === 'water') return { place: 'well', why: '缺水，去取', act: 'draw' }
+  if (lack === 'rice') return { place: 'grain', why: '缺米，去取', act: 'buyRice' }
+  const cost = actionOf('buyWood')?.cost ?? 12
+  if (purse.coins < cost && purse.silver >= 1) {
+    return { place: 'goldsmith', why: '缺柴，去取钱', act: 'exchange' }
+  }
+  return { place: 'grain', why: '缺柴，去取', act: 'buyWood' }
 }
 
 /**

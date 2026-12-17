@@ -105,6 +105,8 @@ export const BODY_EFFECT: Readonly<Record<string, BodyEffect>> = {
   buyCake: { cortisol: -0.04, dopamine: 0.05, hr: 2 },
   /** 交稿：交出去那一下，人是松的。 */
   handInCopyWork: { cortisol: -0.05, dopamine: 0.05 },
+  /** 抄一段：伏在案上写一刻钟，手腕先僵、心思沉下去。 */
+  copy: { strength: -0.02, hr: 2, cortisol: -0.02, dopamine: 0.02 },
   /** 收拾屋：弯腰、搬动，累一点，但看着齐整心里顺。 */
   tidy: { strength: -0.05, cortisol: -0.03, opioid: 0.02 },
   /** 梳头：对着镜子那几下，是把自己当回事。 */
@@ -121,6 +123,8 @@ export const BODY_EFFECT: Readonly<Record<string, BodyEffect>> = {
   /** 买米买柴：负重走一趟。 */
   buyRice: { strength: -0.05, hr: 4 },
   buyWood: { strength: -0.05, hr: 4 },
+  /** 拾柴：蹲在渡口边弯腰捆柴，拎回来肩上发沉。 */
+  pickWood: { strength: -0.05, hr: 4, sweat: 0.03 },
   buyCharcoal: { strength: -0.03, hr: 3 },
   buyOil: { strength: -0.01 },
   /**

@@ -26,6 +26,7 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readTrace } from './companion-life.js'
 
 /** 一笔欠账。 */
 export interface Debt {
@@ -350,4 +351,44 @@ export function pursePrompt(purse: Purse): string {
     for (const row of purse.debt) lines.push(`· ${row.who} ${row.amount} 文`)
   }
   return lines.join('\n')
+}
+
+/**
+ * 她打听过银价没有。
+ *
+ * 判据只有一条：trace 里有没有那笔"问过价"。
+ * **不许用"她应该知道"来替代**——她没问过，就是不知道，就该挨那一刀。
+ *
+ * 原来只在 `companion-tools` 里有一份；自动那条链（缺柴缺钱 → 金银铺换钱）
+ * 也要按这个判据算，不能两处各写一份（一个事实两个主人）。
+ */
+export async function knowsRate(root: string, entityId: string, now: number): Promise<boolean> {
+  const rows = await readTrace(root, entityId, 60, now).catch(() => [])
+  return rows.some(row => (row.payload as { knows?: string } | undefined)?.knows === 'silver-rate')
+}
+
+/**
+ * **在金银铺把一两整银铰成铜钱，落盘。**（2026-12-17 补）
+ *
+ * 自动那条链（缺柴又没铜钱）走到金银铺时用它——`performSelfAct` 只认
+ * `doAction`，换钱那件事的账不在 `doAction` 里，另写一份又会有两个主人。
+ *
+ * @param root - 陪伴型根目录。
+ * @param entityId - 谁。
+ * @param now - 现在。
+ * @param liang - 换几两（默认一两）。
+ * @returns 成没成、掌柜说了什么。
+ */
+export async function changeAtShop(
+  root: string,
+  entityId: string,
+  now: number,
+  liang = 1,
+): Promise<{ readonly ok: boolean; readonly line: string }> {
+  const purse = await readPurse(root, entityId, now)
+  const knows = await knowsRate(root, entityId, now)
+  const result = changeSilver(purse, liang, now, knows)
+  if (!result.ok) return { ok: false, line: result.line }
+  await writePurse(root, entityId, result.purse)
+  return { ok: true, line: result.line }
 }
