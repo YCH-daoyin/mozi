@@ -20,6 +20,7 @@
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { knownBy } from './companion-known.js'
 
 /** 一条边：两个人之间发生过的事。 */
 export interface Edge {
@@ -159,7 +160,8 @@ export async function noteMeet(
 /** 某个人跟谁有过来往（按最近一次排序）。 */
 export function edgesOf(rows: readonly Edge[], who: string): Edge[] {
   return rows
-    .filter(row => row.a === who || row.b === who)
+    /** 信息视野闸门（§44.3 P1）：边一头是她，她才看得见这条边。 */
+    .filter(row => knownBy({ kind: 'edge', edge: row }, who))
     .sort((left, right) => right.lastAt - left.lastAt)
 }
 

@@ -24,6 +24,7 @@
 
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { knownBy } from './companion-known.js'
 
 /** 一句关于某人的话。 */
 export interface GossipEntry {
@@ -141,7 +142,8 @@ export function gossipPrompt(rows: readonly GossipEntry[], me: string, about: st
   if (about === '' || me === '' || about === me) return ''
   const hit = rows
     .filter(row => row.about === about && row.speaker !== about && row.speaker !== me)
-    .filter(row => (row.witnesses ?? []).includes(me))
+    /** 信息视野闸门（§44.3 P1）：她当时在场听见了、或那句话本来就是她说的（`knownBy`）。 */
+    .filter(row => knownBy({ kind: 'gossip', entry: row }, me))
     .filter(row => now - row.at <= 7 * 24 * 3_600_000)
     .slice(-3)
   if (hit.length === 0) return ''

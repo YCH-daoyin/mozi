@@ -18,6 +18,14 @@
 
 ## Unreleased
 
+### 信息视野闸门 `knownBy`（设计 §44.3 P1，2026-12-17）
+
+- 新模块 `ui-copilot/src/companion-known.ts`：**一条世界事实能不能进她眼前，先问「她凭什么知道」**。
+  四类凭据（都是账上现成写着的，**不推断**）：`witness`（流言 witnesses 含她）、`account`（那笔债的借出/借入是她）、
+  `edge`（边一头是她）、`said`（物件：她说过/信里提到）。**没有凭据 = 不知道（默认拒）**。`groundOf` 返回凭据清单（给切脉/测试看为什么）。
+- 四处手写过滤并到闸门：`gossipPrompt`（`witnesses.includes(me)`）、`debtsOf`（`borrower/lender === who`）、`edgesOf`（`a/b === who`）、`sightOf`（她说过/信里提到物件名）→ 全部改成 `knownBy(...)`。**行为不变**，只是"谁凭什么知道"只有一个答案。
+- 测试：`companion-known.test.mjs` 6 道（流言/债/边/物件/空 who 默认拒/`gossipPrompt` 端到端）；ui-copilot 1250 → **1256**；README/quickstart/G3 基线同步。
+
 ### 修：关系网页面（/copilot/social）白屏停在"正在打开……"（2026-12-16 21:1x）
 
 - 病根：`social-page.ts` 内联脚本里 `showHome()` 在 `pull()` **之前**先跑一次（首屏提示），此时 `data` 还是 `null`；外客那段（12-16 18:58 加）直接读 `data.guests` → 抛 `Cannot read properties of null (reading 'guests')`，整段脚本断在那里，`pull()` 没跑到，页面停在「正在打开……」。

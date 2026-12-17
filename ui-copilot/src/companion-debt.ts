@@ -18,6 +18,7 @@
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { knownBy } from './companion-known.js'
 
 /** 一笔人和人之间的债。 */
 export interface DebtRecord {
@@ -147,9 +148,11 @@ export function debtsOf(
   rows: readonly DebtRecord[],
   who: string,
 ): { readonly owe: readonly DebtRecord[]; readonly due: readonly DebtRecord[] } {
+  /** 信息视野闸门（§44.3 P1）：**账上有她**（借出或借入是她）才看得见这一笔。 */
+  const mine = rows.filter(row => row.repaidAt === 0 && knownBy({ kind: 'debt', record: row }, who))
   return {
-    owe: rows.filter(row => row.borrower === who && row.repaidAt === 0),
-    due: rows.filter(row => row.lender === who && row.repaidAt === 0),
+    owe: mine.filter(row => row.borrower === who),
+    due: mine.filter(row => row.lender === who),
   }
 }
 

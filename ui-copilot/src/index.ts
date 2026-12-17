@@ -118,6 +118,7 @@ import { ensureSelfImage, packDirOf } from './companion-selfimage.js'
 import { buildSelf, loadSelfData, selfText } from './companion-self.js'
 import { CONTEXT_PARTS, missingOf } from './context-map.js'
 import { blockIndexText, blockOf } from './context-blocks.js'
+import { knownBy } from './companion-known.js'
 import { boardPrompt } from './companion-board.js'
 import { answerAtPlace } from './companion-ask.js'
 import { faceDirOf, lookPrompt, packRoots, readFace } from './companion-face.js'
@@ -2842,8 +2843,9 @@ export function apply(ctx: Context, rawConfig: Config): void {
       if (row.kind === 'speak' || row.kind === 'journal') said.push(row.summary)
     }
     const blob = said.join('\n')
+    /** 信息视野闸门（§44.3 P1）：物件靠「她说过 / 信里提到」——凭据是 `said`。 */
     const knownIds = things
-      .filter(thing => blob.includes(thing.name) || blob.includes(bareName(thing.name)) || blob.includes(thing.id))
+      .filter(thing => knownBy({ kind: 'thing', thing, said: blob }, who))
       .map(thing => thing.id)
     return { who, knownIds }
   }
