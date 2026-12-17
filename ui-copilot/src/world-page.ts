@@ -410,6 +410,23 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
   #room-form button:hover { background: #a5c9c1; }
   #room-form button:disabled { opacity: 0.45; cursor: default; }
 
+  /* ── 送她一样东西（2026-12-17 红队派活）：屋里说话条旁边那颗 🎁 与它的清单 ── */
+  #room-gift-list {
+    display: flex; flex-direction: column; gap: 6px; margin-top: 10px;
+    padding: 8px; border-radius: 12px;
+    background: rgba(28, 22, 18, 0.86); border: 1px solid rgba(143, 184, 176, 0.24);
+  }
+  #room-gift-list[hidden] { display: none; }
+  #room-gift-list .gift-title { font-size: 11.5px; color: rgba(242,231,213,0.55); }
+  #room-gift-list button {
+    text-align: left; padding: 7px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(242,231,213,0.18); background: rgba(242,231,213,0.08);
+    color: #f2e7d5; font-size: 12.5px;
+  }
+  #room-gift-list button:hover { background: rgba(242,231,213,0.18); }
+  #room-gift-list button small { opacity: 0.6; margin-left: 6px; }
+  #room-gift-line { margin-top: 8px; font-size: 12.5px; color: #cdbfa8; line-height: 1.7; }
+
   /**
    * 在路上的话（2026-12-14 18:3x）：一句话正往谁那边走。
    * 信要走一趟路才到手；这段路原来在页面上是空的。
@@ -494,9 +511,13 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
     <button type="button" id="room-more" hidden></button>
     <button type="button" id="room-say">说点什么</button>
     <form id="room-form">
+      <!-- 送她一样东西（2026-12-17）：走 /copilot/expert/goods + /copilot/expert/gift，跟老专家页同两条路。 -->
+      <button type="button" id="room-gift" title="送她一样东西（这世上有的）">🎁</button>
       <input id="room-input" autocomplete="off" placeholder="说一句……" maxlength="400" />
       <button id="room-send" type="submit">说</button>
     </form>
+    <div id="room-gift-list" hidden></div>
+    <p id="room-gift-line" hidden></p>
   </div>
 </section>
 
@@ -1302,6 +1323,13 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
    */
   var roomWho = "";
   var roomLog = [];
+  /**
+   * **这间屋里都有谁**（2026-12-17）：送礼物时要用。
+   * 屋里只有一个人就送他；有几个人时先让老板点谁，**不默认第一个**。
+   */
+  var giftOthers = [];
+  var giftTarget = null;
+  var giftGoods = [];
 
   function enterRoom(place) {
     fetch("/copilot/world/room/door", {
@@ -1342,6 +1370,8 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
     var box = document.getElementById("room-who");
     var others = here.filter(function (r) { return r.who !== "owner"; });
     roomWho = others.length === 0 ? "" : others[0].who;
+    giftOthers = others.map(function (r) { return r.who; });
+    giftTarget = null;
     /**
      * **屋里没人的时候，切脉要按得下去但不骗人。**
      *
@@ -1837,6 +1867,115 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
       paint();
     });
   })();
+
+  /* ── 送她一样东西（2026-12-17 红队派活，老板 17:04 定） ──
+   *
+   * 老板用的隐缠序世界没有礼物入口：老专家页（ExpertChat）有，新界面没接上。
+   * 这里只照两条现成的后端路走：GET /copilot/expert/goods 拿清单，
+   * POST /copilot/expert/gift 送人（body 只有 expertId 和 goods 两个键）。
+   * 送成的回话原样上屏（服务端 result.line），失败也是原话，不自己编。
+   */
+  function giftSay(text) {
+    var box = document.getElementById("room-gift-line");
+    if (box === null) return;
+    box.hidden = text === "";
+    box.textContent = text;
+    if (text !== "") {
+      window.setTimeout(function () {
+        if (box.textContent === text) { box.hidden = true; box.textContent = ""; }
+      }, 8000);
+    }
+  }
+
+  function paintGift() {
+    var box = document.getElementById("room-gift-list");
+    if (box === null) return;
+    box.innerHTML = "";
+    if (giftOthers.length === 0) {
+      var none = document.createElement("div");
+      none.className = "gift-title";
+      none.textContent = "屋里没别人，没得送。";
+      box.appendChild(none);
+      box.hidden = false;
+      return;
+    }
+    if (giftTarget === null) {
+      var ask = document.createElement("div");
+      ask.className = "gift-title";
+      ask.textContent = "送给谁？";
+      box.appendChild(ask);
+      giftOthers.forEach(function (who) {
+        var pick = document.createElement("button");
+        pick.type = "button";
+        pick.textContent = "送给 " + who;
+        pick.addEventListener("click", function () { giftTarget = who; paintGift(); });
+        box.appendChild(pick);
+      });
+      box.hidden = false;
+      return;
+    }
+    var head = document.createElement("div");
+    head.className = "gift-title";
+    head.textContent = "送给 " + giftTarget + "（这世上有的）";
+    box.appendChild(head);
+    if (giftGoods.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "gift-title";
+      empty.textContent = "这世上没有可送的东西。";
+      box.appendChild(empty);
+    }
+    giftGoods.forEach(function (item) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = item.name;
+      var price = document.createElement("small");
+      price.textContent = String(item.price) + " 文";
+      btn.appendChild(price);
+      if (typeof item.line === "string") btn.title = item.line;
+      btn.addEventListener("click", function () { sendRoomGift(item.id); });
+      box.appendChild(btn);
+    });
+    box.hidden = false;
+  }
+
+  function sendRoomGift(goodsId) {
+    if (giftTarget === null || !goodsId) return;
+    fetch("/copilot/expert/gift", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ expertId: giftTarget, goods: goodsId }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (answer) {
+        var line = answer && typeof answer.line === "string" && answer.line !== ""
+          ? answer.line
+          : (answer && typeof answer.error === "string" && answer.error !== "" ? answer.error : "没送成。");
+        giftSay(line);
+        var box = document.getElementById("room-gift-list");
+        if (box !== null) box.hidden = true;
+        giftTarget = null;
+      })
+      .catch(function () { giftSay("没送成。"); });
+  }
+
+  var giftBtn = document.getElementById("room-gift");
+  if (giftBtn !== null) {
+    giftBtn.addEventListener("click", function () {
+      var box = document.getElementById("room-gift-list");
+      if (box === null) return;
+      if (!box.hidden) { box.hidden = true; giftTarget = null; return; }
+      /** 屋里只有一个人 → 直接送他；有几个人 → 先让老板点谁。 */
+      giftTarget = giftOthers.length === 1 ? giftOthers[0] : null;
+      fetch("/copilot/expert/goods", { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (answer) {
+          giftGoods = answer && Array.isArray(answer.goods) ? answer.goods : [];
+          paintGift();
+        })
+        .catch(function () { giftGoods = []; paintGift(); });
+    });
+  }
 
   document.getElementById("room-form").addEventListener("submit", function (e) {
     e.preventDefault();

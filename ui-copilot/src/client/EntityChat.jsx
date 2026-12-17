@@ -13,6 +13,7 @@ import { COPY } from './copy.js'
 import { readHandle } from './who.js'
 import { useActiveEntity, writeActive } from './activeEntity.js'
 import { ExpertChat, ctxOf, speakOut } from './ExpertChat.jsx'
+import { loadGoods, sendGift } from './gift.js'
 
 const threadKey = id => `ui-copilot:thread:${id}`
 const readThread = id => {
@@ -83,6 +84,35 @@ export function EntityChat() {
     loadSettings()
     return undefined
   }, [active, showSettings])
+  /**
+   * **送她一样东西**（2026-12-17 红队派活）。
+   *
+   * ⚠ state 必须写在下面那道 `active.startsWith('expert:')` 提前返回**上面**——
+   * hook 数随分支变，整块对话区会崩（见那道返回上方的注释）。
+   * 🎁 只给世界里的人（`active !== 'shopkeeper'` 且不是鲁班自己）；
+   * 走的两条路跟老专家页同一对：GET goods、POST gift（body 只有 expertId 和 goods）。
+   */
+  const [giftOpen, setGiftOpen] = useState(false)
+  const [giftGoods, setGiftGoods] = useState([])
+  const [giftBusy, setGiftBusy] = useState(false)
+  const [giftLine, setGiftLine] = useState('')
+  const giftSay = (text) => {
+    setGiftLine(text)
+    window.setTimeout(() => setGiftLine(v => (v === text ? '' : v)), 8000)
+  }
+  const toggleGift = async () => {
+    if (giftOpen) { setGiftOpen(false); return }
+    setGiftGoods(await loadGoods())
+    setGiftOpen(true)
+  }
+  const giveGift = async (goodsId) => {
+    if (giftBusy) return
+    setGiftBusy(true)
+    try {
+      giftSay(await sendGift(active, goodsId))
+      setGiftOpen(false)
+    } finally { setGiftBusy(false) }
+  }
   /** 2026-12-15 17:10：复制反馈/朗读状态。 */
   const [copiedAt, setCopiedAt] = useState(-1)
   const copyText = async (text, idx) => {
@@ -558,6 +588,9 @@ export function EntityChat() {
               if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() }
             }}
           />
+          {giftLine !== '' ? (
+            <div data-ui-copilot="gift-line" style={{ fontSize: 12, opacity: .85, padding: '2px 2px 0' }}>{giftLine}</div>
+          ) : null}
           <div className={styles.composerRow}>
             <div className={styles.composerLeft}>
               {active === 'shopkeeper' ? (
@@ -574,6 +607,50 @@ export function EntityChat() {
                 </label>
               ) : null}
               <button type="button" className={styles.iconBtn} title="语音输入" onClick={() => startVoice()}>🎤</button>
+              {active !== 'shopkeeper' ? (
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    data-ui-copilot="gift-toggle"
+                    title="送她一样东西（这世上有的）"
+                    onClick={() => void toggleGift()}
+                  >
+                    🎁
+                  </button>
+                  {giftOpen && (
+                    <div
+                      data-ui-copilot="gift-panel"
+                      style={{
+                        position: 'absolute', bottom: '110%', left: 0, zIndex: 30,
+                        background: 'var(--panel, #fff)', border: '1px solid rgba(0,0,0,.15)',
+                        borderRadius: 8, padding: 6, minWidth: 190, boxShadow: '0 6px 20px rgba(0,0,0,.15)',
+                      }}
+                    >
+                      {giftGoods.length === 0 && (
+                        <div style={{ padding: 6, fontSize: 12, opacity: .6 }}>这世上没有可送的东西。</div>
+                      )}
+                      {giftGoods.map(item => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-ui-copilot="gift-item"
+                          disabled={giftBusy}
+                          title={item.line}
+                          onClick={() => void giveGift(item.id)}
+                          style={{
+                            display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px',
+                            background: 'transparent', border: 0, cursor: 'pointer', fontSize: 13,
+                          }}
+                        >
+                          {item.name}
+                          <span style={{ opacity: .45, marginLeft: 6, fontSize: 11 }}>{item.price} 文</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : null}
             </div>
             <button type="button" className={styles.send} disabled={busy || draft.trim() === ''} onClick={() => void send()}>
               {busy ? COPY.chat.sending : COPY.chat.send}

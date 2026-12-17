@@ -18,6 +18,15 @@
 
 ## Unreleased
 
+### 送礼物通道接回隐缠序世界（鲁班做，红队复核，2026-12-17）
+
+- 后端两条本就在（`GET /copilot/expert/goods` 8 样货、`POST /copilot/expert/gift` `{expertId, goods}`）；🎁 一直只长在旧专家页 `ExpertChat.jsx`，老板用的隐缠序世界没接上。
+- 新 `src/client/gift.js`：`loadGoods()` / `sendGift(expertId, goods)`——上屏只认服务端回的 `line`，不自己编。
+- `world-page.ts`：屋里说话条加 🎁（`#room-gift`）＋清单；屋里一人直接送他，多人先让老板点「送给谁」；送成/失败原话一行。
+- `EntityChat.jsx`：`composerLeft` 加 🎁（`active !== 'shopkeeper'` 时），走同一对函数。
+- 测试：`gift-entry.test.mjs` 4 条；ui-copilot 1273 → **1277**；README/quickstart/G3 同步。
+- 鲁班报的 build OOM = 老问题（`tsc` 默认 4G 堆，`NODE_OPTIONS=--max-old-space-size=8192` 可过）；加大堆编译后 `lib/world-page.js` 含 `room-gift`，全量 1275/1275，生产世界页已挂上 🎁。
+
 ### 提示词补「她此刻在做什么」+ 便桶进屋里清单 + 记忆官 now 不许越位（鲁班做，红队复核，2026-12-17）
 
 - `companion-self.ts`：新增 `doingPromptLine`（照 `doingOf` 读法：只看 `act_done`、6 小时内、取冒号后那半），`buildSelf` 推一段 `now.doing`（「【你手边刚做完的一件事】你刚舀了半瓢凉水喝下去。」）；`SELF_PARTS` 61→62；`context-map.ts` `CONTEXT_PARTS` 79→80。
