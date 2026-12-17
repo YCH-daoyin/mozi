@@ -194,7 +194,7 @@ export interface SelfPart {
 }
 
 /**
- * 完整的段清单（61 段），按位置层排。
+ * 完整的段清单（62 段），按位置层排。
  *
  * **这是"她是谁"的全集**——不是这一轮出现的那几段，是可能出现的所有段。
  * 每段现在归谁实现，写在 `owner` 里：
@@ -258,6 +258,7 @@ export const SELF_PARTS: readonly { id: string; order: 1 | 2 | 3 | 4 | 5; owner:
    * 也分不清她看到的是 skills 表还是她今天真做过的事。
    */
   { id: 'now.done', order: 4, owner: 'self' },
+  { id: 'now.doing', order: 4, owner: 'self' },
   { id: 'now.urge', order: 4, owner: 'private' },
   { id: 'now.fall', order: 4, owner: 'self' },
   { id: 'now.gossip', order: 3, owner: 'self' },
@@ -492,6 +493,39 @@ export const loadSelfData = async (root: string, name: string, now: number): Pro
     if (!isMissing(error)) failed.push({ account: 'look', file: '', detail: whyOf(error) })
   }
   return { life, body, home, creed, journal, promises, lingo, trace, coord, purse, debts, gifts, letters, skills, texts, known, look, failed }
+}
+
+/**
+ * **她手边刚做完的一件事**（2026-12-17 17:04 老板定，红队复核）。
+ *
+ * 王语嫣屋里那一轮（16:42）：trace 里 16:42:26 真有一条 `act_done「舀水喝」`，
+ * 后台读得到（`index.ts` 的 `doingOf`，界面上的"她在做什么"就是它），
+ * **可它不进提示词**——她手里只有"饿、黏、灶凉"，被问"忙什么"只能答"没忙什么"。
+ *
+ * 读法照 `doingOf`：只看 `act_done`（`self_act` 里多是"没动手"的空转记录，
+ * 拿它当"做了什么"就是没做什么）；6 小时内才算数（再旧就是别的事了，报旧的等于说谎）。
+ * 一行事实，不评价、不劝。
+ *
+ * @param trace - 她的痕迹（`data.trace`）。
+ * @param now - 现在。
+ * @returns 一行话；没有就空串。
+ */
+export const doingPromptLine = (
+  trace: readonly { readonly at?: number; readonly kind?: string; readonly summary?: string }[],
+  now: number,
+): string => {
+  const last = [...trace].reverse().find(row => row.kind === 'act_done')
+  if (last === undefined) return ''
+  const minutes = Math.round((now - Number(last.at ?? now)) / 60000)
+  if (minutes < 0 || minutes > 360) return ''
+  const summary = String(last.summary ?? '').trim()
+  if (summary === '') return ''
+  /** `summary` 形如 `舀水喝：舀了半瓢凉水喝下去` —— 冒号后头那半才是"做了什么"。 */
+  const cut = summary.indexOf('：')
+  const did = (cut < 0 ? summary : summary.slice(cut + 1)).trim().replace(/[。；;]+$/u, '')
+  if (did === '') return ''
+  const when = minutes <= 60 ? '你刚' : `${String(Math.round(minutes / 60))} 小时前，你`
+  return `【你手边刚做完的一件事】${when}${did}。`
 }
 
 /**
@@ -933,6 +967,12 @@ export const buildSelf = (context: SelfContext, data: SelfData): readonly SelfPa
    */
   push('now.done', '她今天自己做成的事（trace 里 act_done 的那些）',
     masteryPrompt(data.trace as unknown as Parameters<typeof masteryPrompt>[0], context.now), 4)
+  /**
+   * **她手边刚做完的一件事**——她读得到自己刚做了什么（`doingOf` 那条读法，见函数注释）。
+   * 原来这一段只有界面的"在做啥"读，提示词里没有（2026-12-17 16:42 王语嫣屋里那一轮）。
+   */
+  push('now.doing', '她手边刚做完的事（trace 里最近一条 act_done）',
+    doingPromptLine(data.trace, context.now), 4)
   const body = data.body
   if (body !== undefined) {
     const lines: string[] = []

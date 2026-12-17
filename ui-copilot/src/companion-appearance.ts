@@ -23,7 +23,7 @@
  * 那正是"把自我物化"——第 1 个隐形 bug。
  */
 /** 此刻世界里什么顶到眼前。 */
-export type WorldFocus = 'mirror' | 'door' | 'tea' | 'brick' | 'book' | 'none'
+export type WorldFocus = 'mirror' | 'door' | 'tea' | 'brick' | 'book' | 'bucket' | 'none'
 
 /** 此刻显得做得到的事（从她的动作里挑，不是凭空造）。 */
 export type WorldPossibility = 'look' | 'touch' | 'ask' | 'wait' | 'retreat' | 'quote'
@@ -59,7 +59,7 @@ export const PLAIN_APPEARANCE: Appearance = {
   other: { presence: 'voice-only', irreplaceable: 0, demand: 'none' },
 }
 
-const FOCUS: readonly WorldFocus[] = ['mirror', 'door', 'tea', 'brick', 'book', 'none']
+const FOCUS: readonly WorldFocus[] = ['mirror', 'door', 'tea', 'brick', 'book', 'bucket', 'none']
 const POSSIBLE: readonly WorldPossibility[] = ['look', 'touch', 'ask', 'wait', 'retreat', 'quote']
 const PRESENCE: readonly OtherPresence[] = ['voice-only', 'traces', 'absent']
 const DEMAND: readonly OtherDemand[] = ['none', 'thing', 'become']
@@ -70,6 +70,7 @@ const FOCUS_TEXT: Readonly<Record<WorldFocus, string>> = {
   tea: '屋里顶到眼前的是那盏茶。',
   brick: '屋里顶到眼前的是那块会亮的砖。',
   book: '屋里顶到眼前的是案上那本书。',
+  bucket: '屋里顶到眼前的是布帘后头那只便桶。',
   none: '',
 }
 

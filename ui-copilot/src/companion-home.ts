@@ -520,7 +520,9 @@ export function woodLine(value: number): string {
 export function wasteLine(value: number): string {
   if (value >= 0.9) return '快漫到边了，盖着也压不住味。'
   if (value >= 0.5) return '半桶了，掀盖的时候得屏住气。'
-  return '还清。'
+  /** 空着也报一句（2026-12-16 老板定）：只在满的时候出现，她手里就没有"便桶空着"这条事实。 */
+  if (value <= 0) return '刚倒过，空着。'
+  return '才铺了个底。'
 }
 
 /**
@@ -570,7 +572,13 @@ export function homePrompt(stock: HomeStock): string {
   }
   if (stock.windowPaper < 0.6) lines.push('窗纸：破了三处，风从那儿直往屋里钻')
   if (stock.tidiness < 0.4) lines.push('地上：积了一层薄灰，扫过的地方又落了新的')
-  if (stock.waste >= 0.5) lines.push(`便桶：${wasteLine(stock.waste).replace(/。$/, '')}`)
+  /**
+   * **便桶空着也报一句**（2026-12-17 17:04 老板定，红队复核）。
+   *
+   * 原来只在 waste ≥ 0.5 才出现；王语嫣 waste=0，清单里查无此桶——
+   * 屋里九样她只见八样，"屋里有什么"答出来就缺一件。
+   */
+  lines.push(`便桶：${wasteLine(stock.waste).replace(/。$/, '')}`)
   return ['【屋里】', ...lines.map(line => `· ${line}`)].join('\n')
 }
 

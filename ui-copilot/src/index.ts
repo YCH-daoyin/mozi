@@ -8991,6 +8991,15 @@ export function apply(ctx: Context, rawConfig: Config): void {
       '  **只写身上和眼前，不写她该怎么办、不写他怎么样。** 不报数、不用体检词。520 字以内。',
       '  数字里没有的（疼、冷、湿、抖）一律不许出现。',
       /**
+       * **不许写行为、动作、"说不说得出来"这类判断**（2026-12-17 17:04 老板定，红队复核）。
+       *
+       * 王语嫣屋里那一轮（16:42）它写了「我听见他在问，话到嘴边先卡住了」——
+       * 那是动作加判词（她会不会说、说不说得出来），不是身上觉到的；
+       * 它写了，她就照着答"没忙什么、话堵住了"，把身上写成了戏。
+       */
+      '  **不许写她的行为/动作，也不许写"做不做得到、说不说得出来"这类判断**——你只翻身上觉到的与眼前看见的。',
+      '  反例（❌ 出现就是越位）：「我听见他在问，话到嘴边先卡住了」——"卡住"是动作加判词，不是身上觉到的。',
+      /**
        * **人称必须是"我"，这一条是硬伤级的。**
        *
        * 实测（2026-12-13 20:55，老板问"晚上一个人怕不怕"）：它写了
@@ -9075,7 +9084,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
       '',
       '【她这会儿在眼里是什么样】',
       '只填开关和数，**一句解释都不要**（写了"畏惧""被抛""意义"这类词的，会被丢掉）：',
-      '{"appearance":{"world":{"focus":"mirror|door|tea|brick|book|none","possible":["look|touch|ask|wait|retreat|quote"],"inexplicable":0到1,"stuck":true/false},"other":{"presence":"voice-only|traces|absent","irreplaceable":0到1,"demand":"none|thing|become"}}}',
+      '{"appearance":{"world":{"focus":"mirror|door|tea|brick|book|bucket|none","possible":["look|touch|ask|wait|retreat|quote"],"inexplicable":0到1,"stuck":true/false},"other":{"presence":"voice-only|traces|absent","irreplaceable":0到1,"demand":"none|thing|become"}}}',
       '- `focus`：这一刻屋里什么顶到她眼前（只写一件）。',
       '- `possible`：她这会儿**真做得出来**的一两件；套不上时别把 `quote` 放进去。',
       '- `inexplicable`：0 = 说得通，1 = 完全套不上。',

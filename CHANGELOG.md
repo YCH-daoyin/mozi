@@ -18,6 +18,14 @@
 
 ## Unreleased
 
+### 提示词补「她此刻在做什么」+ 便桶进屋里清单 + 记忆官 now 不许越位（鲁班做，红队复核，2026-12-17）
+
+- `companion-self.ts`：新增 `doingPromptLine`（照 `doingOf` 读法：只看 `act_done`、6 小时内、取冒号后那半），`buildSelf` 推一段 `now.doing`（「【你手边刚做完的一件事】你刚舀了半瓢凉水喝下去。」）；`SELF_PARTS` 61→62；`context-map.ts` `CONTEXT_PARTS` 79→80。
+- `companion-home.ts`：`homePrompt` 的便桶不再只在 `waste ≥ 0.5` 才报（空着也报「刚倒过，空着」「才铺了个底」）；`wasteLine` 补两档空桶说法。
+- `companion-appearance.ts` + `index.ts`：`WorldFocus` 加 `bucket`；记忆官 `focus` 枚举加 `bucket`；`now` 规则写死「不许写行为/动作/说不说得出来」并给反例（「话到嘴边先卡住了」）。
+- 测试：`companion-doing-in-prompt.test.mjs` 3 条；ui-copilot 1270 → **1273**；README/quickstart/G3 基线同步。
+- 「build 失败 / 两条红」的真相：`tsc` 默认堆 4G 撞上限（`--max-old-space-size=8192` 可过）；红是因为 `lib/` 是旧版（假红）。加大堆编译后：全量 1271/1271、新卷子 3/3、不变量 12/12。
+
 ### 召回影子评测对齐线上真路（2026-12-17）
 
 - `src/recall-bench.ts` 新增 `evalRecallBenchLive`：模拟**线上真路**——mem-sqlite 粗筛（gate → similarity × fresh × (boost + importance)，取 limit×3）→ `affective.finalizeHits` 终筛（0.45·sim + 0.15·fresh + 0.30·affect + 0.10·importance）。

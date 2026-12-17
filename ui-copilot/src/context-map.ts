@@ -1,5 +1,5 @@
 /**
- * **上下文的全集：79 个候选段，各自落在哪一格、怎么加载。**
+ * **上下文的全集：80 个候选段，各自落在哪一格、怎么加载。**
  *
  * 2026-12-13。老板两次判词逼出来的：
  *
@@ -95,6 +95,7 @@ export const CONTEXT_PARTS: readonly PartSpec[] = [
   /** 他可能指的是哪件事（拿不准时才有）。只给「哪件/多确定/凭哪句」，问还是接是她的事。 */
   { id: 'now.guess', name: '他大概指的是哪件事', slot: 'now', load: 'onDemand', today: '元 LLM 判出「拿不准指的是哪件」才给', signed: true },
   { id: 'now.done', name: '她今天自己弄成了什么', slot: 'now', load: 'derived', today: '从 trace 的 act_done 推，每轮给三句', signed: true },
+  { id: 'now.doing', name: '她手边刚做完的一件事', slot: 'now', load: 'onDemand', today: '6 小时内有 act_done 才给（trace 里最近一条，照 doingOf 那条读法）', signed: true },
   { id: 'now.urge', name: '她此刻想做什么', slot: 'now', load: 'onDemand', today: '人在外面就不给', signed: true },
   { id: 'now.fall', name: '倒在地上（饿/渴到极限，起不来）', slot: 'now', load: 'onDemand', today: '饿或渴 >= 0.96 才给', signed: true },
   { id: 'now.gossip', name: '她听人说过对方什么（流言）', slot: 'now', load: 'onDemand', today: '对面是别的成员、且她当时在场听见过才给', signed: true },
