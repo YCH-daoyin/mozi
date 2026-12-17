@@ -28,10 +28,10 @@ export function registerWorkshopCodeTools(
 
   ctx.tools.register({
     name: 'workshop_run',
-    description: '里间施工验证：只跑白名单命令——build（tsc 后端构建）、client（重建前端 bundle lib/client.js）、test（可带文件名跑 ui-copilot 单测，不带跑全量）、bench（workshop 基准）、dsh-test（跑 DSH 单测：file 写 packages/self/... 或 packages/context/self-context/... 下的路径，cwd 是 DSH 工作树根，npx vitest run）。出结果就把末尾输出拿回来，自己看红不红。',
+    description: '里间施工验证：只跑白名单命令——build（tsc 后端构建）、client（重建前端 bundle lib/client.js）、test（可带文件名跑 ui-copilot 单测，不带跑全量）、bench（workshop 基准）、dsh-test（跑 DSH 单测：file 写 packages/self/... 或 packages/context/self-context/... 下的路径，cwd 是 DSH 工作树根，npx vitest run）、dsh-check（DSH 单包类型检查：file 写包目录如 packages/self/self，跑 npx tsc -p <包>/tsconfig.json --noEmit）。出结果就把末尾输出拿回来，自己看红不红。',
     parameters: {
       kind: { type: 'string', required: true, description: 'build / client / test / bench' },
-      file: { type: 'string', description: 'kind=test 时可指定 ui-copilot 单测文件名（如 workshop-tune）；kind=dsh-test 时给 DSH 路径（如 packages/self/self/tests/self.spec.ts）' },
+      file: { type: 'string', description: 'kind=test 时可指定 ui-copilot 单测文件名（如 workshop-tune）；kind=dsh-test 时给 DSH 路径（如 packages/self/self/tests/self.spec.ts）；kind=dsh-check 时给包目录（如 packages/self/self）' },
     },
     output: {
       schema: { type: 'object', additionalProperties: false, required: ['ok', 'code', 'out'], properties: { ok: { type: 'boolean' }, code: { type: 'number' }, out: { type: 'string' } } },

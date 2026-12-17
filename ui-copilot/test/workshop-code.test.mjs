@@ -61,3 +61,9 @@ test('DSH 的手：dsh-test 只许那两个根的路径；没 DSH 工作树就�
   assert.throws(() => runAllowed('dsh-test', 'packages/core/agent/tests/x.spec.ts'), /只许跑|找不到/)
   assert.throws(() => runAllowed('dsh-test', 'packages/self/../core/x.ts'), /dsh-test 要一个|只许跑|找不到/)
 })
+
+test('DSH 的手：dsh-check 只许那两个包目录（类型检查）', async () => {
+  const { runAllowed } = await import('../lib/workshop-code.js')
+  assert.throws(() => runAllowed('dsh-check', 'packages/core/agent'), /只许查|找不到/)
+  assert.throws(() => runAllowed('dsh-check', ''), /dsh-check 要一个|找不到/)
+})

@@ -133,7 +133,7 @@ export async function patchSource(path: string, oldText: string, newText: string
   return { ok: true, path: shown, backup, changed: 1 }
 }
 
-/** 白名单命令：build / test [file] / client / bench / dsh-test [路径]。 */
+/** 白名单命令：build / test [file] / client / bench / dsh-test [路径] / dsh-check [包目录]。 */
 export function runAllowed(kind: string, arg?: string): { ok: boolean; code: number; out: string } {
   let cwd = pluginDir()
   let timeout = 120_000
@@ -151,6 +151,23 @@ export function runAllowed(kind: string, arg?: string): { ok: boolean; code: num
       if (!/^[a-zA-Z0-9._-]+\.test\.mjs$/.test(clean)) throw new Error('test 文件名不合法（只允许 test/xxx.test.mjs）')
       cmd = 'node'; args = ['--test', `test/${clean}`]
     }
+  } else if (kind === 'dsh-check') {
+    /**
+     * DSH 单包类型检查（2026-12-17 补）：`arg` 写包目录（packages/self/self、
+     * packages/self/tool-self、packages/context/self-context 之一），
+     * 跑 `npx tsc -p <包>/tsconfig.json --noEmit`。为什么补：鲁班交的 21 条 vitest 全绿，
+     * 但 `tsc --noEmit` 报 7 个类型错——跑测试不等于过类型。
+     */
+    const root = dshRoot()
+    if (root === undefined) throw new Error('找不到 DSH 工作树（要设 DSH_ROOT，或当前目录有 packages/ + pnpm-workspace.yaml）')
+    const rel = (arg ?? '').trim().replace(/^\.\//, '').replace(/\/+$/, '')
+    if (rel === '' || !/^packages\/[A-Za-z0-9._\-/]+$/.test(rel)) throw new Error('dsh-check 要一个包目录，如 packages/self/self')
+    if (!(rel.startsWith('packages/self/') || rel === 'packages/context/self-context' || rel === 'packages/context')) {
+      throw new Error('dsh-check 只许查 packages/self/* 与 packages/context/self-context')
+    }
+    cwd = root
+    timeout = 180_000
+    cmd = 'npx'; args = ['tsc', '-p', `${rel}/tsconfig.json`, '--noEmit']
   } else if (kind === 'dsh-test') {
     /**
      * DSH 的单测（2026-12-17 给鲁班接的手）：`arg` 是相对 DSH 工作树的路径，必须落在
@@ -167,7 +184,7 @@ export function runAllowed(kind: string, arg?: string): { ok: boolean; code: num
     cwd = root
     timeout = 180_000
     cmd = 'npx'; args = ['vitest', 'run', rel]
-  } else throw new Error('只允许 kind = build / client / test / bench / dsh-test')
+  } else throw new Error('只允许 kind = build / client / test / bench / dsh-test / dsh-check')
   const res = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout, env })
   const out = `${res.stdout ?? ''}\n${res.stderr ?? ''}`.trim()
   /**

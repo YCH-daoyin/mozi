@@ -18,6 +18,12 @@
 
 ## Unreleased
 
+### workshop_run 加 `dsh-check`：DSH 单包类型检查（2026-12-17）
+
+- `workshop-code.ts`：`dsh-check`（`file` 写包目录如 `packages/self/self`，cwd＝DSH 工作树，`npx tsc -p <包>/tsconfig.json --noEmit`；只许 `packages/self/*` 与 `packages/context/self-context`）。
+- 为什么：鲁班交的三包 21 条 vitest 全绿，但 `tsc --noEmit` 报 7 个类型错（self 5、tool-self 2）——跑测试不等于过类型。
+- 测试：`workshop-code.test.mjs` 加 1 条（只许两个包目录）；ui-copilot 1258 → **1259**；README/quickstart/G3 基线同步。
+
 ### 鲁班的手伸进 DSH（2026-12-17，老板选 A）
 
 - `workshop-code.ts`：`dshRoot()`（认 `DSH_ROOT` 或当前目录＝DSH 工作树：有 `pnpm-workspace.yaml` + `packages/`）；写手白名单外加两个根 **`packages/self`、`packages/context/self-context`**（老单三包），别处（core 等）仍拒；`patchSource` 支持**新建文件**（`oldText === ''` → 建，父目录自动建，已存在拒）；`packages/...` 只按 DSH 根解析（不再被拼成 `ui-copilot/src/packages/...`）。
