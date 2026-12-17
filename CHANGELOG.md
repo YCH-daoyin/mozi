@@ -18,6 +18,14 @@
 
 ## Unreleased
 
+### 自我页 `/copilot/self` + 品牌修正（2026-12-17）
+
+- 新页 `/copilot/self`（`ui-copilot/src/self-page.ts`，只读、服务端渲染）：摊开 `~/.dsh/storages/self_state.json` 的 `self:main`——
+  revision / hash / 现在守着的 heuristics（8×80）/ 每次改的 why + hash 前→后 + patch / 时间线（动作·判断·改·被拦，最近 40 条）。
+  世界页页头加链接「看自我 →」。只读；改它唯一入口是模型自己调 `self_update`。
+- 测试：`self-page.test.mjs` 3 条（形状 / 页面渲染含 revision·why·被拦 / 读不到→null）；ui-copilot 1259 → **1262**；README/quickstart/G3 基线同步。
+- 品牌：把生产树里**未提交**的「墨子」品牌改动（`brand.localBuild` locale ×8 + `apps/web/public/manifest.webmanifest`）带进候选树并提交——换树时它们没跟过来，web 标题掉回「DSH Local Build」。
+
 ### rbac：admin 角色加 self 四只手（2026-12-17）
 
 - `policies/rbac.dev.yaml`：`admin` 的规则里加 `self_get` / `self_note` / `self_update` / `self_log`（79 条规则；rbac-guard 热加载已生效）。

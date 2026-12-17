@@ -357,6 +357,7 @@ import { DEFAULT_INITIATIVE, shouldSpeak } from './initiative.js'
 import type { InitiativeConfig } from './initiative.js'
 import { pulsePageHtml } from './pulse-page.js'
 import { socialPageHtml } from './social-page.js'
+import { readSelfView, selfPageHtml } from './self-page.js'
 import { noteGossipFrom, readGossip } from './companion-gossip.js'
 import {
   inspect as pulseInspect,
@@ -19583,6 +19584,21 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     },
   })
   ctx.effect(() => () => offSocialPage())
+
+  /**
+   * **自己的本子（只读页）** `/copilot/self`（2026-12-17）：
+   * 摊开 `~/.dsh/storages/self_state.json` 的 `self:main` ——别的都是假的，看得见才算数。
+   */
+  const offSelfPage = ctx.webServer.register({
+    kind: 'exact',
+    path: '/copilot/self',
+    handler: async (_req, res) => {
+      const view = await readSelfView('self:main').catch(() => null)
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+      res.end(selfPageHtml(view))
+    },
+  })
+  ctx.effect(() => () => offSelfPage())
 
   const offThreads = ctx.webServer.register({
     kind: 'exact',
