@@ -412,6 +412,17 @@ export function EntityChat() {
             >
               设置
             </button>
+            {/* 鲁班自己的本子（2026-12-17）：他的自我页——看自己怎么做事、改过什么。只挂鲁班（作坊主人），别人没有。 */}
+            <a
+              className={styles.back}
+              data-ui-copilot="self-page-link"
+              href="/copilot/self"
+              target="_blank"
+              rel="noreferrer"
+              title="鲁班自己的本子（只读）：他的规矩、每次改的 why、时间线"
+            >
+              看自己
+            </a>
           </>
         ) : (
           <button type="button" className={styles.back} onClick={() => writeActive('shopkeeper')}>
