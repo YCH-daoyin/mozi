@@ -52,8 +52,6 @@ export const GAP_QUIET_FROM = 23
 export const GAP_QUIET_TO = 7
 /** 看法低到这条线以下，她不主动问。 */
 export const GAP_REGARD_FLOOR = -0.3
-/** 心里那股劲（好奇/归属/亲密里最高的那个）要过这条线，才会想开口问（2026-12-18 补）。 */
-export const GAP_PULL_FLOOR = 0.55
 /** 线头的 quote 要和近 7 天他说的原话字面对得上。 */
 export const THREAD_QUOTE_DAYS = 7
 
@@ -341,11 +339,8 @@ export interface GapGateContext {
   readonly regard: number
   /** 她倒在地上。 */
   readonly fallen?: boolean
-  /**
-   * **心里那股劲**（2026-12-18 补）：`max(好奇, 归属, 亲密)`——那会儿心里想不想要人、想不想知道点事。
-   * 不能只看“有账、他刚聊过”就到点开口：想问得是她此刻心里的事，不是本子上的。
-   */
-  readonly pull: number
+  /** 他人就在她这间屋里（同屋）。 */
+  readonly ownerHere: boolean
 }
 
 /** 判闸结果。 */
@@ -381,10 +376,7 @@ export function pickGapToAsk(book: AboutHim, context: GapGateContext): GapGate {
     return { ask: false, why: '今天已经开过一次口了' }
   }
   const near = context.lastTalkAt > 0 && now - context.lastTalkAt <= GAP_TALK_MS
-  /** 由头只能是他刚说过的话——凭“人在屋里”凭空发一句问就是打卡（2026-12-18 改）。 */
-  if (!near) return { ask: false, why: '他没刚说过话（没由头，不凭空问）' }
-  /** 心里得真有那股劲（好奇/归属/亲密里最高的那个过线）——不是本子上有账就得到点问。 */
-  if (context.pull < GAP_PULL_FLOOR) return { ask: false, why: '心里这会儿没有那股想问的劲' }
+  if (!near && !context.ownerHere) return { ask: false, why: '他没刚聊过，也不在屋里' }
   for (const gap of [...book.gaps].reverse()) {
     if ((gap.ignored ?? 0) >= GAP_IGNORED_LIMIT) continue
     if (gap.lastAskedAt !== undefined && gap.lastAskedAt > 0 && now - gap.lastAskedAt < GAP_REASK_MS) continue
@@ -445,7 +437,7 @@ export function aboutHimPrompt(
     /** 只有入口，没有内容：**空账不出“缺口清单”，但得告诉她这里能记一条**。 */
     return [
       '【关于他，你还不知道的】',
-      '（还没记下什么。心里要是挂着件想弄明白他的事，可以用 act 的「想问清他一件事」把它记下来——记下只是记下，不是欠条，不想记、不想问都随你。）',
+      '（还没记下什么。心里要是一直挂着件想问清他的事，可以用 act 的「想问清他一件事」把它记下来——记下是记下，不必这会儿就问。）',
     ].join('\n')
   }
   const lines = ['【关于他，你还不知道的】']

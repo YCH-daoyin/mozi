@@ -60,8 +60,7 @@ const gateCtx = (patch = {}) => ({
   lastTalkAt: NOW - 10 * 60 * 1000,
   regard: 0,
   fallen: false,
-  /** 心里那股劲（好奇/归属/亲密里最高的那个）；默认过线。 */
-  pull: 0.8,
+  ownerHere: false,
   ...patch,
 })
 
@@ -244,13 +243,10 @@ test('Q-07 硬闸：倒地不开口、23:00–07:00 不问、看法 ≤ -0.3 不
   assert.equal(pickGapToAsk(book, gateCtx({ regard: -0.3 })).ask, false, '看法 ≤ -0.3 不问')
   assert.equal(pickGapToAsk(book, gateCtx({ regard: -0.2 })).ask, true)
 
-  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: NOW - 61 * 60 * 1000 })).ask, false)
-  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: NOW - 60 * 60 * 1000 })).ask, true, '60 分钟内算刚聊过')
-  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: 0 })).ask, false, '没刚聊过就没由头——不再凭“人在屋里”凭空问')
-
-  /** 2026-12-18 补：心里那股劲（好奇/归属/亲密）不过线 → 不开口（不是本子上有账就得到点问）。 */
-  assert.equal(pickGapToAsk(book, gateCtx({ pull: 0.54 })).ask, false, '心里没那股劲不问')
-  assert.equal(pickGapToAsk(book, gateCtx({ pull: 0.55 })).ask, true, '过线（0.55）可以问')
+  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: NOW - 61 * 60 * 1000, ownerHere: false })).ask, false)
+  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: NOW - 60 * 60 * 1000, ownerHere: false })).ask, true, '60 分钟内算刚聊过')
+  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: 0, ownerHere: false })).ask, false)
+  assert.equal(pickGapToAsk(book, gateCtx({ lastTalkAt: 0, ownerHere: true })).ask, true, '人在她这间屋里也能开口')
 })
 
 test('Q-08 开口走 speakProactively 那条：提示词有缺口，规矩写全了', () => {
@@ -310,7 +306,7 @@ test('Q-11 空账在跟他说话时给一行“入口”（不然她不知道有
   const hinted = promptOf(EMPTY_ABOUT_HIM, [], NOW, true)
   assert.match(hinted, /【关于他，你还不知道的】/)
   assert.match(hinted, /想问清他一件事/, '入口：告诉她能用「想问清他一件事」记下')
-  assert.match(hinted, /不是欠条/, '不是任务、不是欠条；不想记、不想问都随你')
+  assert.match(hinted, /不必这会儿就问/, '不是任务、不是现在就去问')
   const withGap = promptOf(wonderIn(EMPTY_ABOUT_HIM, '他到底做什么的', NOW).book, [], NOW, true)
   assert.match(withGap, /你还想问清：他到底做什么的/)
   assert.equal(/还没记下什么/.test(withGap), false, '有账时不显示入口')

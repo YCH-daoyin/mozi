@@ -7768,16 +7768,21 @@ export function apply(ctx: Context, rawConfig: Config): void {
         const lastHeardAt = heardWindow.reduce((max, row) => row.kind === 'heard' ? Math.max(max, row.at) : max, 0)
         const book = await ageGapIgnores(COMPANION_LIFE_ROOT, entityId, now, lastHeardAt).catch(() => undefined)
         if (book !== undefined && book.gaps.length > 0) {
+          const allHere = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+          const mine = presenceOf(allHere, entityId, now)
+          const his = presenceOf(allHere, OWNER, now)
+          /** 她在家里 presence 记为 `room`，得换回她自己那间屋的 id；他那边 `room` 是"没在谁的屋"。 */
+          const myShown = mine.place === HOME_PLACE ? (OWNER_HOME[entityId] ?? '') : mine.place
+          const hisShown = his.place === HOME_PLACE ? HOME_PLACE : his.place
+          const hisThere = his.until === 0 || now < his.until
+          const ownerHere = myShown !== '' && hisThere && hisShown === myShown
           const owner = relationOf(lifeAfter, OWNER)
-          /** 心里那股劲（2026-12-18 补）：好奇、归属、亲密里最高的那个——想问得是她此刻心里的事。 */
-          const wantNow = lifeAfter.desires
-          const pull = Math.max(wantNow.curiosity ?? 0, wantNow.belonging ?? 0, wantNow.intimacy ?? 0)
           const gate = pickGapToAsk(book, {
             now,
             lastTalkAt: owner.lastTalkAt ?? 0,
             regard: owner.regard ?? 0,
             fallen: lifeAfter.fall !== undefined,
-            pull,
+            ownerHere,
           })
           if (gate.ask && gate.gap !== undefined) {
             await recordGapTry(COMPANION_LIFE_ROOT, entityId, now).catch(() => undefined)
