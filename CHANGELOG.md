@@ -26,6 +26,7 @@
 - **接口**：`/copilot/world/room` 与 `/copilot/world/room/say` 带 `fallen`；`/copilot/world/places` 的 `here` 项带 `fallen: true`。
 - **两个屋子页**：RoomChat（`room-help` 按钮）与 world-page（`#room-help` 按钮，有人倒着才亮）。
 - 测试：`companion-fallen-help.test.mjs` 4 条（FH-01~FH-04）；1285 → **1289**；README/quickstart/G3 同步。
+- **又修一处（2026-12-18 12:15 老板）**：世界页礼物清单没设高度，八样货从对话框坠出视口外点不到——`#room-gift-list` 加 `max-height: 28vh; overflow-y: auto`（自己滚，卡在框里）；`gift-entry.test.mjs` 加 G-06 → 6 条，1289 → **1290**。
 
 ### 隐缠序世界补闭环：抄书挣钱接通 + 买柴/拾柴有落点 + 缺柴缺钱先去换钱（鲁班做，红队复核，2026-12-17）
 

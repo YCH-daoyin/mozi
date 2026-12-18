@@ -415,7 +415,13 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
     display: flex; flex-direction: column; gap: 6px; margin-top: 10px;
     padding: 8px; border-radius: 12px;
     background: rgba(28, 22, 18, 0.86); border: 1px solid rgba(143, 184, 176, 0.24);
+    /* 2026-12-18 老板："点开礼物框，都拉不下去，下面的都遮住了"——
+       清单原来没设高度，八样货从对话框坠到底边外。给它自己的滚动，卡在对话框里。 */
+    max-height: 28vh; overflow-y: auto; min-height: 0; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(242,231,213,0.25) transparent;
   }
+  #room-gift-list::-webkit-scrollbar { width: 5px; }
+  #room-gift-list::-webkit-scrollbar-thumb { background: rgba(242,231,213,0.22); border-radius: 3px; }
   #room-gift-list[hidden] { display: none; }
   #room-gift-list .gift-title { font-size: 11.5px; color: rgba(242,231,213,0.55); }
   #room-gift-list button {

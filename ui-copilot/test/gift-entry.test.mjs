@@ -102,3 +102,8 @@ test('G-05 RoomChat 的 composer 也接了礼物：同一对 loadGoods/sendGift�
   assert.match(room, /!giftOthers\.includes\(giftTarget\)/, '15 秒刷新后目标已不在场 → 清掉关面板')
 })
 
+
+test('G-06 礼物清单自己会滚（2026-12-18 老板：点开礼物框拉不下去、下面遮住）', async () => {
+  const world = await readFile(join(ROOT, 'src', 'world-page.ts'), 'utf8')
+  assert.match(world, /#room-gift-list\s*\{[\s\S]*?max-height:\s*28vh;\s*overflow-y:\s*auto/, '八样货的清单卡在对话框里、自己滚')
+})
