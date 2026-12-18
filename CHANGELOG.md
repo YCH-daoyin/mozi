@@ -18,6 +18,13 @@
 
 ## Unreleased
 
+### 稗官（世界审计官 / 说书人 / 检察官）第一刀（鲁班做，红队复核，2026-12-18）
+
+- 新 `src/companion-baiguan.ts`（平台侧元角色，不注册成名册实体、无身子无欲望、不跑陪伴型 tick；她们不知道他）：`collectDossier`（近 24h trace 带 trace#id、rooms 带行号、world/*.json、时代表、doubt）、`writeDaily`（手册+casebook+卷宗→《隐缠序日报》`world/baiguan-daily-YYYY-MM-DD.md`：故事/案卷/拿不准；案卷带编号+轻重+凭据；同日重写覆盖）、`askBaiguan`（带出处；无出处给兜底）、`renderBaiguanHtml`（志馆页）。
+- 路由：`GET /copilot/baiguan`（志馆页：今日日报+往期+问稗官+现在写一篇）、`POST /copilot/baiguan/ask`、`POST /copilot/baiguan/daily`；`companionTick` 每天 22:00 后当天未写→异步写一篇（不阻塞）。
+- 手册：`world/baiguan-manual.md`（缺则写内置第一版）；判例 `baiguan-casebook.md` 只读手写（按钮回灌待下一刀）。
+- 卷子 `companion-baiguan.test.mjs` 8 条；1312 → **1320**。
+
 ### 世界对账器（因果检查器）第一刀 + 「搭把手」改「喊她一声」（鲁班做，红队复核，2026-12-18）
 
 - 新 `src/companion-reckon.ts`：时代表（`world/era-table.json`，缺则内置 48 条：宋无 27 / 宋有 21，uncertain 押 no_ledger）；三类断言（书名/物→时代表+texts；做过/去过→trace；钱/仓→debts/purse/home）；四态 `supported/refuted/no_ledger/not_checkable`；每条挂 ledger id；`imagined`（亲亲抱抱等肢体动作→not_checkable 不记疑）、`subjective`（猜/希望→not_checkable）；丙午=2026、我是宋朝人 → supported。

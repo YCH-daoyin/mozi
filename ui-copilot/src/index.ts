@@ -229,6 +229,13 @@ import {
   type Queued,
 } from './companion-proactive.js'
 import { doubtMaterial, reckonText } from './companion-reckon.js'
+import {
+  askBaiguan,
+  ensureBaiguanManual,
+  readBaiguanView,
+  renderBaiguanHtml,
+  writeDaily,
+} from './companion-baiguan.js'
 import { lingoPrompt, noteUsed, readLingo } from './companion-lingo.js'
 import {
   activeGuests, advanceGuests, blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
@@ -497,6 +504,8 @@ async function ambientFor(root: string, name: string, now: number): Promise<numb
 }
 
 const COMPANION_LIFE_ROOT = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'companions')
+/** §53 稗官的志馆：手册·判例·日报·时代表都在顶层 `world/`（跟陪伴型的 `companions/world/` 分开）。 */
+const BAIGUAN_WORLD_ROOT = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'world')
 
 /** 履历：只记数得出来的事（办成/返工/被拦/改过）。放在最前面，装配时就要用。 */
 const RESUMES_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'resumes.json')
@@ -6712,6 +6721,38 @@ export function apply(ctx: Context, rawConfig: Config): void {
    * 真要再有谁想加翻译，别加在这儿——加在 officer 的提示词里。
    */
 
+  /**
+   * **§53 稗官：每天 22:00 后、当天还没写 → 异步写一篇《隐缠序日报》。**
+   *
+   * 不阻塞 tick（不 await 回话）；失败只记日志，下一拍再试；
+   * 同一个日子同时只起一个（防多个人格 tick 撞车）；当天日报已存在就不写。
+   */
+  const baiguanDailyRunning = new Set<string>()
+  const maybeBaiguanDaily = (now: number): void => {
+    if (new Date(now).getHours() < 22) return
+    const day = localDay(now)
+    if (baiguanDailyRunning.has(day)) return
+    const file = join(BAIGUAN_WORLD_ROOT, `baiguan-daily-${day}.md`)
+    if (existsSync(file)) return
+    baiguanDailyRunning.add(day)
+    void (async () => {
+      await ensureBaiguanManual(BAIGUAN_WORLD_ROOT).catch(() => undefined)
+      const result = await writeDaily(now, {
+        companionsRoot: COMPANION_LIFE_ROOT,
+        worldRoot: BAIGUAN_WORLD_ROOT,
+        call: request => metaCall({
+          label: request.label,
+          actor: 'baiguan',
+          system: request.system,
+          user: request.user,
+        }),
+      })
+      console.log(`${config.prefix} baiguan.daily day=${result.day} path=${result.path}`)
+    })().catch((error: unknown) => {
+      console.log(`${config.prefix} baiguan.daily-failed day=${day} detail=${String((error as Error)?.message ?? error).slice(0, 160)}`)
+    }).finally(() => { baiguanDailyRunning.delete(day) })
+  }
+
   const companionTick = async (entityId: string): Promise<void> => {
     /**
      * **只有陪伴型过日子**（2026-12-16 修，鲁班）。
@@ -6741,6 +6782,8 @@ export function apply(ctx: Context, rawConfig: Config): void {
     ticking.set(entityId, Date.now())
     try {
       const now = Date.now()
+      /** §53 稗官：每天 22:00 后、当天还没写 → 异步写一篇（不阻塞这一拍）。 */
+      maybeBaiguanDaily(now)
       /** 今天城里的事：谁先醒谁写，一天只写一条（幂等）。 */
       await ensureCommonEvent(COMPANION_LIFE_ROOT, now).catch(() => undefined)
       /**
@@ -19744,6 +19787,75 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
     },
   })
   ctx.effect(() => () => offSelfPage())
+
+  /**
+   * **§53 稗官的志馆** `/copilot/baiguan`（页面）。
+   *
+   * 今日日报 + 往期清单 + 「问稗官」输入框 + 「现在写一篇」按钮。
+   * **页面叫「志馆」，不进 places 公共列表、不进世界页地图**——她们看不见他。
+   */
+  void ensureBaiguanManual(BAIGUAN_WORLD_ROOT).catch(() => undefined)
+
+  const offBaiguanPage = ctx.webServer.register({
+    kind: 'exact',
+    path: '/copilot/baiguan',
+    handler: async (req, res) => {
+      const now = Date.now()
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+      const view = await readBaiguanView(BAIGUAN_WORLD_ROOT, url.searchParams.get('day') ?? '', now)
+        .catch(() => ({ today: localDay(now), day: localDay(now), days: [], report: '', exists: false, manualExists: false }))
+      const html = renderBaiguanHtml(view)
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Length': Buffer.byteLength(html),
+      })
+      res.end(html)
+    },
+  })
+  ctx.effect(() => () => offBaiguanPage())
+
+  const offBaiguanAsk = ctx.webServer.register({
+    kind: 'exact',
+    path: '/copilot/baiguan/ask',
+    handler: async (req, res) => {
+      if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'method-not-allowed' }); return }
+      let body: { q?: unknown } = {}
+      try { body = await readJson(req) as typeof body } catch { sendJson(res, 400, { ok: false, error: 'bad-request' }); return }
+      const q = typeof body.q === 'string' ? body.q.trim() : ''
+      if (q === '') { sendJson(res, 400, { ok: false, error: 'q-required' }); return }
+      try {
+        const result = await askBaiguan(q.slice(0, 2000), Date.now(), {
+          companionsRoot: COMPANION_LIFE_ROOT,
+          worldRoot: BAIGUAN_WORLD_ROOT,
+          call: request => metaCall({ label: request.label, actor: 'baiguan', system: request.system, user: request.user }),
+        })
+        sendJson(res, 200, { ok: true, answer: result.answer })
+      } catch (error) {
+        sendJson(res, 500, { ok: false, error: 'baiguan-ask-failed', detail: String((error as Error)?.message ?? error).slice(0, 200) })
+      }
+    },
+  })
+  ctx.effect(() => () => offBaiguanAsk())
+
+  const offBaiguanDaily = ctx.webServer.register({
+    kind: 'exact',
+    path: '/copilot/baiguan/daily',
+    handler: async (req, res) => {
+      if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'method-not-allowed' }); return }
+      try {
+        const result = await writeDaily(Date.now(), {
+          companionsRoot: COMPANION_LIFE_ROOT,
+          worldRoot: BAIGUAN_WORLD_ROOT,
+          call: request => metaCall({ label: request.label, actor: 'baiguan', system: request.system, user: request.user }),
+        })
+        sendJson(res, 200, { ok: true, day: result.day, overwritten: result.overwritten, path: result.path })
+      } catch (error) {
+        sendJson(res, 500, { ok: false, error: 'baiguan-daily-failed', detail: String((error as Error)?.message ?? error).slice(0, 200) })
+      }
+    },
+  })
+  ctx.effect(() => () => offBaiguanDaily())
 
   /**
    * **自改后自动跑卷子**（2026-12-17，老板 15:28「可以」）：每 60s 看一眼 `self:鲁班` 的 revision；
