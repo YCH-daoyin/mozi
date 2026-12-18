@@ -72,7 +72,7 @@ export interface ActionSpec {
   /** 缺料时那句话（按缺的那一样）。 */
   readonly lacks?: Partial<Readonly<Record<StockKey, string>>>
   /** 归哪一类（只用于提示词分组，不参与判断）。 */
-  readonly group: '身体' | '屋务' | '出门' | '买卖'
+  readonly group: '身体' | '屋务' | '出门' | '买卖' | '心事'
   /**
    * **这件事算不算一门手艺。**
    *
@@ -697,6 +697,34 @@ const TRADE_ACTIONS: readonly ActionSpec[] = [
   },
 ]
 
+/**
+ * **心事（§49「好奇与关心」）：她自己写缺口账的两条手。**
+ *
+ * 不是平台替她记：她想问清他什么，得自己用 `wonderAbout` 写进
+ * `about-him.json` 的 gaps；他答过了，用 `settleGap` 销账并留一条线头。
+ * 哪儿的做得了——人在哪儿都可能想起一件想问他的事。
+ */
+const GAP_PLACES: readonly string[] = [
+  'home', 'corridor', 'well', 'lobby', 'street', 'grain', 'foodstall', 'market',
+  'teahouse', 'bathhouse', 'bookshop', 'cloth', 'pharmacy', 'clinic', 'pawnshop',
+  'goldsmith', 'post', 'temple', 'theatre', 'ferry', 'library',
+]
+
+const ABOUT_ACTIONS: readonly ActionSpec[] = [
+  {
+    id: 'wonderAbout', name: '想问清他一件事', group: '心事', where: GAP_PLACES,
+    minutes: 1,
+    say: ['想问清他一件事', '记下想问他的', '还有件事想问清他'],
+    line: '记下了。',
+  },
+  {
+    id: 'settleGap', name: '这件事他答过了', group: '心事', where: GAP_PLACES,
+    minutes: 1,
+    say: ['这件事他答过了', '他答过这件事', '这件事我问清了'],
+    line: '知道了。',
+  },
+]
+
 /** 全部动作，一张表。 */
 /**
  * **她做得出的所有事，按组列成一句话。**
@@ -726,7 +754,7 @@ export function actionCatalogue(): string {
   return [...groups.entries()].map(([group, names]) => `${group}：${names.join('、')}`).join('；')
 }
 
-export const ACTIONS: readonly ActionSpec[] = [...HOME_ACTIONS, ...TRADE_ACTIONS]
+export const ACTIONS: readonly ActionSpec[] = [...HOME_ACTIONS, ...TRADE_ACTIONS, ...ABOUT_ACTIONS]
 
 /** 按 id 找。 */
 export function actionOf(id: string): ActionSpec | undefined {

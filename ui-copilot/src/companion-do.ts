@@ -77,6 +77,10 @@ export const BODY_EFFECT: Readonly<Record<string, BodyEffect>> = {
   borrow: { cortisol: 0.02, hr: 2 },
   /** 还了钱：心里那块石头放下来。 */
   repayDebt: { cortisol: -0.02 },
+  /** 记下一件想问清他的事（§49）：话没说出口，心里先搁着。 */
+  wonderAbout: { hr: 2, cortisol: 0.01 },
+  /** 这件事他答过了：一块石头落地。 */
+  settleGap: { cortisol: -0.02 },
   /**
    * 做一顿饭：站在灶前半个钟头。
    * 热、累、但是**吃到东西本身就是最大的安慰**（opioid）。

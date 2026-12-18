@@ -80,6 +80,8 @@ import { worldOf } from './companion-graph.js'
 import { selfStateText, urgePrompt } from './companion-life.js'
 import { homePrompt } from './companion-home.js'
 import { masteryPrompt } from './companion-life.js'
+import { aboutHimPrompt, readAboutHim } from './companion-about-him.js'
+import type { AboutHim } from './companion-about-him.js'
 
 /** 场景：只决定"场合怎么说"，不决定"她是谁"。 */
 export type SelfMode = 'private' | 'room' | 'solo'
@@ -194,7 +196,7 @@ export interface SelfPart {
 }
 
 /**
- * 完整的段清单（62 段），按位置层排。
+ * 完整的段清单（63 段），按位置层排。
  *
  * **这是"她是谁"的全集**——不是这一轮出现的那几段，是可能出现的所有段。
  * 每段现在归谁实现，写在 `owner` 里：
@@ -241,6 +243,7 @@ export const SELF_PARTS: readonly { id: string; order: 1 | 2 | 3 | 4 | 5; owner:
   { id: 'future.aims', order: 3, owner: 'private' },
   { id: 'future.promise', order: 3, owner: 'private' },
   { id: 'future.openLoop', order: 3, owner: 'private' },
+  { id: 'future.aboutHim', order: 3, owner: 'self' },
   { id: 'future.tasks', order: 3, owner: 'private' },
   { id: 'future.owed', order: 3, owner: 'todo' },
 
@@ -353,6 +356,8 @@ export interface SelfData {
    * 以前这段由元 LLM 现编（`appearance`），于是她的脸每轮都可能不一样。
    */
   readonly look: Readonly<Record<string, string>> | undefined
+  /** §49 她记下的"想问清他的事"与线头（about-him.json）；缺省=没读，当空账。 */
+  readonly aboutHim?: AboutHim | undefined
   /**
    * 这一轮**没读成**的账本。
    *
@@ -445,6 +450,7 @@ export const loadSelfData = async (root: string, name: string, now: number): Pro
   await probeJson(failed, 'letters', join(root, name, 'inbox.json'), 'json')
   await probeJson(failed, 'skills', join(root, name, 'skills.jsonl'), 'jsonl')
   await probeJson(failed, 'texts', join(root, name, 'texts.json'), 'json')
+  await probeJson(failed, 'aboutHim', join(root, name, 'about-him.json'), 'json')
 
   /** 兜底读一本：抛错（库坏了之类）才记；ENOENT 不算。 */
   const account = async <T>(key: string, file: string, run: () => Promise<T>, fallback: T): Promise<T> => {
@@ -473,6 +479,7 @@ export const loadSelfData = async (root: string, name: string, now: number): Pro
   const skills = await readSkills(root, name).catch(() => [])
   const texts = await readTexts(root, name).catch(() => [])
   const known = await account('known', '', () => worldOf(name, 8), [])
+  const aboutHim = await account('aboutHim', join(root, name, 'about-him.json'), () => readAboutHim(root, name), { gaps: [], done: [], threads: [] })
   let look: Readonly<Record<string, string>> | undefined
   try {
     const dir = await packDirOf(name)
@@ -492,7 +499,7 @@ export const loadSelfData = async (root: string, name: string, now: number): Pro
   } catch (error) {
     if (!isMissing(error)) failed.push({ account: 'look', file: '', detail: whyOf(error) })
   }
-  return { life, body, home, creed, journal, promises, lingo, trace, coord, purse, debts, gifts, letters, skills, texts, known, look, failed }
+  return { life, body, home, creed, journal, promises, lingo, trace, coord, purse, debts, gifts, letters, skills, texts, known, look, aboutHim, failed }
 }
 
 /**
@@ -973,6 +980,14 @@ export const buildSelf = (context: SelfContext, data: SelfData): readonly SelfPa
    */
   push('now.doing', '她手边刚做完的事（trace 里最近一条 act_done）',
     doingPromptLine(data.trace, context.now), 4)
+  /**
+   * **§49：关于他，她还不知道的。**
+   *
+   * 只有她自己写进 `about-him.json` 的才有（平台不代写）；空账整段不出。
+   * 线头（他提过、还没完的事）只在 quote 和近 7 天 `heard` 原话对得上时出现。
+   */
+  push('future.aboutHim', '关于他，你还不知道的（about-him.json；§49）',
+    aboutHimPrompt(data.aboutHim, data.trace, context.now), 3)
   const body = data.body
   if (body !== undefined) {
     const lines: string[] = []

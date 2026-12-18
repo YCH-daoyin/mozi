@@ -1,5 +1,5 @@
 /**
- * **上下文的全集：80 个候选段，各自落在哪一格、怎么加载。**
+ * **上下文的全集：81 个候选段，各自落在哪一格、怎么加载。**
  *
  * 2026-12-13。老板两次判词逼出来的：
  *
@@ -158,6 +158,7 @@ export const CONTEXT_PARTS: readonly PartSpec[] = [
   { id: 'future.tasks', name: '派给她的活', slot: 'future', load: 'onDemand', today: '有就给', signed: true },
   { id: 'future.unfinished', name: '手上没做完的活（按 trace 算）', slot: 'future', load: 'onDemand', today: '有才给', signed: true },
   { id: 'future.openLoop', name: '还没了结的话头', slot: 'future', load: 'onDemand', today: '有才给', signed: true },
+  { id: 'future.aboutHim', name: '关于他，你还不知道的（她自己写的缺口 + 能对上原话的线头）', slot: 'future', load: 'onDemand', today: 'about-him.json 里有她自己写的才有；空账整段不出（§49）', signed: true },
   { id: 'future.promise', name: '她答应过的事', slot: 'future', load: 'onDemand', today: '有才给', signed: true },
   { id: 'future.owed', name: '应了一声还没细说', slot: 'future', load: 'onDemand', today: '人在外面才给' },
   { id: 'now.away', name: '她人在外面', slot: 'now', load: 'onDemand', today: '在外面才给', signed: true },
