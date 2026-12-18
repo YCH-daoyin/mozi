@@ -5998,6 +5998,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
       ].filter(part => part !== '').join('\n\n'),
       !atHome,
       presentMembers.map(row => row.name),
+      !fromOther,
     ).catch(() => ({ block: '', ents: [] as string[], why: '', now: '', appearance: undefined, guess: undefined }))
     /** （`allPlaces` / `atHome` 已在记忆官之前算好，见上。） */
     const knownHere = await acquaintancesOf(entityId)
@@ -8977,6 +8978,11 @@ export function apply(ctx: Context, rawConfig: Config): void {
      * 那个"她"是黄蓉，不是她自己（2026-12-14）。
      */
     others: readonly string[] = [],
+    /**
+     * **对面说话的是不是他（老板）**（2026-12-18 §49′）。
+     * 面对他时，哪怕只是寒暄、这句话本身没要求查，也想起一件关于他的事。
+     */
+    ownerSpeaking = false,
   ): Promise<{
     readonly block: string
     readonly ents: readonly string[]
@@ -9114,7 +9120,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
       '**关于他**（不是第五个库：他的事就在 facts 和原话里）—— 他自述过自己的事（名字、做什么的、近来烦什么），',
       '  还有他提过、还没了结的事。**面对是他时**，哪怕他这句话本身不要求查，',
       '  也可以只为「想起一件关于他的事」去翻一条（一条就够，不必每次；翻到的那件她可以选择不提，那是她的事）：',
-      '  - 事实库 `{"channel":"memory","kind":"facts","query":"他的名字 做什么 近况"}`',
+      '  - 事实库 `{"channel":"memory","kind":"facts","query":"我叫 什么"}`（facts 是照相似度捞的——用他自己的说法才过得了门槛）',
       '  - 原话库 `{"channel":"memory","mode":"broad","query":"他最近说过的事"}`',
       '',
       '（还有两样是清单，不是库：`entities` 是她提过的人和东西，用来认名字；"最近几句"就在眼前，不用翻，也不该再塞一遍。）',
@@ -9522,18 +9528,40 @@ export function apply(ctx: Context, rawConfig: Config): void {
        * 就拿那些词去向量库碰一下。查到就用，查不到就当没这回事——
        * 只多一次向量查询，不增加元 LLM 的调用。
        */
+      /**
+       * **§49′：面对他时，哪怕寒暄、他这句话没要求查——也想起一件关于他的事。**
+       *
+       * 2026-12-18 实测：他说「今天雪好大啊」，officer 仍 `need=false`；平台 force-need 用原文去
+       * 语义库捞回四句天气原话，没碰到他自述的那条（「我叫老张，做安全套件的，最近腰不太好」）。
+       * 模型不一定点这道菜——平台兜底：**对着他，就翻一次他的 fact**（`userHandle=owner`、她的 entity）。
+       * 注意 facts 是相似度捞的：「我叫 什么」这种用他自己的说法才过得了 0.45 门槛。
+       */
+      let aboutHimBlock = ''
+      if (ownerSpeaking) {
+        const provider = shopkeeperProvider()
+        if (provider !== undefined) {
+          const him = await provider.recall({
+            tenantId: 'default', userHandle: 'owner', entityId, text: '我叫 什么', now: Date.now(), limit: 2,
+          }).catch(() => [] as readonly { text: string }[])
+          if (him.length > 0) {
+            aboutHimBlock = ['【关于他（你自己想起来的）】', ...him.map(hit => `- 「${String(hit.text).slice(0, 60)}」`)].join('\n')
+            console.log(`${config.prefix} officer.about-him entity=${entityId} hits=${him.length}`)
+          }
+        }
+      }
       if (ents.length === 0) {
-        return { block: withWeb(''), ents, why: String(plan.why ?? ''), now: nowText, appearance: appearanceOf, guess: guessOf }
+        return { block: withWeb(aboutHimBlock), ents, why: String(plan.why ?? ''), now: nowText, appearance: appearanceOf, guess: guessOf }
       }
       const probe = ents.slice(0, 3).join(' ')
       const hits = await semanticRecall(entityId, probe, 3, text).catch(() => [])
       console.log(`${config.prefix} officer.ents-recall entity=${entityId} ents=${ents.join(',')} hits=${hits.length}`)
-      if (hits.length === 0) return { block: withWeb(''), ents, why: String(plan.why ?? ''), now: nowText, appearance: appearanceOf, guess: guessOf }
+      if (hits.length === 0) return { block: withWeb(aboutHimBlock), ents, why: String(plan.why ?? ''), now: nowText, appearance: appearanceOf, guess: guessOf }
       return {
         block: withWeb([
+          aboutHimBlock,
           '【你想起的（他没问，可这几个字叫你想起点事）】',
           ...hits.map(hit => `- 「${String(hit.text).slice(0, 40)}」`),
-        ].join('\n')),
+        ].filter(part => part !== '').join('\n')),
         ents,
         why: String(plan.why ?? ''),
         now: nowText, appearance: appearanceOf, guess: guessOf,
@@ -15180,6 +15208,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           worldFactsText,
           awayNow,
           hereMembers.map(row => row.name),
+          true,
         ).catch(() => ({ block: '', ents: [] as string[], why: '', now: '', appearance: PLAIN_APPEARANCE }))
         /**
          * **显现：交给主模型的是"世界和他者此刻的样子"，不是解释。**
