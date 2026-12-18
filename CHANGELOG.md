@@ -18,14 +18,6 @@
 
 ## Unreleased
 
-### 好奇与关心 §49：缺口账 + 一次开口机会 + 回扣线头（鲁班做，红队复核，2026-12-18）
-
-- 新 `src/companion-about-him.ts`：`about-him.json` 读写（`{gaps, done, threads}`；`gaps ≤3`、`threads ≤3`、`done ≤20`）；`wonderIn`/`settleIn`、24h 被晾计数、开口闸 `pickGapToAsk`、线头校验 `liveThreads`、提示词 `aboutHimPrompt`。
-- `ACTIONS` 加两条手：`wonderAbout`「想问清他一件事」、`settleGap`「这件事他答过了」（+ `BODY_EFFECT`）；`act` 里落账（平台不代写）。
-- `speakProactively` 加 `kind=gap` 分支（`gapSystemPrompt`：一次只问一个、要具体、先接住再问、不查户口、`[不说]` 合法）；tick 单独入口：每天 ≤1 次、同 gap 7 天不重问、被晾 2 回停、23–7 点不问、看法 ≤-0.3 不问、倒地不问、他 60 分钟内说过话或同屋才开。
-- 提示词段 `future.aboutHim`（`SELF_PARTS` 62→63、`CONTEXT_PARTS` 80→81）：空账整段不出；线头只有 quote 与近 7 天 `heard` 原话字面对得上才出。
-- 测试：`companion-about-him.test.mjs` 10 条；1290 → **1300**；README/quickstart/G3 同步。
-
 ### 老板有一只手：「搭把手」+ 倒地只许吃/喝（2026-12-18）
 
 - **病**：王语嫣饿倒在地（`life.fall`），老板说“我扶你”——世界接不住（老板不在名册、没有身子，`helpUp` 只认名册里同处一处的另一个人）；tick 那条线又不看 `fall`（倒着还被写成“去粮铺取柴”，11:41 还“解了手”）。

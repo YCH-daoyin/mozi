@@ -222,7 +222,6 @@ import { deliveryPrompt, planSpeech, styleOf } from './companion-delivery.js'
 import {
   addressInSpeech,
   checkAddressedToHim,
-  gapSystemPrompt,
   parseTo,
   pickProactive,
   probeSystemPrompt,
@@ -231,13 +230,6 @@ import {
   readProactive as readProactiveAt,
   type Queued,
 } from './companion-proactive.js'
-import {
-  ageGapIgnores,
-  markGapAsked,
-  pickGapToAsk,
-  recordGapTry,
-  threadTexts,
-} from './companion-about-him.js'
 import { lingoPrompt, noteUsed, readLingo } from './companion-lingo.js'
 import {
   activeGuests, advanceGuests, blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
@@ -6382,11 +6374,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
    * 三个由头一起摆给她，去不去、干什么、说不说，都是她一次判断里的事。
    */
 
-  const speakProactively = async (
-    entityId: string,
-    why: string,
-    ask?: { readonly gap: string; readonly threads: readonly string[] },
-  ): Promise<boolean> => {
+  const speakProactively = async (entityId: string, why: string): Promise<boolean> => {
     const rows = await readRegistry().catch(() => [] as ExpertRecord[])
     const expert = rows.find(row => row.name === entityId)
     if (expert === undefined || expert.purpose !== 'companion') return false
@@ -6416,9 +6404,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
       .slice(-4)
     const address = addressInSpeech(lastSaid)
     const minutes = Math.max(1, Math.round((now - life.awaitingSince) / 60000))
-    const basePrompt = ask === undefined
-      ? probeSystemPrompt({ base, state: selfStateText(life, now), lastSaid, minutes, today })
-      : gapSystemPrompt({ base, state: selfStateText(life, now), gap: ask.gap, threads: ask.threads, today })
+    const basePrompt = probeSystemPrompt({ base, state: selfStateText(life, now), lastSaid, minutes, today })
     let system = basePrompt
     const candidates: string[] = []
     const rejected: Array<{ text: string; why: string }> = []
@@ -6430,7 +6416,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
         model: currentModel().model,
         messages: [
           { role: 'system', content: [{ type: 'text', text: system }] },
-          { role: 'user', content: [{ type: 'text', text: ask === undefined ? '（他没回音。你怎么办）' : '（他刚说过话，或人就在近处。你怎么办）' }] },
+          { role: 'user', content: [{ type: 'text', text: '（他没回音。你怎么办）' }] },
         ],
       } as never)) {
         const typed = chunk as { type?: string; text?: string }
@@ -6444,10 +6430,10 @@ export function apply(ctx: Context, rawConfig: Config): void {
         await pushProactive(entityId, picked.text.slice(0, 200), why, now)
         await appendTrace(COMPANION_LIFE_ROOT, entityId, {
           at: now, kind: 'probe',
-          summary: `${ask === undefined ? '追一句' : '问一句'}：${picked.text.slice(0, 60)}`,
-          payload: { why, decided: 'speak', attempt: attempt + 1, rejected, ...(ask === undefined ? {} : { via: 'gap' }) },
+          summary: `追一句：${picked.text.slice(0, 60)}`,
+          payload: { why, decided: 'speak', attempt: attempt + 1, rejected },
         })
-        console.log(`${config.prefix} companion.${ask === undefined ? 'probe-speak' : 'gap-speak'} entity=${entityId} why=${why} chars=${picked.text.length} attempt=${attempt + 1} rejected=${rejected.length}`)
+        console.log(`${config.prefix} companion.probe-speak entity=${entityId} why=${why} chars=${picked.text.length} attempt=${attempt + 1} rejected=${rejected.length}`)
         return true
       }
       const { text: body, to } = parseTo(said)
@@ -6463,10 +6449,10 @@ export function apply(ctx: Context, rawConfig: Config): void {
     }
     await appendTrace(COMPANION_LIFE_ROOT, entityId, {
       at: now, kind: 'probe',
-      summary: `${ask === undefined ? '不追' : '不问'}：${why}`,
-      payload: { why, decided: 'silent', candidates, rejected, ...(ask === undefined ? {} : { via: 'gap' }) },
+      summary: `不追：${why}`,
+      payload: { why, decided: 'silent', candidates, rejected },
     })
-    console.log(`${config.prefix} companion.${ask === undefined ? 'probe' : 'gap'}-silent entity=${entityId} why=${why} rejected=${rejected.length} last=${rejected.at(-1)?.why ?? '-'}`)
+    console.log(`${config.prefix} companion.probe-silent entity=${entityId} why=${why} rejected=${rejected.length} last=${rejected.at(-1)?.why ?? '-'}`)
     return false
   }
 
@@ -7750,51 +7736,6 @@ export function apply(ctx: Context, rawConfig: Config): void {
         if (now - last > 10 * 60 * 1000) {
           noProbeLogged.set(entityId, now)
           console.log(`${config.prefix} companion.no-probe entity=${entityId} why=${probe.reason}`)
-        }
-      }
-      /**
-       * **§49：想问他一句（缺口）。**
-       *
-       * 不是沉默追问（那条等他没回），也不是她自己一个人做点什么——
-       * 是他刚聊过、或人就在她这间屋，而关于他她还有一件想问清的事。
-       * 触发入口就在这儿单加一个：有缺口、条件成立，就直接给一次机会；
-       * 不走 `probeVerdict` 那套等待阈值。生成、`[不说]`、落盘复用 `speakProactively`。
-       *
-       * 闸都在 `pickGapToAsk`：每天 ≤1 次、同一缺口 7 天不重问、被晾 2 回不问、
-       * 23:00–07:00 不问、看法 ≤ -0.3 不问、倒地不问。
-       */
-      if (isCompanion && !probe.probe) {
-        const heardWindow = await readTrace(COMPANION_LIFE_ROOT, entityId, 24 * 7, now).catch(() => [])
-        const lastHeardAt = heardWindow.reduce((max, row) => row.kind === 'heard' ? Math.max(max, row.at) : max, 0)
-        const book = await ageGapIgnores(COMPANION_LIFE_ROOT, entityId, now, lastHeardAt).catch(() => undefined)
-        if (book !== undefined && book.gaps.length > 0) {
-          const allHere = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
-          const mine = presenceOf(allHere, entityId, now)
-          const his = presenceOf(allHere, OWNER, now)
-          /** 她在家里 presence 记为 `room`，得换回她自己那间屋的 id；他那边 `room` 是"没在谁的屋"。 */
-          const myShown = mine.place === HOME_PLACE ? (OWNER_HOME[entityId] ?? '') : mine.place
-          const hisShown = his.place === HOME_PLACE ? HOME_PLACE : his.place
-          const hisThere = his.until === 0 || now < his.until
-          const ownerHere = myShown !== '' && hisThere && hisShown === myShown
-          const owner = relationOf(lifeAfter, OWNER)
-          const gate = pickGapToAsk(book, {
-            now,
-            lastTalkAt: owner.lastTalkAt ?? 0,
-            regard: owner.regard ?? 0,
-            fallen: lifeAfter.fall !== undefined,
-            ownerHere,
-          })
-          if (gate.ask && gate.gap !== undefined) {
-            await recordGapTry(COMPANION_LIFE_ROOT, entityId, now).catch(() => undefined)
-            const threads = threadTexts(book, heardWindow, now)
-            const spoke = await speakProactively(entityId, `想问清他：${gate.gap.what}`, {
-              gap: gate.gap.what,
-              threads,
-            }).catch(() => false)
-            if (spoke) await markGapAsked(COMPANION_LIFE_ROOT, entityId, gate.gap.id, now).catch(() => undefined)
-          } else {
-            console.log(`${config.prefix} companion.no-gap-ask entity=${entityId} why=${gate.why}`)
-          }
         }
       }
       /**

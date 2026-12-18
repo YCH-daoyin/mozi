@@ -194,58 +194,6 @@ export function probeSystemPrompt(input: ProbeInput): string {
   return lines.join('\n')
 }
 
-/** §49 缺口开口的输入。 */
-export interface GapAskInput {
-  /** 人设（第一段，必须在最前面）。 */
-  readonly base: string
-  /** 她此刻的状态（`selfStateText` 那段）。 */
-  readonly state: string
-  /** 她记下、这会儿想问清他的那件事。 */
-  readonly gap: string
-  /** 能回扣的线头（quote 已对得上原话的那些），一行一条。 */
-  readonly threads: readonly string[]
-  /** 今天她做过的事（`act_done` 那些的原文）。 */
-  readonly today: readonly string[]
-}
-
-/**
- * **§49 缺口开口的提示词。**
- *
- * 跟沉默追问共用生成、`[不说]`、落盘那套（`speakProactively`）；
- * 只把"他 N 分钟没回"那段换成"你心里有个想问清他的事"。
- *
- * 规矩编了号：一次只问一个、要具体、先接住再问、不查户口、只照原话回扣。
- *
- * @param input - 见 `GapAskInput`。
- * @returns 系统提示词。
- */
-export function gapSystemPrompt(input: GapAskInput): string {
-  const lines = [
-    input.base,
-    '',
-    '【你此刻】',
-    input.state,
-    '',
-    '【关于他，你还不知道的】',
-    `· 你想问清：${input.gap}`,
-  ]
-  for (const row of input.threads) lines.push(`· 他提过、还没完：${row}`)
-  if (input.today.length > 0) lines.push('', '【今天你手上有的由头】', ...input.today.map(row => `· ${row}`))
-  lines.push(
-    '',
-    '【这一次，你要说的是**对他说的那句话**】',
-    '不是你的日记，不是你在屋里自言自语。他看不见你在心里想什么，只看得见你开口。',
-    '1. 一次只问一个——就问上面那件你还没问清的事。',
-    '2. 问得具体：别问"今天忙吗""最近怎么样"这种空话，也别像查户口一样连着问。',
-    '3. 他刚说过话，就先接住他那一句再问；他没刚说（只是人在屋里），就别硬扯"刚才"。',
-    '4. 得是对他说的：句子里要有"你"。不写动作、不写旁白——不要（抬起眼）、不要 [拨了拨灯芯]。',
-    `5. ${PROBE_ASK} 个字以内，一两句就够。`,
-    '6. 想提他提过、还没完的事，只能照上面引的原话说；记岔了宁可不提。',
-    '7. 不想说、或这会儿不合适，就只回 [不说]，一个字都别多写——这也是你的权利。',
-  )
-  return lines.join('\n')
-}
-
 /**
  * 她刚才怎么称呼他。
  *

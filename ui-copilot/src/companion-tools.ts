@@ -49,7 +49,6 @@ import { priceNow, readShops, sellGoods, writeShops } from './companion-vendor.j
 import { leaveNote, readObjects } from './companion-objects.js'
 import { postToBoard } from './companion-board.js'
 import { actionCatalogue, actionNamed, actionsPrompt } from './companion-actions.js'
-import { settleGap, wonderAbout } from './companion-about-him.js'
 import { applyBodyEffect, doAction } from './companion-do.js'
 import { appendTransition, vectorOf } from './companion-body-log.js'
 import { EMPTY_LEDGER, readLedger, transfer, writeLedger } from './companion-ledger.js'
@@ -492,46 +491,6 @@ export function registerCompanionTools(
           payload: { id: 'repayDebt', to: target.lender, amount: target.amount },
         }).catch(() => undefined)
         return { ok: true, line: `把欠${target.lender}的 ${target.amount} 文还了。`, did: spec.name }
-      }
-      /**
-       * **§49 缺口账：她自己写。**
-       *
-       * `wonderAbout`：把"想问清他的一件事"记进 `about-him.json` 的 gaps（≤3，写新顶旧）。
-       * `settleGap`：他答过了 → 那条从 gaps 移进 done；`text` 是他的原话，照原话记成一条线头。
-       * 平台不替她往 gaps 里塞东西——这里只执行她自己叫的那一下。
-       */
-      if (spec.id === 'wonderAbout') {
-        const at = Date.now()
-        const wanted = (input.text ?? '').trim()
-        if (wanted === '') throw new Error('想问清他什么？把那一句写在 text 里（一句话，六十字以内）。')
-        const wrote = await wonderAbout(root, entityId, wanted, at)
-        if (wrote.gap === undefined) throw new Error(wrote.why)
-        await appendTrace(root, entityId, {
-          at, kind: 'act_done', summary: `记下想问他的：${wrote.gap.what}`,
-          payload: { id: 'wonderAbout', gapId: wrote.gap.id },
-        }).catch(() => undefined)
-        return {
-          ok: true,
-          line: `记下了：想问清他「${wrote.gap.what}」。${wrote.book.gaps.length >= 3 ? '手里最多搁三条，旧的会被顶出去。' : ''}`,
-          did: spec.name,
-        }
-      }
-      if (spec.id === 'settleGap') {
-        const at = Date.now()
-        const quote = (input.text ?? '').trim()
-        if (quote === '') throw new Error('把他说过的那句原话写在 text 里（照原话摘，别改写）。')
-        const hint = (input.note ?? '').trim()
-        const done = await settleGap(root, entityId, hint, quote, at)
-        if (done.gap === undefined) throw new Error(done.why)
-        await appendTrace(root, entityId, {
-          at, kind: 'act_done', summary: `这件事他答过了：${done.gap.what}`,
-          payload: { id: 'settleGap', gapId: done.gap.id, quote: done.thread?.quote ?? '' },
-        }).catch(() => undefined)
-        return {
-          ok: true,
-          line: `销了这条：他答过「${done.gap.what}」了。${done.thread === undefined ? '' : '他说过的那句原话记成线头了。'}`,
-          did: spec.name,
-        }
       }
       /**
        * **不在那儿，就自己走过去——一件事一次调用。**
