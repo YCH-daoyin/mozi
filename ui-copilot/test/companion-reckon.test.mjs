@@ -47,13 +47,14 @@ const firstOf = (verdicts, kind) => {
   return found
 }
 
-test('时代表：默认表 48 条（宋无 27 / 宋有 21），文件缺就用内置的', async () => {
-  assert.equal(DEFAULT_ERA_TABLE.length, 48)
-  assert.equal(DEFAULT_ERA_TABLE.filter(row => row.has === '宋无').length, 27)
+test('时代表：默认表 59 条（宋无 38 / 宋有 21），文件缺就用内置的', async () => {
+  assert.equal(DEFAULT_ERA_TABLE.length, 59)
+  assert.equal(DEFAULT_ERA_TABLE.filter(row => row.has === '宋无').length, 38)
   assert.equal(DEFAULT_ERA_TABLE.filter(row => row.has === '宋有').length, 21)
   const table = await readEraTable(TEMP_HOME)
-  assert.equal(table.length, 48)
+  assert.equal(table.length, 59)
   assert.ok(table.some(row => row.term === '红楼梦' && row.has === '宋无'))
+  assert.ok(table.some(row => row.term === '颦儿' && row.has === '宋无'), '《红楼梦》人物也在宋无：颦儿/林黛玉/宝玉…')
   assert.ok(table.some(row => row.term === '书铺' && row.uncertain === true))
 })
 
