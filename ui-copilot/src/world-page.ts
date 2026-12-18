@@ -505,8 +505,8 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
         屋子里没有别的地方能看她的内部——就在这儿放一个。
       -->
       <button type="button" class="room-btn" id="room-pulse" title="看她这一轮内部走了哪几步">切脉</button>
-      <!-- 搭把手（2026-12-18）：屋里有人饿/渴得倒在地上时，他伸手扶她一把。 -->
-      <button type="button" class="room-btn" id="room-help" style="display:none">搭把手</button>
+      <!-- 喊她一声（2026-12-18，§22 只传声不传身）：屋里有人倒着时，他只能出声。 -->
+      <button type="button" class="room-btn" id="room-help" style="display:none">喊她一声</button>
       <button type="button" class="room-btn" id="room-episode" data-on="false">她的来历</button>
       <button type="button" class="room-btn" id="room-voice" data-on="false" title="她说的话放出来听">出声</button>
       <button type="button" class="room-btn" id="room-back">出屋</button>
@@ -1394,7 +1394,7 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
         : "看" + roomWho + "这一轮内部走了哪几步";
     }
     /**
-     * **搭把手**（2026-12-18）：屋里有人倒着才露出来（here 里带 fallen 的）。
+     * **喊她一声**（2026-12-18，§22 只传声不传身）：屋里有人倒着才露出来（here 里带 fallen 的）。
      * 没有倒着的人 -> 不显示（没按钮比一个按下去没用的按钮强）。
      */
     var fallenWho = others.filter(function (r) { return r.fallen === true; });
@@ -1404,7 +1404,7 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
       helpBtnNow.disabled = fallenWho.length === 0;
       helpBtnNow.title = fallenWho.length === 0
         ? ""
-        : "扶" + fallenWho[0].who + "起来（有清水喂口水、灶上有热的喂一口；能站住才算）";
+        : "喊" + fallenWho[0].who + "一声——他只出得了声，能不能起来看她自己";
     }
     if (others.length === 0) {
       /**
@@ -1998,9 +1998,10 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
     });
   }
 
-  /* ── 搭把手（2026-12-18）：屋里有人倒着时，他伸手把她扶起来 ──
+  /* ── 喊她一声（2026-12-18，§22 只传声不传身）：屋里有人倒着时，他只能出声 ──
    *
-   * 走 POST /copilot/world/room/help，跟 companion 的 helpUp 同一套后果；
+   * 走 POST /copilot/world/room/help：服务端只给她写一条 trace(heard)，
+   * 不改 fall、不扣水、不喂饭；
    * 回话（服务端 line 原话，失败也原话）落在 #room-gift-line 那一行，8 秒后自收。
    */
   var helpBtnEl = document.getElementById("room-help");
@@ -2018,12 +2019,12 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
         .then(function (answer) {
           var line = answer && typeof answer.line === "string" && answer.line !== ""
             ? answer.line
-            : (answer && typeof answer.error === "string" && answer.error !== "" ? answer.error : "没扶起来。");
+            : (answer && typeof answer.error === "string" && answer.error !== "" ? answer.error : "没喊出声。");
           giftSay(line);
           helpBtnEl.disabled = false;
           pull();
         })
-        .catch(function () { giftSay("没扶起来。"); helpBtnEl.disabled = false; });
+        .catch(function () { giftSay("没喊出声。"); helpBtnEl.disabled = false; });
     });
   }
 

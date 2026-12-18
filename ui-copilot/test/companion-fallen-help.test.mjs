@@ -8,8 +8,9 @@
  * 这一组守四件：
  * - 倒地闸门两处同一套（`act` 工具与 tick 的 `performSelfAct` 都只许 eat/drink）；
  * - tick 的 care 链不再把倒着的人“送出门”；
- * - 新路 `/copilot/world/room/help` 在，房里的人倒着时老板扶她一把（跟 helpUp 同一套后果）；
- * - 两个屋子页（RoomChat 与 world-page）都接上了；room 接口带 fallen。
+ * - 新路 `/copilot/world/room/help` 在，房里的人倒着时老板只能**出声**（只写一条 heard trace，
+ *   不改 fall/home/饭水——按基座 §22「只传声、不传身」）；
+ * - 两个屋子页（RoomChat 与 world-page）都接上了「喊她一声」；room 接口带 fallen。
  */
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -46,20 +47,27 @@ test('FH-02 tick 的 care 链不再把倒着的人送出门；只喂吃不喂别
   assert.match(index, /const hasHot = String\(careStockNow\.cookedWhat \?\? ''\)\.trim\(\) !== '' && !isSpoiled\(careStockNow, now\)/, '饿→灶上有没馊的才吃')
 })
 
-test('FH-03 新路 /copilot/world/room/help：房里有人倒着才扶；跟 helpUp 同一套后果', async () => {
+test('FH-03 新路 /copilot/world/room/help：房里有人倒着才出声；只写一条 heard trace', async () => {
   const index = await read('src/index.ts')
   assert.match(index, /path: '\/copilot\/world\/room\/help'/)
-  assert.match(index, /这儿没人倒着——用不着扶。/, '没人倒着就照实说')
-  assert.match(index, /nextLife = satisfy\(nextLife, 'thirst', 0\.45\)/, '有清水喂口水')
-  assert.match(index, /nextLife = satisfy\(nextLife, 'hunger', 0\.45\)/, '灶上有没馊的喂一口')
-  assert.match(index, /const recovered = \(nextLife\.desires\.hunger \?\? 0\) < REVIVE_HUNGER && \(nextLife\.desires\.thirst \?\? 0\) < REVIVE_THIRST/, '饥渴都退到线以下才算站住')
-  assert.match(index, /summary: `他把我扶起来/, '她的 trace：他把我扶起来')
-  assert.match(index, /sendJson\(res, 200, \{ ok: true, line, target: whoever, recovered \}\)/)
-  /** room 快照与 say 都带 fallen（屋里页靠它决定亮不亮「搭把手」）。 */
+  assert.match(index, /这儿没人倒着——用不着喊。/, '没人倒着就照实说')
+  assert.match(index, /kind: 'heard'/, '只写 heard')
+  assert.match(index, /summary: '他喊了我一声：「撑住，起来。」'/, '她的 trace：他喊了我一声')
+  assert.match(index, /const line = '你喊了她一声——她听见了。'/)
+  assert.match(index, /sendJson\(res, 200, \{ ok: true, line, target: whoever \}\)/)
+  const start = index.indexOf("path: '/copilot/world/room/help'")
+  const end = index.indexOf('const offPlaces', start)
+  const route = index.slice(start, end)
+  assert.ok(!route.includes('satisfy('), '不再替她 satisfy')
+  assert.ok(!route.includes('writeLife('), '不再改她的 life（含 fall）')
+  assert.ok(!route.includes('writeHome('), '不再扣水/清灶')
+  /** room 快照与 say 都带 fallen（屋里页靠它决定亮不亮「喊她一声」）。 */
   assert.ok((index.match(/fallen[,:]\s*fallenHere|fallen,\n/g) ?? []).length >= 2, 'room 与 room/say 都把 fallen 递出来')
 })
 
-test('FH-04 两个屋子页都接上「搭把手」', async () => {
+test('FH-04 两个屋子页都接上「喊她一声」', async () => {
+  assert.match(await read('src/client/RoomChat.jsx'), /喊她一声/)
+  assert.match(await read('src/world-page.ts'), />喊她一声</)
   const chat = await read('src/client/RoomChat.jsx')
   assert.match(chat, /data-ui-copilot="room-help"/)
   assert.match(chat, /fetch\('\/copilot\/world\/room\/help'/)

@@ -2451,7 +2451,7 @@ export interface TraceEntry {
    * 跟 `desire_cross`（平台算出来的越线）不是一回事：
    * 那个是事实，这个是**她的觉察**——会漏、会晚、会重复。
    */
-  readonly kind: 'desire_cross' | 'etch' | 'intent' | 'felt' | 'act_done' | 'act_failed' | 'act_claimed' | 'act_step' | 'probe' | 'stage_up' | 'stage_down' | 'ignored' | 'journal' | 'speak' | 'heard' | 'feel' | 'self_act' | 'dream' | 'sleep' | 'wake' | 'emotion' | 'body' | 'she_reached' | 'desire_conflict' | 'desire_chose' | 'system_clash' | 'swallowed' | 'expect_miss' | 'gave' | 'rule_broken' | 'rule_made' | 'world' | 'lifebook' | 'collapse'
+  readonly kind: 'desire_cross' | 'etch' | 'intent' | 'felt' | 'act_done' | 'act_failed' | 'act_claimed' | 'act_step' | 'probe' | 'stage_up' | 'stage_down' | 'ignored' | 'journal' | 'speak' | 'heard' | 'feel' | 'self_act' | 'dream' | 'sleep' | 'wake' | 'emotion' | 'body' | 'she_reached' | 'desire_conflict' | 'desire_chose' | 'system_clash' | 'swallowed' | 'expect_miss' | 'gave' | 'rule_broken' | 'rule_made' | 'world' | 'lifebook' | 'collapse' | 'doubt'
   readonly summary: string
   readonly payload?: unknown
   /**

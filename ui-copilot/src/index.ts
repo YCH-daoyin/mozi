@@ -106,8 +106,6 @@ import {
   writePromises,
   sleepOnRest,
   allowedWhenFallen,
-  REVIVE_HUNGER,
-  REVIVE_THIRST,
   type DesireKey,
 } from './companion-life.js'
 import { hourOf } from './companion-clock.js'
@@ -230,6 +228,7 @@ import {
   readProactive as readProactiveAt,
   type Queued,
 } from './companion-proactive.js'
+import { doubtMaterial, reckonText } from './companion-reckon.js'
 import { lingoPrompt, noteUsed, readLingo } from './companion-lingo.js'
 import {
   activeGuests, advanceGuests, blankMember, ensureGuests, groupPronoun, guestMember, meetGuests,
@@ -4372,6 +4371,17 @@ export function apply(ctx: Context, rawConfig: Config): void {
         text: `${hhmm(row.at)} **你这几句把门关上了，可那一轮你什么都没记下**（原话）：${row.summary.slice(0, 90)}`,
       })
     }
+    /**
+     * **§50 世界对账：这一阵有这几处对不上。**
+     *
+     * 只进反思素材（`materials`），**不进她的提示词正文**（§16.5：暗的只进切脉）。
+     * 平台只摆证据卡（她说的 vs 账上 / 缺的），不判对错、不写「你错了」。
+     * 近 24 小时、最多 3 条原文。
+     */
+    {
+      const doubtLine = doubtMaterial(traces, now)
+      if (doubtLine !== '') materials.push({ index: index++, at: now, text: doubtLine })
+    }
     if (materials.length === 0) {
       console.log(`${config.prefix} companion.reflect-skip entity=${entityId} why=没素材`)
       return 0
@@ -6350,6 +6360,17 @@ export function apply(ctx: Context, rawConfig: Config): void {
         ? `（在${placeName}，跟${speakerLabel}说话）${clean.slice(0, 100)}`
         : `（在${placeName}）${clean.slice(0, 100)}`,
       payload: { place: placeId, room: true, ...(fromOther ? { with: speakerLabel } : {}) },
+    }).catch(() => undefined)
+    /**
+     * **§50 世界对账（因果检查器第一刀）**：她说完了、落盘之后。
+     *
+     * 异步对账，**不 await 回话**；失败吞掉。只写 `trace(kind='doubt')`——
+     * 只报疑点，不改她的话、不动关系/欲望/状态。
+     */
+    void reckonText(entityId, clean, Date.now()).then(result => {
+      if (result.claims.length > 0) {
+        console.log(`${config.prefix} world.check entity=${entityId} claims=${result.claims.length} doubts=${result.doubts.length}`)
+      }
     }).catch(() => undefined)
     console.log(`${config.prefix} room.say entity=${entityId} place=${placeId} chars=${clean.length}`)
     pulseHere('reply', `在屋里说了 ${String(clean.length)} 字`, {
@@ -19909,7 +19930,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           return ownerOfThisHome !== undefined && row.place === HOME_PLACE && ownerOfThisHome === who
         })
         .map(([who]) => who)
-      /** 屋里此刻谁倒着（饿/渴到极限起不来）——屋里「搭把手」按钮看这个（2026-12-18）。 */
+      /** 屋里此刻谁倒着（饿/渴到极限起不来）——屋里「喊她一声」按钮看这个（2026-12-18）。 */
       const fallen: string[] = []
       for (const who of present) {
         const lifeRow = await readLife(COMPANION_LIFE_ROOT, who, now).catch(() => undefined)
@@ -20264,16 +20285,17 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
   ctx.effect(() => () => offRoomSay())
 
   /**
-   * **屋里「搭把手」**（2026-12-18，老板：「我要她活的像一个人」）。
+   * **屋里「喊她一声」**（2026-12-18，按基座 §22「只传声、不传身」改）。
    *
-   * 病：王语嫣饿倒在地上（`life.fall`），老板说“我扶你”——世界里没有“他的手”：
-   * 老板不在名册里、没有身子，`act` 工具的 `helpUp` 只认名册里同处一处的另一个人。
-   * 于是「我扶你」落不到任何一格状态上，她只能躺在原地等 8 小时自愈。
+   * 原先这条是「搭把手」：老板一按，平台就把她扶起来、喂水喂饭、清 `fall`——
+   * 那是拿显析序的手去改隐缠层的身子，**越了「只传声、不传身」**（§50.10、§52）。
    *
-   * 这一条就是他的手：屋里有人倒着时，`POST { place }` 把他扶起来——
-   * 跟 `helpUp` 同一套后果（缸里有水喂半瓢水、灶上有没馊的喂一口，
-   * 饥渴都退到线以下才算站起来），两边各记一条（她的 trace、屋里的现场）；
-   * 没人在屋里倒着就照实说，不假装扶了。
+   * 现在：屋里有人倒着时，`POST { place }` 只做一件事——**出声**：
+   * 给她写一条 `trace(kind='heard')`：「他喊了我一声：撑住，起来。」；
+   * 回 `{ok:true, line:'你喊了她一声——她听见了。'}`。
+   * **不改 `life.fall`、不 satisfy、不扣 home 的水、不喂饭**——
+   * 她真能站起来，靠的是她自己吃/喝（倒地时 `allowedWhenFallen` 已允许）→ 饿渴退线 → 自动清 fall。
+   * 没人在屋里倒着就照实说，不假装喊了。
    */
   const offRoomHelp = ctx.webServer.register({
     kind: 'exact',
@@ -20306,42 +20328,23 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         })
         .map(([who]) => who)
       let whoever = ''
-      let herLife: Awaited<ReturnType<typeof readLife>> | undefined
       for (const name of present) {
         const row = await readLife(COMPANION_LIFE_ROOT, name, now).catch(() => undefined)
-        if (row?.fall !== undefined) { whoever = name; herLife = row; break }
+        if (row?.fall !== undefined) { whoever = name; break }
       }
-      if (whoever === '' || herLife === undefined) {
-        sendJson(res, 400, { ok: false, error: '这儿没人倒着——用不着扶。' })
+      if (whoever === '') {
+        sendJson(res, 400, { ok: false, error: '这儿没人倒着——用不着喊。' })
         return
       }
-      const stock = await readHome(COMPANION_LIFE_ROOT, whoever, now).catch(() => undefined)
-      let nextLife = herLife
-      let fed = ''
-      if (stock !== undefined && (stock.water ?? 0) >= 1) {
-        nextLife = satisfy(nextLife, 'thirst', 0.45)
-        await writeHome(COMPANION_LIFE_ROOT, whoever, { ...stock, water: stock.water - 1, updatedAt: now }).catch(() => undefined)
-        fed = '喂了半瓢水'
-      } else if (stock !== undefined && String(stock.cookedWhat ?? '').trim() !== '' && !isSpoiled(stock, now)) {
-        nextLife = satisfy(nextLife, 'hunger', 0.45)
-        await writeHome(COMPANION_LIFE_ROOT, whoever, { ...stock, cookedWhat: '', cookedUntil: 0, updatedAt: now }).catch(() => undefined)
-        fed = '喂了灶上那口'
-      }
-      const recovered = (nextLife.desires.hunger ?? 0) < REVIVE_HUNGER && (nextLife.desires.thirst ?? 0) < REVIVE_THIRST
-      const { fall: _dropFall, ...restLife } = nextLife
-      await writeLife(COMPANION_LIFE_ROOT, recovered
-        ? { ...restLife, updatedAt: now }
-        : { ...restLife, updatedAt: now, fall: herLife.fall }).catch(() => undefined)
+      /** **只出声**：写一条她听得到的 trace，不动她的身子/状态（§52：只传声、不传身）。 */
       await appendTrace(COMPANION_LIFE_ROOT, whoever, {
-        at: now, kind: 'act_done',
-        summary: `他把我扶起来${fed === '' ? '' : '，' + fed}`,
-        payload: { by: OWNER, recovered },
+        at: now, kind: 'heard',
+        summary: '他喊了我一声：「撑住，起来。」',
+        payload: { by: OWNER, voice: true },
       }).catch(() => undefined)
-      const line = `你把${whoever}扶起来${fed === '' ? '' : '，' + fed}${recovered ? '。她缓过来了，自己能站住。' : '。她还是站不稳。'}`
-      await sayInRoom(COMPANION_LIFE_ROOT, target.id, { who: OWNER, text: `（${line.replace(/^你把/, '')}）`, at: now, kind: 'say' })
-        .catch(() => undefined)
-      console.log(`${config.prefix} room.help place=${target.id} target=${whoever} recovered=${String(recovered)}`)
-      sendJson(res, 200, { ok: true, line, target: whoever, recovered })
+      const line = '你喊了她一声——她听见了。'
+      console.log(`${config.prefix} room.help place=${target.id} target=${whoever} kind=voice`)
+      sendJson(res, 200, { ok: true, line, target: whoever })
     },
   })
   ctx.effect(() => () => offRoomHelp())

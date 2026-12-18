@@ -18,6 +18,13 @@
 
 ## Unreleased
 
+### 世界对账器（因果检查器）第一刀 + 「搭把手」改「喊她一声」（鲁班做，红队复核，2026-12-18）
+
+- 新 `src/companion-reckon.ts`：时代表（`world/era-table.json`，缺则内置 48 条：宋无 27 / 宋有 21，uncertain 押 no_ledger）；三类断言（书名/物→时代表+texts；做过/去过→trace；钱/仓→debts/purse/home）；四态 `supported/refuted/no_ledger/not_checkable`；每条挂 ledger id；`imagined`（亲亲抱抱等肢体动作→not_checkable 不记疑）、`subjective`（猜/希望→not_checkable）；丙午=2026、我是宋朝人 → supported。
+- 接线：说完话异步 `reckonText`（`world.check` 日志）；`reflectNow` 素材加「这一阵有这几处对不上」（24h 最多 3 条）；只写 `trace(kind='doubt')`；同 claim 24h 去重、一天至多 6 条；提示词段不动（62/80）。
+- 「搭把手」→「喊她一声」：`/copilot/world/room/help` 只写 `heard` trace（不改 fall/不喂水/不扣 home）；两个屋子页按钮文案改「喊她一声」（id 不动）。
+- 卷子：`companion-reckon.test.mjs` 19 条；`companion-fallen-help.test.mjs` FH-03/04 改新口径；1293 → **1312**。
+
 ### 好奇与关心 §49′（召回版；2026-12-18，红队直接做）
 
 - **§49（常驻段 `future.aboutHim` + 入口 + 一排门）整版撤回**（老板：不要堆积垃圾提示词；一切是记忆召回决定这一刻说什么）。
