@@ -299,15 +299,3 @@ test('Q-10 读→改→写的三件 wrapper：老化、记尝试、记问出口'
     await done()
   }
 })
-
-test('Q-11 空账在跟他说话时给一行“入口”（不然她不知道有这本账可记）；独处之外仍空、真账仍按原样', async () => {
-  const { aboutHimPrompt: promptOf } = await import('../lib/companion-about-him.js')
-  assert.equal(promptOf(EMPTY_ABOUT_HIM, [], NOW), '', '默认（不传 hint）空账仍是空串——老卷子不变')
-  const hinted = promptOf(EMPTY_ABOUT_HIM, [], NOW, true)
-  assert.match(hinted, /【关于他，你还不知道的】/)
-  assert.match(hinted, /想问清他一件事/, '入口：告诉她能用「想问清他一件事」记下')
-  assert.match(hinted, /不必这会儿就问/, '不是任务、不是现在就去问')
-  const withGap = promptOf(wonderIn(EMPTY_ABOUT_HIM, '他到底做什么的', NOW).book, [], NOW, true)
-  assert.match(withGap, /你还想问清：他到底做什么的/)
-  assert.equal(/还没记下什么/.test(withGap), false, '有账时不显示入口')
-})

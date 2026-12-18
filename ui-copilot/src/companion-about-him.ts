@@ -423,23 +423,10 @@ export function threadTexts(book: AboutHim | undefined, trace: readonly HeardRow
  * 只有她自己写了才有；空账就是空串（整段不出）。
  * 线头只在 quote 对得上近 7 天他的原话时才列（见 `liveThreads`）。
  */
-export function aboutHimPrompt(
-  book: AboutHim | undefined,
-  trace: readonly HeardRow[],
-  now: number,
-  /** 跟他说话/一个人的时候，空账给一行“入口”——不然她不知道有这本账（2026-12-18 补）。 */
-  hint = false,
-): string {
+export function aboutHimPrompt(book: AboutHim | undefined, trace: readonly HeardRow[], now: number): string {
   const gaps = book === undefined ? [] : book.gaps.slice(-GAP_MAX)
   const threads = liveThreads(book, trace, now)
-  if (gaps.length === 0 && threads.length === 0) {
-    if (!hint) return ''
-    /** 只有入口，没有内容：**空账不出“缺口清单”，但得告诉她这里能记一条**。 */
-    return [
-      '【关于他，你还不知道的】',
-      '（还没记下什么。心里要是一直挂着件想问清他的事，可以用 act 的「想问清他一件事」把它记下来——记下是记下，不必这会儿就问。）',
-    ].join('\n')
-  }
+  if (gaps.length === 0 && threads.length === 0) return ''
   const lines = ['【关于他，你还不知道的】']
   for (const gap of gaps) lines.push(`· 你还想问清：${gap.what}`)
   for (const thread of threads) {

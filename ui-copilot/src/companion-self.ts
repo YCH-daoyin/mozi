@@ -987,7 +987,7 @@ export const buildSelf = (context: SelfContext, data: SelfData): readonly SelfPa
    * 线头（他提过、还没完的事）只在 quote 和近 7 天 `heard` 原话对得上时出现。
    */
   push('future.aboutHim', '关于他，你还不知道的（about-him.json；§49）',
-    aboutHimPrompt(data.aboutHim, data.trace, context.now, context.mode === 'room' || context.mode === 'solo'), 3)
+    aboutHimPrompt(data.aboutHim, data.trace, context.now), 3)
   const body = data.body
   if (body !== undefined) {
     const lines: string[] = []

@@ -25,7 +25,6 @@
 - `speakProactively` 加 `kind=gap` 分支（`gapSystemPrompt`：一次只问一个、要具体、先接住再问、不查户口、`[不说]` 合法）；tick 单独入口：每天 ≤1 次、同 gap 7 天不重问、被晾 2 回停、23–7 点不问、看法 ≤-0.3 不问、倒地不问、他 60 分钟内说过话或同屋才开。
 - 提示词段 `future.aboutHim`（`SELF_PARTS` 62→63、`CONTEXT_PARTS` 80→81）：空账整段不出；线头只有 quote 与近 7 天 `heard` 原话字面对得上才出。
 - 测试：`companion-about-him.test.mjs` 10 条；1290 → **1300**；README/quickstart/G3 同步。
-- **补一行“入口”**（2026-12-18 老板跟李师师聊了一段，她一条 gap 也没记）：空账时她根本不知道有这本账——`aboutHimPrompt` 加 `hint`（只在 room/solo 时给一行「心里挂着想问清他的事可以用 act 的「想问清他一件事」记下——不必现在问」；默认仍空串）；卷子 Q-11，1300 → **1301**。
 
 ### 老板有一只手：「搭把手」+ 倒地只许吃/喝（2026-12-18）
 
