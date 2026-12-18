@@ -18,6 +18,15 @@
 
 ## Unreleased
 
+### 老板有一只手：「搭把手」+ 倒地只许吃/喝（2026-12-18）
+
+- **病**：王语嫣饿倒在地（`life.fall`），老板说“我扶你”——世界接不住（老板不在名册、没有身子，`helpUp` 只认名册里同处一处的另一个人）；tick 那条线又不看 `fall`（倒着还被写成“去粮铺取柴”，11:41 还“解了手”）。
+- **新路 `POST /copilot/world/room/help`**：屋里有人倒着时老板扶她一把——跟 `helpUp` 同一套后果（有清水喂口水、灶上有没馊的喂一口；饥渴都退到线以下才算站住）；她的 trace 记「他把我扶起来…」，屋里现场记一句；没人倒着照实说。
+- **倒地闸门两处一套**：`performSelfAct`（tick 线）也按 `allowedWhenFallen`（只许 eat/drink），新日志 `companion.self-act-blocked`；care 链倒着时不送出门，只喂吃喝（`companion.fallen-care`）。
+- **接口**：`/copilot/world/room` 与 `/copilot/world/room/say` 带 `fallen`；`/copilot/world/places` 的 `here` 项带 `fallen: true`。
+- **两个屋子页**：RoomChat（`room-help` 按钮）与 world-page（`#room-help` 按钮，有人倒着才亮）。
+- 测试：`companion-fallen-help.test.mjs` 4 条（FH-01~FH-04）；1285 → **1289**；README/quickstart/G3 同步。
+
 ### 隐缠序世界补闭环：抄书挣钱接通 + 买柴/拾柴有落点 + 缺柴缺钱先去换钱（鲁班做，红队复核，2026-12-17）
 
 - **挣钱路接通**：`ACTIONS` 补 `copy`（抄一段，书铺；walked the 已写好的 `spec.id==='copy'` 处理器）；`handInCopyWork` 的工钱改从书铺账上划（`shop:bookshop → her` `wage`，柜上不够就押稿，不凭空生钱）；`earned` 与 `paid` 分开（原来发 30 又扣 30，净落零）。

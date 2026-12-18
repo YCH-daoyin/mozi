@@ -499,6 +499,8 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
         屋子里没有别的地方能看她的内部——就在这儿放一个。
       -->
       <button type="button" class="room-btn" id="room-pulse" title="看她这一轮内部走了哪几步">切脉</button>
+      <!-- 搭把手（2026-12-18）：屋里有人饿/渴得倒在地上时，他伸手扶她一把。 -->
+      <button type="button" class="room-btn" id="room-help" style="display:none">搭把手</button>
       <button type="button" class="room-btn" id="room-episode" data-on="false">她的来历</button>
       <button type="button" class="room-btn" id="room-voice" data-on="false" title="她说的话放出来听">出声</button>
       <button type="button" class="room-btn" id="room-back">出屋</button>
@@ -1385,6 +1387,19 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
         ? "屋里没别人，没得切"
         : "看" + roomWho + "这一轮内部走了哪几步";
     }
+    /**
+     * **搭把手**（2026-12-18）：屋里有人倒着才露出来（here 里带 fallen 的）。
+     * 没有倒着的人 -> 不显示（没按钮比一个按下去没用的按钮强）。
+     */
+    var fallenWho = others.filter(function (r) { return r.fallen === true; });
+    var helpBtnNow = document.getElementById("room-help");
+    if (helpBtnNow !== null) {
+      helpBtnNow.style.display = fallenWho.length === 0 ? "none" : "inline-block";
+      helpBtnNow.disabled = fallenWho.length === 0;
+      helpBtnNow.title = fallenWho.length === 0
+        ? ""
+        : "扶" + fallenWho[0].who + "起来（有清水喂口水、灶上有热的喂一口；能站住才算）";
+    }
     if (others.length === 0) {
       /**
        * **空屋子也要说话**（2026-11-29）。
@@ -1977,6 +1992,35 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
     });
   }
 
+  /* ── 搭把手（2026-12-18）：屋里有人倒着时，他伸手把她扶起来 ──
+   *
+   * 走 POST /copilot/world/room/help，跟 companion 的 helpUp 同一套后果；
+   * 回话（服务端 line 原话，失败也原话）落在 #room-gift-line 那一行，8 秒后自收。
+   */
+  var helpBtnEl = document.getElementById("room-help");
+  if (helpBtnEl !== null) {
+    helpBtnEl.addEventListener("click", function () {
+      if (currentRoom === null) return;
+      helpBtnEl.disabled = true;
+      fetch("/copilot/world/room/help", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ place: currentRoom.id }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (answer) {
+          var line = answer && typeof answer.line === "string" && answer.line !== ""
+            ? answer.line
+            : (answer && typeof answer.error === "string" && answer.error !== "" ? answer.error : "没扶起来。");
+          giftSay(line);
+          helpBtnEl.disabled = false;
+          pull();
+        })
+        .catch(function () { giftSay("没扶起来。"); helpBtnEl.disabled = false; });
+    });
+  }
+
   document.getElementById("room-form").addEventListener("submit", function (e) {
     e.preventDefault();
     /** 发送这一下也是用户手势：先解锁音频，等助手回话时才有权出声。 */
@@ -2022,7 +2066,10 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
         /* 服务端回的是**完整**的房间记录，直接换掉本地那份，避免重复 */
         if (Array.isArray(body.log)) roomLog = body.log;
         if (Array.isArray(body.present)) {
-          setRoomWho(body.present.map(function (who) { return { who: who }; }), currentRoom);
+          var fallenList = Array.isArray(body.fallen) ? body.fallen : [];
+          setRoomWho(body.present.map(function (who) {
+            return fallenList.indexOf(who) >= 0 ? { who: who, fallen: true } : { who: who };
+          }), currentRoom);
         }
         renderLog();
         /**

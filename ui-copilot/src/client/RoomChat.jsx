@@ -104,6 +104,35 @@ export function RoomChat({ place }) {
       setGiftOpen(false)
     }
   }, [state.data, giftTarget])
+  /**
+   * **搭把手**（2026-12-18，老板：“我要她活的像一个人”）。
+   *
+   * 屋里有人倒着（`data.fallen`）→ 老板扶她一把：POST /copilot/world/room/help，
+   * 跟 `helpUp` 同一套后果（有清水喂口水、灶上有热的喂一口；饥渴都退到线以下才算站住）。
+   * ⚠ 这两个 hook 也写在提前返回上面。
+   */
+  const [helpBusy, setHelpBusy] = useState(false)
+  const fallenHere = Array.isArray(state.data?.fallen) ? state.data.fallen : []
+  const helpUpNow = async () => {
+    if (helpBusy || fallenHere.length === 0) return
+    setHelpBusy(true)
+    try {
+      const answer = await fetch('/copilot/world/room/help', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ place }),
+      }).then(response => response.json())
+      giftSay(answer?.line ?? answer?.error ?? '没扶起来。')
+      const fresh = await fetch(`/copilot/world/room?place=${encodeURIComponent(place)}`, { credentials: 'same-origin' })
+        .then(response => response.json())
+      if (fresh?.ok === true) setState(current => ({ ...current, data: fresh }))
+    } catch {
+      giftSay('没扶起来。')
+    } finally {
+      setHelpBusy(false)
+    }
+  }
 
   useEffect(() => {
     let alive = true
@@ -276,6 +305,21 @@ export function RoomChat({ place }) {
 
       {giftLine !== '' ? (
         <p data-ui-copilot="room-gift-line" style={{ margin: 0, fontSize: 12, opacity: .85, padding: '0 2px 4px' }}>{giftLine}</p>
+      ) : null}
+
+      {fallenHere.length > 0 ? (
+        <div style={{ padding: '0 2px 4px' }}>
+          <button
+            type="button"
+            className={styles.ghost}
+            data-ui-copilot="room-help"
+            disabled={helpBusy}
+            title={`屋里有人倒着（${fallenHere.join('、')}）——扶她起来`}
+            onClick={() => void helpUpNow()}
+          >
+            搭把手
+          </button>
+        </div>
       ) : null}
 
       <div className={styles.composer}>

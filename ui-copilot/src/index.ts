@@ -105,6 +105,9 @@ import {
   writeLife,
   writePromises,
   sleepOnRest,
+  allowedWhenFallen,
+  REVIVE_HUNGER,
+  REVIVE_THIRST,
   type DesireKey,
 } from './companion-life.js'
 import { hourOf } from './companion-clock.js'
@@ -170,7 +173,7 @@ import { inboxPrompt, isDelivered, queueReceipt, readInbox, writeInbox } from '.
 import { edgesOf, edgeLine, noteEdge, otherEnd, readEdges } from './companion-edges.js'
 import { bareName, readWorld, seedThings, worldPrompt, writeWorld } from './companion-world.js'
 import { readRoom, roomPrompt, sayInRoom } from './companion-room.js'
-import { applyActToHome, homePrompt, readHome, seedHome, writeHome } from './companion-home.js'
+import { applyActToHome, homePrompt, isSpoiled, readHome, seedHome, writeHome } from './companion-home.js'
 import { changeAtShop, pay, pursePrompt, readPurse, seedPurse, writePurse } from './companion-money.js'
 import { applyBodyEffect, doAction } from './companion-do.js'
 import { ambientOf, coldOf, commonDayOf, commonPrompt, skyOf, skyPrompt, warmthOf } from './companion-season.js'
@@ -6833,6 +6836,8 @@ export function apply(ctx: Context, rawConfig: Config): void {
               : (want.hunger ?? 0) >= 0.9 ? 'cook'
                 : (want.fatigue ?? 0) >= 0.92 ? 'rest'
                   : undefined
+        /** 她是不是倒着（2026-12-18）——倒着时 tick 这条线也只许吃/喝，不再被送去出门取料。 */
+        const fallenNow = careLife?.fall !== undefined
         /**
          * **到了就取，取完回家**（2026-11-30）。
          *
@@ -6850,7 +6855,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
           const pos = presenceOf(allHere, entityId, now)
           const away = pos.place === 'well' || pos.place === 'grain' || pos.place === 'goldsmith'
           const forLack = typeof pos.why === 'string' && pos.why.indexOf('去取') >= 0
-          if (away && forLack) {
+          if (!fallenNow && away && forLack) {
             /**
              * **到了金银铺，就把整银铰开**（2026-12-17 补）。
              * 缺柴又没铜钱时，下一站是金银铺而不是粮铺；换成了就接着去粮铺买柴，
@@ -6882,7 +6887,24 @@ export function apply(ctx: Context, rawConfig: Config): void {
             }
           }
         }
-        if (urgent !== undefined) {
+        if (fallenNow && urgent !== undefined) {
+          /**
+           * **倒地时只许吃/喝**（2026-12-18）。
+           *
+           * 跟 `act` 工具同一道闸门（`allowedWhenFallen`）。饿→灶上有没馊的才吃；
+           * 渴→缸里有水才喝。别的（出门取料、做饭、解手、躺）一律不做——
+           * 原来这条线不看 `fall`，她被写成“去粮铺取柴”，还“解了手”。
+           */
+          const careStockNow = await readHome(COMPANION_LIFE_ROOT, entityId, now).catch(() => undefined)
+          let fedNow = false
+          if (urgent === 'cook' && careStockNow !== undefined) {
+            const hasHot = String(careStockNow.cookedWhat ?? '').trim() !== '' && !isSpoiled(careStockNow, now)
+            if (hasHot) fedNow = await performSelfAct(entityId, 'eat').catch(() => false)
+          } else if (urgent === 'drink' && careStockNow !== undefined) {
+            if ((careStockNow.water ?? 0) >= 1) fedNow = await performSelfAct(entityId, 'drink').catch(() => false)
+          }
+          console.log(`${config.prefix} companion.fallen-care entity=${entityId} urgent=${urgent} done=${String(fedNow)}`)
+        } else if (urgent !== undefined) {
           /**
            * **急救链：缺料时先补料，不是空手去做**（2026-11-29）。
            *
@@ -8552,6 +8574,16 @@ export function apply(ctx: Context, rawConfig: Config): void {
       readPurse(COMPANION_LIFE_ROOT, entityId, now),
       readBody(COMPANION_LIFE_ROOT, entityId, now),
     ])
+    /**
+     * **倒地时只许吃/喝**（2026-12-18）：跟 `act` 工具同一道闸门（`allowedWhenFallen`）。
+     *
+     * 原来这条线不看 `fall`：人趴在地上，tick 还让她“解手”“去粮铺买柴”“做饭”——
+     * `act` 工具那边拒了，平台自己这边没拒，两套规矩。
+     */
+    if (life.fall !== undefined && !allowedWhenFallen(actionId)) {
+      console.log(`[ui-copilot] companion.self-act-blocked entity=${entityId} id=${actionId} why=fallen`)
+      return false
+    }
     /**
      * 她的底子：跟 `act` 工具用的是同一份读法（角色包的 `traits`），
      * 不另写一套——不然同一件事两个手感。
@@ -19840,6 +19872,12 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           return ownerOfThisHome !== undefined && row.place === HOME_PLACE && ownerOfThisHome === who
         })
         .map(([who]) => who)
+      /** 屋里此刻谁倒着（饿/渴到极限起不来）——屋里「搭把手」按钮看这个（2026-12-18）。 */
+      const fallen: string[] = []
+      for (const who of present) {
+        const lifeRow = await readLife(COMPANION_LIFE_ROOT, who, now).catch(() => undefined)
+        if (lifeRow?.fall !== undefined) fallen.push(who)
+      }
       {
         const guestNames = new Set(guests.map(row => row.name))
         await meetGuestsHere(now, [OWNER, ...present.filter(who => !guestNames.has(who))])
@@ -19889,6 +19927,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         now,
         place: { id: target.id, name: target.name, note: target.note, keeper: target.keeper ?? '', rules: target.rules ?? [] },
         present,
+        fallen,
         presentDoing,
         beats: beats.slice(-8),
         iAmHere: me === target.id,
@@ -20176,11 +20215,99 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           return ownerOfThisHome !== undefined && row.place === HOME_PLACE && ownerOfThisHome === who
         })
         .map(([who]) => who)
+      const fallenHere: string[] = []
+      for (const who of here) {
+        const lifeRow = await readLife(COMPANION_LIFE_ROOT, who, now).catch(() => undefined)
+        if (lifeRow?.fall !== undefined) fallenHere.push(who)
+      }
       console.log(`${config.prefix} room.say speaker=owner place=${place} asked=${asked || '-'} heard=${here.length} replied=${replies.length}`)
-      sendJson(res, 200, { ok: true, place, present: here, replies, log: await readRoom(COMPANION_LIFE_ROOT, place, 40) })
+      sendJson(res, 200, { ok: true, place, present: here, fallen: fallenHere, replies, log: await readRoom(COMPANION_LIFE_ROOT, place, 40) })
     },
   })
   ctx.effect(() => () => offRoomSay())
+
+  /**
+   * **屋里「搭把手」**（2026-12-18，老板：「我要她活的像一个人」）。
+   *
+   * 病：王语嫣饿倒在地上（`life.fall`），老板说“我扶你”——世界里没有“他的手”：
+   * 老板不在名册里、没有身子，`act` 工具的 `helpUp` 只认名册里同处一处的另一个人。
+   * 于是「我扶你」落不到任何一格状态上，她只能躺在原地等 8 小时自愈。
+   *
+   * 这一条就是他的手：屋里有人倒着时，`POST { place }` 把他扶起来——
+   * 跟 `helpUp` 同一套后果（缸里有水喂半瓢水、灶上有没馊的喂一口，
+   * 饥渴都退到线以下才算站起来），两边各记一条（她的 trace、屋里的现场）；
+   * 没人在屋里倒着就照实说，不假装扶了。
+   */
+  const offRoomHelp = ctx.webServer.register({
+    kind: 'exact',
+    path: '/copilot/world/room/help',
+    handler: async (req, res) => {
+      if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'method-not-allowed' }); return }
+      let body: { place?: unknown } = {}
+      try { body = await readJson(req) as typeof body } catch { sendJson(res, 400, { ok: false, error: 'bad-request' }); return }
+      const asked = typeof body.place === 'string' ? body.place.trim() : ''
+      if (asked === '') { sendJson(res, 400, { ok: false, error: 'place-required' }); return }
+      const now = Date.now()
+      const places = await seedPlacesIfEmpty(COMPANION_LIFE_ROOT).catch(() => [])
+      const target = findPlace(places, asked)
+      if (target === undefined) { sendJson(res, 404, { ok: false, error: 'no-such-place' }); return }
+      const all = await readPresence(COMPANION_LIFE_ROOT).catch(() => ({}))
+      const known = [...new Set([
+        ...Object.keys(all),
+        ...(await readRegistry().catch(() => [] as ExpertRecord[]))
+          .filter(row => row.purpose === 'companion')
+          .map(row => row.name),
+      ])]
+      const ownerOfThisHome = HOME_OWNER[target.id]
+      const present = known
+        .map(who => [who, presenceOf(all, who, now)] as const)
+        .filter(([who, row]) => {
+          if (who === OWNER) return false
+          if (row.until > 0 && now >= row.until) return false
+          if (row.place === target.id) return true
+          return ownerOfThisHome !== undefined && row.place === HOME_PLACE && ownerOfThisHome === who
+        })
+        .map(([who]) => who)
+      let whoever = ''
+      let herLife: Awaited<ReturnType<typeof readLife>> | undefined
+      for (const name of present) {
+        const row = await readLife(COMPANION_LIFE_ROOT, name, now).catch(() => undefined)
+        if (row?.fall !== undefined) { whoever = name; herLife = row; break }
+      }
+      if (whoever === '' || herLife === undefined) {
+        sendJson(res, 400, { ok: false, error: '这儿没人倒着——用不着扶。' })
+        return
+      }
+      const stock = await readHome(COMPANION_LIFE_ROOT, whoever, now).catch(() => undefined)
+      let nextLife = herLife
+      let fed = ''
+      if (stock !== undefined && (stock.water ?? 0) >= 1) {
+        nextLife = satisfy(nextLife, 'thirst', 0.45)
+        await writeHome(COMPANION_LIFE_ROOT, whoever, { ...stock, water: stock.water - 1, updatedAt: now }).catch(() => undefined)
+        fed = '喂了半瓢水'
+      } else if (stock !== undefined && String(stock.cookedWhat ?? '').trim() !== '' && !isSpoiled(stock, now)) {
+        nextLife = satisfy(nextLife, 'hunger', 0.45)
+        await writeHome(COMPANION_LIFE_ROOT, whoever, { ...stock, cookedWhat: '', cookedUntil: 0, updatedAt: now }).catch(() => undefined)
+        fed = '喂了灶上那口'
+      }
+      const recovered = (nextLife.desires.hunger ?? 0) < REVIVE_HUNGER && (nextLife.desires.thirst ?? 0) < REVIVE_THIRST
+      const { fall: _dropFall, ...restLife } = nextLife
+      await writeLife(COMPANION_LIFE_ROOT, recovered
+        ? { ...restLife, updatedAt: now }
+        : { ...restLife, updatedAt: now, fall: herLife.fall }).catch(() => undefined)
+      await appendTrace(COMPANION_LIFE_ROOT, whoever, {
+        at: now, kind: 'act_done',
+        summary: `他把我扶起来${fed === '' ? '' : '，' + fed}`,
+        payload: { by: OWNER, recovered },
+      }).catch(() => undefined)
+      const line = `你把${whoever}扶起来${fed === '' ? '' : '，' + fed}${recovered ? '。她缓过来了，自己能站住。' : '。她还是站不稳。'}`
+      await sayInRoom(COMPANION_LIFE_ROOT, target.id, { who: OWNER, text: `（${line.replace(/^你把/, '')}）`, at: now, kind: 'say' })
+        .catch(() => undefined)
+      console.log(`${config.prefix} room.help place=${target.id} target=${whoever} recovered=${String(recovered)}`)
+      sendJson(res, 200, { ok: true, line, target: whoever, recovered })
+    },
+  })
+  ctx.effect(() => () => offRoomHelp())
 
   /**
    * 这世上有哪几个地方、谁看着、什么规矩、此刻谁在。
@@ -20228,7 +20355,7 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
           .filter(row => row.purpose === 'companion')
           .map(row => row.name),
       ])]
-      const here: Record<string, { who: string; since: number; until: number; why: string; doing?: string }[]> = {}
+      const here: Record<string, { who: string; since: number; until: number; why: string; doing?: string; fallen?: boolean }[]> = {}
       /** 在路上的人不算在场（同 seed：她在路上，不在任何一间屋里）。 */
       const onTheWayNow = new Set(traveling.map(item => item.who))
       for (const who of known) {
@@ -20239,7 +20366,8 @@ const REGISTRY_PATH = join(process.env.HOME ?? '/root', '.dsh', 'ui-copilot', 'e
         const where = row.place === HOME_PLACE ? (OWNER_HOME[who] ?? '') : row.place
         if (where === '') continue
         const list = here[where] ?? []
-        list.push({ who, since: row.since, until: row.until, why: row.why, doing: await doingOf(who, now) })
+        const lifeRow = await readLife(COMPANION_LIFE_ROOT, who, now).catch(() => undefined)
+        list.push({ who, since: row.since, until: row.until, why: row.why, doing: await doingOf(who, now), ...(lifeRow?.fall === undefined ? {} : { fallen: true }) })
         here[where] = list
       }
       /**
