@@ -1,8 +1,8 @@
 /**
- * **旧项目世界：看得见的那个村子。**
+ * **隐缠序世界：看得见的那个村子。**
  *
  * 为什么要单独一页（老板 2026-11-29 18:50 的原话）：
- * "点旧项目世界，整个页面就切换到一个整体的新页面……这个新页面就是一个精美的
+ * "点隐缠序世界，整个页面就切换到一个整体的新页面……这个新页面就是一个精美的
  * 村落 3d 地图，里面有各种形状的房子建筑等等。"
  *
  * 为什么不做成左栏下拉：左栏是"我要跟谁说话"，它装不下一个世界。
@@ -126,7 +126,7 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>墨者 · 旧项目世界</title>
+<title>墨者 · 隐缠序世界</title>
 <style>
   :root {
     --paper: #f2ece0;
@@ -459,11 +459,13 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
 <header>
   <a class="back" href="/" id="back">← 返回</a>
   <div>
-    <h1>旧项目世界</h1>
+    <h1>隐缠序世界</h1>
     <div class="sub" id="sub">正在打开……</div>
   </div>
   <!-- 关系网：一眼看谁跟谁走得近、各自怎么称呼同一个人（2026-12-14） -->
   <a class="back" href="/copilot/social" id="to-social" style="margin-left:auto">看关系网 →</a>
+  <!-- 志馆：稗官的世界审计页（只给老板看；不进世界地图/places——她们看不见他）（2026-12-18） -->
+  <a class="back" href="/copilot/baiguan" id="to-baiguan" style="margin-left:8px">看志馆 →</a>
 </header>
 
 <div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
@@ -853,7 +855,7 @@ export function renderWorldHtml(initial: readonly PlaceRow[] = []): string {
 
   /* ── 村子：地形、路、树、篱笆 ──
    *
-   * 老板 2026-12-13 23:27："我们这个旧项目世界有点像西部世界这个游戏……
+   * 老板 2026-12-13 23:27："我们这个隐缠序世界有点像西部世界这个游戏……
    * 入口自然得有点游戏的样子。先把入口的房间分布做成游戏水准的、带村落渲染的地图上一个小村庄。"
    *
    * 原来的画面：淡黄纸背景上浮着十八个白色方块，方块下面一行字。
